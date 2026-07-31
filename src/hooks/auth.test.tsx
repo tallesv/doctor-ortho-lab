@@ -3,6 +3,7 @@ import { render, screen, waitFor } from '@testing-library/react'
 import { onAuthStateChanged, getIdTokenResult } from 'firebase/auth'
 import { AuthProvider, useAuth } from './auth'
 
+// Required stub — see the "Why test files mock @/config/firebase" note in src/test/setup.ts.
 vi.mock('@/config/firebase', () => ({ auth: {} }))
 vi.mock('firebase/auth', () => ({
   onAuthStateChanged: vi.fn(),

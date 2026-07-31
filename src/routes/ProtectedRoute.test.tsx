@@ -5,11 +5,7 @@ import { ProtectedRoute } from './ProtectedRoute'
 import { useAuth } from '@/hooks/auth'
 import type { Role } from '@/@types'
 
-// Automocking '@/hooks/auth' below still imports the real module to infer its
-// shape, which transitively imports '@/config/firebase'. That module calls
-// `getAuth(app)` at import time, which throws in this environment because no
-// .env file is present (only .env.example). Stub it out, same as
-// src/hooks/auth.test.tsx does.
+// Required stub — see the "Why test files mock @/config/firebase" note in src/test/setup.ts.
 vi.mock('@/config/firebase', () => ({ auth: {} }))
 vi.mock('@/hooks/auth')
 
