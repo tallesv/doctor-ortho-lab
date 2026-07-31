@@ -42,4 +42,18 @@ describe('useUsersQuery', () => {
     expect(mockedApi).toHaveBeenCalledWith('/users?email=a%40b.com')
     expect(result.current.data).toEqual(users)
   })
+
+  it('omits params with an undefined value from the query string', async () => {
+    mockedApi.mockResolvedValue([])
+
+    const { result } = renderHook(() => useUsersQuery({ email: 'a@b.com', cpf: undefined }), {
+      wrapper: createWrapper(),
+    })
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+
+    const [calledUrl] = mockedApi.mock.calls[0]
+    expect(calledUrl).not.toContain('undefined')
+    expect(calledUrl).toBe('/users?email=a%40b.com')
+  })
 })

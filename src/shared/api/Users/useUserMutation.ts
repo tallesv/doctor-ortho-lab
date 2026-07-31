@@ -3,7 +3,7 @@ import { toast } from 'sonner'
 import { api } from '@/client/api'
 import type { User } from '@/@types'
 
-interface PreRegisterUserInput {
+export interface PreRegisterUserInput {
   email: string
   dateOfBirth: string
 }

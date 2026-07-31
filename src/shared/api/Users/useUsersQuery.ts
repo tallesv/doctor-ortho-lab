@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { api } from '@/client/api'
 import type { User } from '@/@types'
 
-interface UseUsersQueryParams {
+export interface UseUsersQueryParams {
   email?: string
   cpf?: string
 }
@@ -11,7 +11,10 @@ export function useUsersQuery(params: UseUsersQueryParams = {}) {
   return useQuery({
     queryKey: ['users', params],
     queryFn: () => {
-      const searchParams = new URLSearchParams(params as Record<string, string>)
+      const entries = Object.entries(params).filter(
+        (entry): entry is [string, string] => entry[1] !== undefined,
+      )
+      const searchParams = new URLSearchParams(entries)
       return api<User[]>(`/users?${searchParams.toString()}`)
     },
   })
