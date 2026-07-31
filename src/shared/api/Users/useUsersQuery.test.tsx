@@ -6,12 +6,7 @@ import { useUsersQuery } from './useUsersQuery'
 import { api } from '@/client/api'
 import type { User } from '@/@types'
 
-// The real `@/client/api` module transitively imports `@/config/firebase`,
-// which calls `getAuth(app)` at module load time. In the test environment
-// there are no Firebase env vars configured, so that call throws. Since
-// `vi.mock('@/client/api')` below is an automock (no factory), Vitest still
-// loads the real module to derive the mock shape — so firebase must be
-// mocked too. Same pattern as src/client/api.test.ts and src/hooks/auth.test.tsx.
+// Required stub — see the "Why test files mock @/config/firebase" note in src/test/setup.ts.
 vi.mock('@/config/firebase', () => ({ auth: { currentUser: null } }))
 vi.mock('@/client/api')
 
@@ -41,6 +36,17 @@ describe('useUsersQuery', () => {
 
     expect(mockedApi).toHaveBeenCalledWith('/users?email=a%40b.com')
     expect(result.current.data).toEqual(users)
+  })
+
+  it('does not fire a request when no search params are given', async () => {
+    mockedApi.mockResolvedValue([])
+
+    const { result } = renderHook(() => useUsersQuery(), { wrapper: createWrapper() })
+
+    await waitFor(() => expect(result.current.fetchStatus).toBe('idle'))
+
+    expect(mockedApi).not.toHaveBeenCalled()
+    expect(result.current.isPending).toBe(true)
   })
 
   it('omits params with an undefined value from the query string', async () => {

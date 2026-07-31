@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { api, ApiError } from './api'
 
+// Required stub — see the "Why test files mock @/config/firebase" note in src/test/setup.ts.
 vi.mock('@/config/firebase', () => ({
   auth: { currentUser: null },
 }))
@@ -40,11 +41,81 @@ describe('api', () => {
     expect(headers.get('Authorization')).toBe('Bearer token-123')
   })
 
+  it('sets a JSON Content-Type only when the request body is a string', async () => {
+    // A fresh Response per call — a single instance's body can only be read once.
+    vi.mocked(fetch).mockImplementation(async () => new Response('{}', { status: 200 }))
+
+    await api('/users', { method: 'POST', body: JSON.stringify({ a: 1 }) })
+    const stringBodyHeaders = vi.mocked(fetch).mock.calls[0][1]?.headers as Headers
+    expect(stringBodyHeaders.get('Content-Type')).toBe('application/json')
+
+    await api('/users', { method: 'POST', body: new FormData() })
+    const formDataHeaders = vi.mocked(fetch).mock.calls[1][1]?.headers as Headers
+    expect(formDataHeaders.get('Content-Type')).toBeNull()
+
+    await api('/users')
+    const noBodyHeaders = vi.mocked(fetch).mock.calls[2][1]?.headers as Headers
+    expect(noBodyHeaders.get('Content-Type')).toBeNull()
+  })
+
+  it('does not override an explicitly provided Content-Type', async () => {
+    vi.mocked(fetch).mockResolvedValue(new Response('{}', { status: 200 }))
+
+    await api('/users', {
+      method: 'POST',
+      body: 'a=1',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    })
+
+    const headers = vi.mocked(fetch).mock.calls[0][1]?.headers as Headers
+    expect(headers.get('Content-Type')).toBe('application/x-www-form-urlencoded')
+  })
+
   it('throws an ApiError with the response status when the response is not ok', async () => {
     vi.mocked(fetch).mockResolvedValue(new Response('error', { status: 404 }))
 
     await expect(api('/users/1')).rejects.toBeInstanceOf(ApiError)
     await expect(api('/users/1')).rejects.toMatchObject({ status: 404 })
+  })
+
+  it('names the thrown error ApiError so error.toString() is identifiable', async () => {
+    vi.mocked(fetch).mockResolvedValue(new Response('error', { status: 500 }))
+
+    const error = (await api('/users/1').catch((e) => e)) as ApiError
+
+    expect(error.name).toBe('ApiError')
+    expect(error.toString()).toContain('ApiError: Request failed: 500')
+  })
+
+  it('attaches the parsed JSON error body so callers can surface backend messages', async () => {
+    vi.mocked(fetch).mockResolvedValue(
+      new Response(JSON.stringify({ errors: { email: ['já cadastrado'] } }), {
+        status: 422,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    )
+
+    const error = (await api('/users').catch((e) => e)) as ApiError
+
+    expect(error.status).toBe(422)
+    expect(error.body).toEqual({ errors: { email: ['já cadastrado'] } })
+  })
+
+  it('falls back to the raw text body when the error response is not JSON', async () => {
+    vi.mocked(fetch).mockResolvedValue(new Response('Bad Gateway', { status: 502 }))
+
+    const error = (await api('/users').catch((e) => e)) as ApiError
+
+    expect(error.body).toBe('Bad Gateway')
+  })
+
+  it('leaves body undefined when the error response has no readable content', async () => {
+    vi.mocked(fetch).mockResolvedValue(new Response(null, { status: 500 }))
+
+    const error = (await api('/users').catch((e) => e)) as ApiError
+
+    expect(error).toBeInstanceOf(ApiError)
+    expect(error.body).toBeUndefined()
   })
 
   it('returns undefined for a 204 No Content response', async () => {

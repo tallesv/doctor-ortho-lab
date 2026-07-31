@@ -3,12 +3,10 @@ import { renderHook, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { toast } from 'sonner'
-import { useUserPreRegisterMutation } from './useUserMutation'
+import { useUserPreRegisterMutation } from './useUsersMutation'
 import { api } from '@/client/api'
 
-// See useUsersQuery.test.tsx for why @/config/firebase must be mocked here too:
-// vi.mock('@/client/api') is an automock, so Vitest still loads the real
-// module (which transitively initializes Firebase) to derive the mock shape.
+// Required stub — see the "Why test files mock @/config/firebase" note in src/test/setup.ts.
 vi.mock('@/config/firebase', () => ({ auth: { currentUser: null } }))
 vi.mock('@/client/api')
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))

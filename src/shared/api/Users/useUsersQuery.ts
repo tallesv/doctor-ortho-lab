@@ -17,5 +17,8 @@ export function useUsersQuery(params: UseUsersQueryParams = {}) {
       const searchParams = new URLSearchParams(entries)
       return api<User[]>(`/users?${searchParams.toString()}`)
     },
+    // This is an email/CPF lookup, not a listing: without a search term the
+    // request would be a spurious full-table fetch on mount.
+    enabled: Boolean(params.email || params.cpf),
   })
 }
