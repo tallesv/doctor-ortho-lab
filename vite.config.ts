@@ -17,5 +17,5 @@ export default defineConfig(
       globals: true,
       setupFiles: ['./src/test/setup.ts'],
     },
-  } as any
+  } as any,
 )
