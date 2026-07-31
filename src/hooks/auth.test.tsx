@@ -1,0 +1,69 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { render, screen, waitFor } from '@testing-library/react'
+import { onAuthStateChanged, getIdTokenResult } from 'firebase/auth'
+import { AuthProvider, useAuth } from './auth'
+
+vi.mock('@/config/firebase', () => ({ auth: {} }))
+vi.mock('firebase/auth', () => ({
+  onAuthStateChanged: vi.fn(),
+  getIdTokenResult: vi.fn(),
+  signInWithEmailAndPassword: vi.fn(),
+  signOut: vi.fn(),
+}))
+
+const mockedOnAuthStateChanged = vi.mocked(onAuthStateChanged)
+const mockedGetIdTokenResult = vi.mocked(getIdTokenResult)
+
+function Consumer() {
+  const { user, role, loading } = useAuth()
+  if (loading) return <div>loading</div>
+  return <div>{user ? `user:${role}` : 'no user'}</div>
+}
+
+describe('AuthProvider / useAuth', () => {
+  beforeEach(() => {
+    mockedOnAuthStateChanged.mockReset()
+    mockedGetIdTokenResult.mockReset()
+  })
+
+  it('starts in a loading state', () => {
+    mockedOnAuthStateChanged.mockImplementation(() => () => {})
+    render(
+      <AuthProvider>
+        <Consumer />
+      </AuthProvider>,
+    )
+    expect(screen.getByText('loading')).toBeInTheDocument()
+  })
+
+  it('exposes the role read from the ID token custom claim once signed in', async () => {
+    mockedGetIdTokenResult.mockResolvedValue({ claims: { role: 'admin' } } as never)
+    mockedOnAuthStateChanged.mockImplementation((_auth, callback) => {
+      ;(callback as (user: unknown) => void)({ uid: '1' })
+      return () => {}
+    })
+
+    render(
+      <AuthProvider>
+        <Consumer />
+      </AuthProvider>,
+    )
+
+    await waitFor(() => expect(screen.getByText('user:admin')).toBeInTheDocument())
+  })
+
+  it('exposes a null user and role when signed out', async () => {
+    mockedOnAuthStateChanged.mockImplementation((_auth, callback) => {
+      ;(callback as (user: unknown) => void)(null)
+      return () => {}
+    })
+
+    render(
+      <AuthProvider>
+        <Consumer />
+      </AuthProvider>,
+    )
+
+    await waitFor(() => expect(screen.getByText('no user')).toBeInTheDocument())
+  })
+})
