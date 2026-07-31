@@ -23,6 +23,11 @@ export default function Sidebar({ role, collapsed }: SidebarProps) {
           key={path}
           to={path}
           end
+          // Kept in both states: when collapsed the <span> label is gone and
+          // only the icon remains, so the link would otherwise have no
+          // accessible name.
+          aria-label={label}
+          title={label}
           className={({ isActive }) =>
             cn(
               'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium',
