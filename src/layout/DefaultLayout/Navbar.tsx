@@ -1,4 +1,5 @@
 import { Menu, Sun, Moon } from 'lucide-react'
+import Wordmark from '@/components/Wordmark'
 import { useTheme } from '@/hooks/useTheme'
 
 interface NavbarProps {
@@ -19,18 +20,7 @@ export default function Navbar({ onToggleSidebar }: NavbarProps) {
         >
           <Menu size={20} />
         </button>
-        <div className="flex items-center gap-2">
-          <div
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-sm font-bold text-white"
-            style={{ background: 'linear-gradient(45deg, #123fcb 0%, #00b7f2 100%)' }}
-          >
-            D
-          </div>
-          <span className="text-lg font-semibold">
-            <span style={{ color: '#2563eb' }}>Doctor</span>
-            <span style={{ color: '#0ea5e9' }}>Ortho</span>
-          </span>
-        </div>
+        <Wordmark size="sm" />
       </div>
       <div className="flex items-center gap-3">
         <button
