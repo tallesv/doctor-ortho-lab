@@ -20,4 +20,5 @@ export default defineConfig({
     globals: true,
     setupFiles: ['./src/test/setup.ts'],
   },
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- vitest/vite type-merging workaround (test field), verified necessary in prior review
 } as any)
