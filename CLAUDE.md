@@ -134,6 +134,19 @@ Separately: confirm whether the main app's Firebase Auth integration verifies th
 
 Path alias `@/` maps to `src/`. Use it for all non-relative imports.
 
+## CRUD Architecture Patterns
+
+This is fundamentally a CRUD app — avoid over-engineering it. The patterns below are the ones worth applying; everything else can stay conventional until a specific screen proves it needs more.
+
+- **Resource hook factory:** all domains (DocumentationCenters, Branches, ServiceOrders) share the same list/get/create/update/delete shape. Write one `createResourceHooks(resource, api)` factory instead of hand-rolling `useXQuery`/`useXMutation` per domain — adding a new entity should be a ~20-minute task.
+- **Centralized query keys per domain:** e.g. `serviceOrderKeys.list(filters)`, `serviceOrderKeys.detail(id)`. Never build ad-hoc key arrays inline — inconsistent keys are the main cause of stale-table bugs with TanStack Query.
+- **Modal/drawer for simple forms, full page only for real depth:** Branch creation and orthodontist pre-registration → modal from the list. Service Order detail (files, status history) → its own page.
+- **One Zod schema per entity, shared between create and edit** (e.g. `schema.partial()` for edit), instead of two schemas that drift apart over time.
+- **Optimistic updates only where latency is actually felt:** apply to high-frequency actions like OS status changes; skip it for rare actions (e.g. creating a branch) — the rollback complexity isn't worth it there.
+- **Decouple file upload from the Rails mutation:** upload to Firebase Storage first via its own `useFileUpload` hook (own loading/error state), then send the resulting path to Rails as a separate mutation. Don't merge both into one mutation — they fail independently and the UI needs to reflect that.
+- **Role-based UI, not just role-based routes:** `ProtectedRoute` covers page access; use a `useRole()` hook + `<RoleGate roles={[...]}>` wrapper for conditionally showing/hiding actions (e.g. only Admin can attach a final report), instead of scattered inline role checks.
+- **Server-driven tables:** pagination/filtering/sorting for the Admin queue and Center's OS table go through Rails query params, not client-side filtering of a fully-fetched list. Filters become part of the query key naturally.
+
 ## Open Decisions (confirm before implementing)
 
 1. Role model: how does Documentation Center fit into the main app's existing roles? (see "Auth & Roles" above)
