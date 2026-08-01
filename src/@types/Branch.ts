@@ -7,3 +7,9 @@ export interface Branch {
   creditBalance: number
   createdAt: string
 }
+
+export interface CreateBranchInput {
+  name: string
+  city: string
+  state: string
+}
