@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { api, ApiError } from './api'
 
 // Required stub — see the "Why test files mock @/config/firebase" note in src/test/setup.ts.
@@ -12,9 +12,19 @@ describe('api', () => {
   beforeEach(() => {
     vi.stubGlobal('fetch', vi.fn())
     ;(auth as { currentUser: unknown }).currentUser = null
+    // Explicit per test: never rely on whatever real .env the machine running
+    // these tests happens to have — that ambient state previously leaked a
+    // real backend URL into this exact test and broke it. vitest's stubEnv
+    // requires a string, so an empty string stands in for "unset" (api.ts
+    // treats both the same via `||`).
+    vi.stubEnv('VITE_API_BASE_URL', '')
   })
 
-  it('calls fetch against the configured base URL', async () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
+  it('falls back to the default base URL when VITE_API_BASE_URL is unset', async () => {
     vi.mocked(fetch).mockResolvedValue(
       new Response(JSON.stringify({ ok: true }), { status: 200 }),
     )
@@ -26,6 +36,18 @@ describe('api', () => {
       expect.objectContaining({ headers: expect.any(Headers) }),
     )
     expect(result).toEqual({ ok: true })
+  })
+
+  it('calls fetch against VITE_API_BASE_URL when it is set', async () => {
+    vi.stubEnv('VITE_API_BASE_URL', 'https://example.com/api')
+    vi.mocked(fetch).mockResolvedValue(new Response('{}', { status: 200 }))
+
+    await api('/users')
+
+    expect(fetch).toHaveBeenCalledWith(
+      'https://example.com/api/users',
+      expect.objectContaining({ headers: expect.any(Headers) }),
+    )
   })
 
   it('attaches the Authorization header when a user is signed in', async () => {

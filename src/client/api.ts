@@ -17,8 +17,6 @@ export class ApiError extends Error {
   }
 }
 
-const baseURL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:3000/api'
-
 /**
  * Best-effort read of an error response body: JSON when possible, raw text
  * otherwise, `undefined` when the body is empty or unreadable. Never throws —
@@ -38,6 +36,9 @@ async function readErrorBody(response: Response): Promise<unknown> {
 }
 
 export async function api<T>(path: string, options: RequestInit = {}): Promise<T> {
+  // Read per call, not at module scope: keeps this testable independent of
+  // whatever .env happens to be present on the machine running the tests.
+  const baseURL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000/api'
   const headers = new Headers(options.headers)
   // Only declare a JSON body when we actually send a serialized one. FormData
   // (future file uploads) must keep the browser-generated multipart boundary.
