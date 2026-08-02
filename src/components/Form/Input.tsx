@@ -1,4 +1,4 @@
-import { forwardRef, type InputHTMLAttributes } from 'react'
+import { forwardRef, useId, type InputHTMLAttributes } from 'react'
 import { cn } from '@/utils/cn'
 
 interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
@@ -10,7 +10,12 @@ const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
   { label, error, id, className, ...props },
   ref,
 ) {
-  const inputId = id ?? props.name
+  // useId is only a last-resort fallback: an explicit `id` (or the `name` that
+  // react-hook-form's `register` supplies) still wins, so ids stay stable and
+  // predictable. Without it, two inputs with neither would share `id={undefined}`.
+  const generatedId = useId()
+  const inputId = id ?? props.name ?? generatedId
+  const errorId = `${inputId}-error`
 
   return (
     <div className="flex flex-col gap-1">
@@ -26,9 +31,14 @@ const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
           className,
         )}
         aria-invalid={Boolean(error)}
+        aria-describedby={error ? errorId : undefined}
         {...props}
       />
-      {error && <p className="text-xs text-red-500">{error}</p>}
+      {error && (
+        <p id={errorId} className="text-xs text-red-500">
+          {error}
+        </p>
+      )}
     </div>
   )
 })
