@@ -1,5 +1,7 @@
+import { useState } from 'react'
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import Modal from './Modal'
 
 describe('Modal', () => {
@@ -40,8 +42,30 @@ describe('Modal', () => {
         <p>conteúdo</p>
       </Modal>,
     )
-    fireEvent.click(screen.getByRole('dialog').parentElement!)
+    const backdrop = screen.getByRole('dialog').parentElement!
+    // A real backdrop click is a mousedown followed by a click, both on the
+    // backdrop. fireEvent.click alone does not dispatch the mousedown.
+    fireEvent.mouseDown(backdrop)
+    fireEvent.click(backdrop)
     expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not call onClose when a drag starts in the panel and ends on the backdrop', () => {
+    const onClose = vi.fn()
+    render(
+      <Modal open onClose={onClose} title="Nova Filial">
+        <input aria-label="Nome" />
+      </Modal>,
+    )
+    const backdrop = screen.getByRole('dialog').parentElement!
+
+    // Mousedown inside the panel (e.g. starting a text selection), mouseup and
+    // the resulting click resolving on the backdrop.
+    fireEvent.mouseDown(screen.getByLabelText('Nome'))
+    fireEvent.mouseUp(backdrop)
+    fireEvent.click(backdrop)
+
+    expect(onClose).not.toHaveBeenCalled()
   })
 
   it('does not call onClose when the panel content is clicked', () => {
@@ -64,5 +88,43 @@ describe('Modal', () => {
     )
     fireEvent.click(screen.getByRole('button', { name: 'Fechar' }))
     expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  describe('focus management', () => {
+    function Harness() {
+      const [open, setOpen] = useState(false)
+      return (
+        <>
+          <button type="button" onClick={() => setOpen(true)}>
+            Abrir
+          </button>
+          <Modal open={open} onClose={() => setOpen(false)} title="Nova Filial">
+            <p>conteúdo</p>
+          </Modal>
+        </>
+      )
+    }
+
+    it('moves focus into the modal when it opens', async () => {
+      const user = userEvent.setup()
+      render(<Harness />)
+
+      await user.click(screen.getByRole('button', { name: 'Abrir' }))
+
+      const dialog = screen.getByRole('dialog', { name: 'Nova Filial' })
+      expect(dialog).toContainElement(document.activeElement as HTMLElement)
+    })
+
+    it('restores focus to the triggering element when it closes', async () => {
+      const user = userEvent.setup()
+      render(<Harness />)
+
+      const trigger = screen.getByRole('button', { name: 'Abrir' })
+      await user.click(trigger)
+      await user.click(screen.getByRole('button', { name: 'Fechar' }))
+
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+      expect(trigger).toHaveFocus()
+    })
   })
 })
