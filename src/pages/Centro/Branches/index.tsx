@@ -4,7 +4,7 @@ import NewBranchModal from './NewBranchModal'
 
 export default function CentroBranchesPage() {
   const [isModalOpen, setModalOpen] = useState(false)
-  const { data: branches, isLoading } = branchHooks.useList()
+  const { data: branches, isLoading, isError } = branchHooks.useList()
 
   return (
     <div className="flex flex-col gap-4">
@@ -23,9 +23,15 @@ export default function CentroBranchesPage() {
         <table className="w-full text-left text-sm">
           <thead className="bg-gray-50 dark:bg-gray-800">
             <tr>
-              <th className="px-4 py-2 font-medium text-gray-600 dark:text-gray-300">Nome</th>
-              <th className="px-4 py-2 font-medium text-gray-600 dark:text-gray-300">Cidade</th>
-              <th className="px-4 py-2 font-medium text-gray-600 dark:text-gray-300">Estado</th>
+              <th scope="col" className="px-4 py-2 font-medium text-gray-600 dark:text-gray-300">
+                Nome
+              </th>
+              <th scope="col" className="px-4 py-2 font-medium text-gray-600 dark:text-gray-300">
+                Cidade
+              </th>
+              <th scope="col" className="px-4 py-2 font-medium text-gray-600 dark:text-gray-300">
+                Estado
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -36,7 +42,14 @@ export default function CentroBranchesPage() {
                 </td>
               </tr>
             )}
-            {!isLoading && branches?.length === 0 && (
+            {!isLoading && isError && (
+              <tr>
+                <td colSpan={3} className="px-4 py-6 text-center text-red-600 dark:text-red-400">
+                  Não foi possível carregar as filiais.
+                </td>
+              </tr>
+            )}
+            {!isLoading && !isError && branches?.length === 0 && (
               <tr>
                 <td colSpan={3} className="px-4 py-6 text-center text-gray-500 dark:text-gray-400">
                   Nenhuma filial cadastrada.
