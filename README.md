@@ -13,9 +13,12 @@ module: **Documentation Center**, **Orthodontist**, and **Admin**.
 This app talks to the existing Doctor Ortho Rails backend, which is extended with a
 namespaced module (`DocumentationCenters::`) rather than a separate service.
 
-> Status: scaffolding. Routing, layouts, auth wiring, and placeholder pages exist for
-> every documented route; business logic does not. See `CLAUDE.md` for the full module
-> spec and `docs/superpowers/specs/` for design docs.
+> Status: early. Routing, layouts, and auth wiring exist for every documented route; most
+> pages are still placeholders. The first real feature — the Branches list + create screen
+> (`/centro/filiais`) — is built, along with the `createResourceHooks` factory it proves
+> out. The Rails backend for this module does not exist yet, so all requests are served by
+> an MSW mock layer (see [Mock backend](#mock-backend-vite_use_mocks)). See `CLAUDE.md`
+> for the full module spec and `docs/superpowers/specs/` for design docs.
 
 ## Tech stack
 
@@ -30,6 +33,7 @@ namespaced module (`DocumentationCenters::`) rather than a separate service.
 | Styling | Tailwind CSS v4 (CSS-first config in `src/index.css`, no `tailwind.config.js`) |
 | UI components | Built from scratch with Tailwind — no component library |
 | Testing | Vitest + Testing Library |
+| Mock backend | MSW (`VITE_USE_MOCKS`) — stands in for the not-yet-built Rails module |
 
 All UI text is in Brazilian Portuguese (pt-BR).
 
@@ -44,7 +48,33 @@ npm run dev
 `.env.example` ships syntactically valid **dummy** Firebase values so a fresh clone boots
 without crashing (`getAuth()` throws at import time on an empty API key). Sign-in will not
 actually work until real Firebase project credentials are supplied. `VITE_API_BASE_URL`
-defaults to the local Rails API at `http://localhost:3000/api`.
+defaults to the local Rails API at `http://localhost:3000/api`, and `VITE_USE_MOCKS`
+defaults to `true` — see below.
+
+### Mock backend (`VITE_USE_MOCKS`)
+
+The Documentation Centers backend does not exist yet, so the app ships with a
+[MSW](https://mswjs.io) mock server that intercepts API requests and answers them from
+in-memory fixtures under `src/mocks/data/`.
+
+| Value | Behaviour |
+|-------|-----------|
+| `VITE_USE_MOCKS=true` | `src/main.tsx` starts the MSW browser worker before rendering; requests matched by `src/mocks/handlers/` never reach the network |
+| `false` / unset | No worker is started; every request goes to `VITE_API_BASE_URL` for real |
+
+`.env.example` currently defaults it to `true` because there is no backend to talk to.
+**Set it to `false` (or remove it) as soon as you point the app at a real Rails
+instance** — it is a development-only convenience and must never be enabled in a
+deployed environment.
+
+Handlers match by path with a wildcard origin (`http.get('*/branches', …)`), so they
+intercept regardless of what `VITE_API_BASE_URL` is set to. The worker script lives at
+`public/mockServiceWorker.js`. If it fails to start, `main.tsx` logs the error and renders
+the app anyway rather than showing a blank page.
+
+Tests do **not** use the browser worker: MSW's `setupServer` is started locally inside the
+test files that need it (`beforeAll`/`afterEach`/`afterAll`), never globally in
+`src/test/setup.ts`, so it can't interfere with the suites that stub `fetch` directly.
 
 ## Scripts
 
@@ -72,28 +102,68 @@ import { useAuth } from '@/hooks/auth'
 
 ### API layer: `shared/api/<Domain>/`
 
-Server state lives in one folder per domain under `src/shared/api/`, each exporting:
+Server state lives in one folder per domain under `src/shared/api/`. All hooks call
+through `src/client/api.ts`, a small `fetch` wrapper that prefixes `VITE_API_BASE_URL`,
+attaches the Firebase ID token as `Authorization: Bearer …`, and throws an `ApiError`
+(carrying `status` and the parsed response `body`) on non-2xx responses.
 
-- `useXQuery` — read hooks built on `useQuery`
-- `useXMutation` — write hooks built on `useMutation`, with cache invalidation and toast
-  feedback
+#### `createResourceHooks` is the default pattern
 
-**`src/shared/api/Users/` is the reference pattern** (`useUsersQuery.ts` +
-`useUsersMutation.ts`), covering orthodontist lookup and pre-registration. The
-`DocumentationCenters/`, `Branches/`, and `ServiceOrders/` folders are placeholders — copy
-the `Users/` shape when building them out.
+`src/shared/api/createResourceHooks.ts` is a generic CRUD hook factory. Given a resource
+path and a pt-BR entity label it returns `{ keys, useList, useGet, useCreate, useUpdate,
+useDelete }`, with cache invalidation and success/error toasts already wired. **Use it for
+every new domain** — a domain becomes a four-line file.
 
-All hooks call through `src/client/api.ts`, a small `fetch` wrapper that prefixes
-`VITE_API_BASE_URL`, attaches the Firebase ID token as `Authorization: Bearer …`, and
-throws an `ApiError` (carrying `status` and the parsed response `body`) on non-2xx
-responses.
+`src/shared/api/Branches/index.ts` is the reference example:
+
+```ts
+import type { Branch, CreateBranchInput } from '@/@types'
+import { createResourceHooks } from '@/shared/api/createResourceHooks'
+
+export const branchHooks = createResourceHooks<Branch, CreateBranchInput>('branches', {
+  entityLabel: 'Filial',
+})
+```
+
+`keys` is exported alongside the hooks so unrelated code (e.g. a future Service Orders
+file-upload hook) can invalidate a domain's cache without reaching into hook internals.
+
+#### `Users/` is a deliberate exception
+
+`src/shared/api/Users/` (`useUsersQuery.ts` + `useUsersMutation.ts`) stays hand-rolled. It
+is an orthodontist **lookup**, not a list: it must not fire until the caller has a search
+term, so it needs `enabled: Boolean(params.email || params.cpf)`. The factory has no
+conditional-fetch option today, so `Users/` keeps its bespoke hooks. Don't copy it for a
+plain CRUD domain — copy `Branches/`. (If a second domain ever needs the same conditional
+fetch, that's the signal to teach the factory about it and fold `Users/` back in.)
+
+#### Adding a new API domain
+
+1. Add the entity type (and its `Create…Input`) under `src/@types/` and export it from
+   `src/@types/index.ts`.
+2. Create `src/shared/api/<Domain>/index.ts` with a single factory instantiation:
+
+   ```ts
+   export const serviceOrderHooks = createResourceHooks<ServiceOrder, CreateServiceOrderInput>(
+     'service-orders',
+     { entityLabel: 'Ordem de serviço' },
+   )
+   ```
+
+   The first argument is the API path segment (`/service-orders`); `entityLabel` is the
+   pt-BR singular used in toast messages.
+3. Until the Rails backend exists, add `src/mocks/handlers/<domain>.ts` with MSW handlers
+   for the routes you call, seeded from a fixture in `src/mocks/data/<domain>.ts`, and
+   register the exported handler array in `src/mocks/handlers/index.ts`. Without this the
+   new domain has nothing to talk to when `VITE_USE_MOCKS=true`.
 
 ### Where things live
 
 | Task | Start here |
 |------|------------|
 | Add a route | `src/routes/index.tsx` + `src/layout/paths.ts` |
-| Add an API domain | `src/shared/api/<Domain>/` |
+| Add an API domain | `src/shared/api/<Domain>/index.ts` via `createResourceHooks` — see [Adding a new API domain](#adding-a-new-api-domain) |
+| Add/adjust mock API data | `src/mocks/data/` + `src/mocks/handlers/` |
 | Change auth logic | `src/hooks/auth.tsx` |
 | Add a sidebar link | `src/layout/paths.ts` |
 | Change role access | `src/layout/getAccessiblePaths.ts` + `src/routes/ProtectedRoute.tsx` |
