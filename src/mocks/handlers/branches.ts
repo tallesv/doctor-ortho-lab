@@ -7,7 +7,7 @@ export const branchesHandlers = [
   http.post('*/branches', async ({ request }) => {
     const input = (await request.json()) as CreateBranchInput
     const created: Branch = {
-      id: `branch-${branchesFixture.length + 1}`,
+      id: `branch-${crypto.randomUUID()}`,
       documentationCenterId: 'center-1',
       creditBalance: 0,
       createdAt: new Date().toISOString(),

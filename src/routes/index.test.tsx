@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import AppRoutes from './index'
 import { useAuth } from '@/hooks/auth'
 import type { Role } from '@/@types'
@@ -21,10 +22,16 @@ function mockAuth(role: Role | null) {
   })
 }
 
+// Routes that render a page backed by TanStack Query (e.g. /centro/filiais) need
+// a provider in scope; wrapping every render keeps future route tests from
+// tripping over "No QueryClient set".
 function renderAt(path: string) {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
     <MemoryRouter initialEntries={[path]}>
-      <AppRoutes />
+      <QueryClientProvider client={queryClient}>
+        <AppRoutes />
+      </QueryClientProvider>
     </MemoryRouter>,
   )
 }

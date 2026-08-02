@@ -15,17 +15,23 @@ async function enableMocking() {
   await worker.start({ onUnhandledRequest: 'bypass' })
 }
 
-enableMocking().then(() => {
-  createRoot(document.getElementById('root')!).render(
-    <StrictMode>
-      <BrowserRouter>
-        <QueryClientProvider client={queryClient}>
-          <AuthProvider>
-            <AppRoutes />
-            <Toaster richColors position="top-right" />
-          </AuthProvider>
-        </QueryClientProvider>
-      </BrowserRouter>
-    </StrictMode>,
-  )
-})
+// The app must render even if the mock worker fails to start (e.g. a missing
+// mockServiceWorker.js after a bad deploy) — otherwise the user gets a blank page.
+enableMocking()
+  .catch((error) => {
+    console.error('MSW failed to start; continuing without mocks.', error)
+  })
+  .then(() => {
+    createRoot(document.getElementById('root')!).render(
+      <StrictMode>
+        <BrowserRouter>
+          <QueryClientProvider client={queryClient}>
+            <AuthProvider>
+              <AppRoutes />
+              <Toaster richColors position="top-right" />
+            </AuthProvider>
+          </QueryClientProvider>
+        </BrowserRouter>
+      </StrictMode>,
+    )
+  })
