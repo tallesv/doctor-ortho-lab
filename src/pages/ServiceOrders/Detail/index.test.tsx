@@ -64,6 +64,36 @@ describe('ServiceOrderDetailPage', () => {
     expect(screen.getByText(`📎 ${target.files.upperArchScan}`)).toBeInTheDocument()
   })
 
+  it('titles the page with the branch name carried on the service order itself', async () => {
+    mockRole('orthodontist')
+    const target = serviceOrdersFixture[0]
+    renderDetail(target.id)
+
+    expect(
+      await screen.findByRole('heading', {
+        name: `Assistente Automático - ${target.branchName}`,
+      }),
+    ).toBeInTheDocument()
+  })
+
+  it('shows Admin the real 3-state status, not the Center-facing simplification', async () => {
+    mockRole('admin')
+    const target = serviceOrdersFixture.find((os) => os.status === 'em_analise')!
+    renderDetail(target.id)
+
+    expect(await screen.findByText('Em análise')).toBeInTheDocument()
+    expect(screen.queryByText('Enviado')).not.toBeInTheDocument()
+  })
+
+  it('shows Centro the simplified status for the same order Admin sees as "Em análise"', async () => {
+    mockRole('documentation_center')
+    const target = serviceOrdersFixture.find((os) => os.status === 'em_analise')!
+    renderDetail(target.id)
+
+    expect(await screen.findByText('Enviado')).toBeInTheDocument()
+    expect(screen.queryByText('Em análise')).not.toBeInTheDocument()
+  })
+
   it('shows the Admin report upload controls only for the admin role', async () => {
     mockRole('admin')
     const target = serviceOrdersFixture.find((os) => os.status !== 'concluida')!

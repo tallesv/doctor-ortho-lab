@@ -1,13 +1,12 @@
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router'
 import { useAuth } from '@/hooks/auth'
-import { branchHooks } from '@/shared/api/Branches'
 import {
   serviceOrderHooks,
   useMarkServiceOrderViewed,
   useSendReportMutation,
 } from '@/shared/api/ServiceOrders'
-import { getCenterStatusLabel } from '@/utils/serviceOrderStatus'
+import { getAdminStatusLabel, getCenterStatusLabel } from '@/utils/serviceOrderStatus'
 import type { Dentition, PlanningOpinion } from '@/@types'
 
 const DENTITION_LABEL: Record<Dentition, string> = {
@@ -26,7 +25,6 @@ export default function ServiceOrderDetailPage() {
   const { id = '' } = useParams()
   const { role } = useAuth()
   const { data: os, isLoading, isError } = serviceOrderHooks.useGet(id)
-  const { data: branches } = branchHooks.useList()
   const { mutate: markViewed } = useMarkServiceOrderViewed()
 
   useEffect(() => {
@@ -47,13 +45,11 @@ export default function ServiceOrderDetailPage() {
     )
   }
 
-  const branch = branches?.find((b) => b.id === os.branchId)
-
   return (
     <div className="flex flex-col gap-4">
       <div>
         <h1 className="text-xl font-semibold text-gray-900 dark:text-gray-100">
-          Assistente Automático - {branch?.name ?? ''}
+          Assistente Automático - {os.branchName}
         </h1>
         <p className="text-sm text-gray-600 dark:text-gray-400">
           {os.orthodontistName} · {os.orthodontistEmail} · OS {os.number}
@@ -93,8 +89,10 @@ export default function ServiceOrderDetailPage() {
             <dt className="text-xs font-medium uppercase text-gray-500 dark:text-gray-400">
               Status
             </dt>
+            {/* Admin needs the real 3-state status; "Enviado"/"Respondido" is a
+                deliberate Center-facing simplification (see CLAUDE.md). */}
             <dd className="text-sm text-gray-900 dark:text-gray-100">
-              {getCenterStatusLabel(os.status)}
+              {role === 'admin' ? getAdminStatusLabel(os.status) : getCenterStatusLabel(os.status)}
             </dd>
           </div>
         </dl>

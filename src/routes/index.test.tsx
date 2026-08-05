@@ -1,9 +1,12 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeAll, beforeEach, afterEach, afterAll } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { setupServer } from 'msw/node'
 import AppRoutes from './index'
 import { useAuth } from '@/hooks/auth'
+import { handlers } from '@/mocks/handlers'
+import { serviceOrdersFixture, resetServiceOrdersFixture } from '@/mocks/data/serviceOrders'
 import type { Role } from '@/@types'
 
 // Required stub — see the "Why test files mock @/config/firebase" note in src/test/setup.ts.
@@ -11,6 +14,17 @@ vi.mock('@/config/firebase', () => ({ auth: {} }))
 vi.mock('@/hooks/auth')
 
 const mockedUseAuth = vi.mocked(useAuth)
+
+// The OS routes below render pages that fetch on mount; the shared mock
+// handlers back them so the route assertions see real page content.
+const server = setupServer(...handlers)
+
+beforeAll(() => server.listen({ onUnhandledRequest: 'error' }))
+afterEach(() => {
+  server.resetHandlers()
+  resetServiceOrdersFixture()
+})
+afterAll(() => server.close())
 
 function mockAuth(role: Role | null) {
   mockedUseAuth.mockReturnValue({
@@ -64,5 +78,44 @@ describe('AppRoutes', () => {
     mockAuth('documentation_center')
     renderAt('/')
     expect(screen.getByRole('heading', { name: 'Visão Geral' })).toBeInTheDocument()
+  })
+
+  it('matches /centro/ordens-de-servico/nova to the New OS page, not the :id detail route', async () => {
+    mockAuth('documentation_center')
+    renderAt('/centro/ordens-de-servico/nova')
+
+    expect(
+      await screen.findByRole('heading', {
+        name: 'Assistente Automático - Perfil centro de documentação',
+      }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Nova Solicitação' })).toBeInTheDocument()
+    expect(screen.queryByText('Dados da requisição')).not.toBeInTheDocument()
+  })
+
+  it('renders the OS detail page at /orto/:id for an orthodontist', async () => {
+    mockAuth('orthodontist')
+    const target = serviceOrdersFixture[0]
+    renderAt(`/orto/${target.id}`)
+
+    expect(
+      await screen.findByRole('heading', {
+        name: `Assistente Automático - ${target.branchName}`,
+      }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Dados da requisição' })).toBeInTheDocument()
+  })
+
+  it('renders the OS detail page at /admin/relatorios/:id for an admin', async () => {
+    mockAuth('admin')
+    const target = serviceOrdersFixture[0]
+    renderAt(`/admin/relatorios/${target.id}`)
+
+    expect(
+      await screen.findByRole('heading', {
+        name: `Assistente Automático - ${target.branchName}`,
+      }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Dados da requisição' })).toBeInTheDocument()
   })
 })

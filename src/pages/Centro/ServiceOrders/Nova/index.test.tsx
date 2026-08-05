@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter, Routes, Route } from 'react-router'
 import { setupServer } from 'msw/node'
+import { http, HttpResponse, delay } from 'msw'
 import NewServiceOrderPage from './index'
 import { branchesHandlers } from '@/mocks/handlers/branches'
 import { serviceOrdersHandlers } from '@/mocks/handlers/serviceOrders'
@@ -61,6 +62,22 @@ describe('NewServiceOrderPage', () => {
     expect(screen.getByRole('button', { name: 'Enviar' })).toBeDisabled()
   })
 
+  it('does not claim the branch has no credits while the branch list is still loading', async () => {
+    server.use(
+      http.get('*/branches', async () => {
+        await delay(50)
+        return HttpResponse.json(branchesFixture)
+      }),
+    )
+    renderPage(branchesFixture[0].id)
+
+    expect(screen.queryByText('Sem créditos disponíveis nesta filial.')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Enviar' })).toBeDisabled()
+
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Enviar' })).toBeEnabled())
+    expect(screen.queryByText('Sem créditos disponíveis nesta filial.')).not.toBeInTheDocument()
+  })
+
   it('creates the service order, deducts a credit, and returns to the list', async () => {
     const user = userEvent.setup()
     const startingCredits = branchesFixture[0].creditBalance
@@ -91,6 +108,7 @@ describe('NewServiceOrderPage', () => {
     expect(created).toBeDefined()
     expect(created?.orthodontistName).toBe('Dra. Ana Souza')
     expect(created?.planningOpinion).toBe('orto_cirurgico')
+    expect(created?.branchName).toBe(branchesFixture[0].name)
     expect(created?.files.upperArchScan).toBe('superior.stl')
 
     const branch = branchesFixture.find((b) => b.id === branchesFixture[0].id)

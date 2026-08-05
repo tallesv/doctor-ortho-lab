@@ -23,6 +23,11 @@ export function useMarkServiceOrderViewed() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: serviceOrderHooks.keys.all })
     },
+    // No user-facing toast: the badge simply staying on is the correct fallback
+    // UX for a failed background PATCH. Log it so the failure is diagnosable.
+    onError: (error) => {
+      console.warn('Failed to mark service order as viewed', error)
+    },
   })
 }
 

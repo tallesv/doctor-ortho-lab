@@ -1,3 +1,11 @@
+/**
+ * SECURITY: these mocks serve any Service Order to any caller — the real Rails
+ * endpoints must NOT. `GET /service-orders/:id` and `GET /service-orders` have
+ * to be scoped to the authenticated principal server-side: a Documentation
+ * Center sees only orders belonging to its own branches, an Orthodontist only
+ * their own (matched on `orthodontistEmail`), and Admin sees everything. An
+ * unscoped fetch-by-id leaks LGPD-sensitive case data across tenants.
+ */
 import { http, HttpResponse } from 'msw'
 import type { CreateServiceOrderInput, ServiceOrder } from '@/@types'
 import { serviceOrdersFixture } from '../data/serviceOrders'

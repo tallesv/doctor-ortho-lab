@@ -32,7 +32,7 @@ export default function NewServiceOrderPage() {
   const navigate = useNavigate()
   const branchId = searchParams.get('branchId') ?? ''
 
-  const { data: branches } = branchHooks.useList()
+  const { data: branches, isLoading: isLoadingBranches } = branchHooks.useList()
   const branch = branches?.find((b) => b.id === branchId)
   const hasCredits = (branch?.creditBalance ?? 0) > 0
 
@@ -51,6 +51,7 @@ export default function NewServiceOrderPage() {
       {
         number: values.number,
         branchId,
+        branchName: branch?.name ?? '',
         orthodontistName: values.orthodontistName,
         orthodontistEmail: values.orthodontistEmail,
         dentition: 'permanente',
@@ -105,6 +106,10 @@ export default function NewServiceOrderPage() {
           error={errors.number?.message}
         />
 
+        {/* Deliberately NOT registered with React Hook Form / Zod: only "Permanente"
+            is selectable today, so `dentition` is hardcoded in onSubmit. When "Mista"
+            and "Decídua" ship, register this field with RHF and add it to the Zod
+            schema instead of hardcoding the value in the submit payload. */}
         <fieldset className="flex flex-col gap-2">
           <legend className="text-sm font-medium text-gray-700 dark:text-gray-300">
             Dentição
@@ -187,7 +192,13 @@ export default function NewServiceOrderPage() {
           </div>
         </div>
 
-        {!hasCredits && (
+        {/* Only claim "no credits" once the branch list has actually resolved —
+            `branches` is undefined on first render, which would otherwise show a
+            false zero-balance error during the loading window. */}
+        {/* Only claim "no credits" once the branch list has actually resolved —
+            `branches` is undefined on first render, which would otherwise show a
+            false zero-balance error during the loading window. */}
+        {!isLoadingBranches && !hasCredits && (
           <p className="text-sm text-red-600 dark:text-red-400">
             Sem créditos disponíveis nesta filial.
           </p>

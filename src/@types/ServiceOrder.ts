@@ -12,6 +12,10 @@ export interface ServiceOrder {
   id: string
   number: string
   branchId: string
+  // Denormalized on the record itself: the Detail page is shared by all three
+  // roles, and an Orthodontist/Admin cannot fetch the Center's /branches list
+  // to resolve this name client-side.
+  branchName: string
   orthodontistName: string
   orthodontistEmail: string
   dentition: Dentition
@@ -27,6 +31,7 @@ export interface ServiceOrder {
 export interface CreateServiceOrderInput {
   number: string
   branchId: string
+  branchName: string
   orthodontistName: string
   orthodontistEmail: string
   dentition: Dentition

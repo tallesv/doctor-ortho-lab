@@ -33,6 +33,7 @@ const server = setupServer(
         id: 'os-1',
         number: 'OS-0001',
         branchId: 'branch-1',
+        branchName: 'Unidade Matriz',
         orthodontistName: 'Dra. Beatriz Nogueira',
         orthodontistEmail: 'beatriz.nogueira@clinica.com.br',
         dentition: 'permanente',
@@ -125,6 +126,7 @@ describe('createResourceHooks — generalizes to a Service Orders-shaped resourc
     result.current.mutate({
       number: 'OS-0002',
       branchId: 'branch-1',
+      branchName: 'Unidade Matriz',
       orthodontistName: 'Dr. Rafael Tomizawa',
       orthodontistEmail: 'rafael.tomizawa@clinica.com.br',
       dentition: 'permanente',
