@@ -29,7 +29,9 @@ export default function ServiceOrderDetailPage() {
   const { mutate: markViewed } = useMarkServiceOrderViewed()
 
   useEffect(() => {
-    if (os && role !== 'admin' && os.adminChanged) {
+    // Only the Center clears its own "not visualized" signal — it tracks
+    // whether the Center has seen Admin's change, not whether anyone has.
+    if (os && role === 'documentation_center' && os.adminChanged) {
       markViewed(os.id)
     }
   }, [os, role, markViewed])

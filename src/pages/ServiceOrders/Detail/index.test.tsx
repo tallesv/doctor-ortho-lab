@@ -160,6 +160,19 @@ describe('ServiceOrderDetailPage', () => {
     expect(updated?.adminChanged).toBe(true)
   })
 
+  it('does not clear the flag when an orthodontist opens a changed OS — the badge tracks only whether the Center has seen it', async () => {
+    mockRole('orthodontist')
+    const target = serviceOrdersFixture.find((os) => os.adminChanged)!
+    renderDetail(target.id)
+
+    await waitFor(() =>
+      expect(screen.getByText(target.orthodontistName, { exact: false })).toBeInTheDocument(),
+    )
+
+    const updated = serviceOrdersFixture.find((os) => os.id === target.id)
+    expect(updated?.adminChanged).toBe(true)
+  })
+
   it('lets Admin attach both reports and mark the OS concluded', async () => {
     const user = userEvent.setup()
     mockRole('admin')
