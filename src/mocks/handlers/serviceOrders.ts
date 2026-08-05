@@ -15,9 +15,12 @@ export const serviceOrdersHandlers = [
   http.get('*/service-orders', ({ request }) => {
     const url = new URL(request.url)
     const branchId = url.searchParams.get('branchId')
-    const results = branchId
-      ? serviceOrdersFixture.filter((os) => os.branchId === branchId)
-      : serviceOrdersFixture
+    const orthodontistEmail = url.searchParams.get('orthodontistEmail')
+    let results = serviceOrdersFixture
+    if (branchId) results = results.filter((os) => os.branchId === branchId)
+    if (orthodontistEmail) {
+      results = results.filter((os) => os.orthodontistEmail === orthodontistEmail)
+    }
     return HttpResponse.json(results)
   }),
 
