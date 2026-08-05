@@ -33,8 +33,17 @@ const server = setupServer(
         id: 'os-1',
         number: 'OS-0001',
         branchId: 'branch-1',
-        orthodontistId: 'orto-1',
+        orthodontistName: 'Dra. Beatriz Nogueira',
+        orthodontistEmail: 'beatriz.nogueira@clinica.com.br',
+        dentition: 'permanente',
+        planningOpinion: 'ortodontico',
         status: 'aguardando_analise',
+        adminChanged: false,
+        files: {
+          upperArchScan: 'arco_superior.stl',
+          lowerArchScan: 'arco_inferior.stl',
+          cephalometric: 'telerradiografia.jpg',
+        },
         createdAt: '2026-01-01T00:00:00.000Z',
       },
     ]),
@@ -116,8 +125,17 @@ describe('createResourceHooks — generalizes to a Service Orders-shaped resourc
     result.current.mutate({
       number: 'OS-0002',
       branchId: 'branch-1',
-      orthodontistId: 'orto-1',
+      orthodontistName: 'Dr. Rafael Tomizawa',
+      orthodontistEmail: 'rafael.tomizawa@clinica.com.br',
+      dentition: 'permanente',
+      planningOpinion: 'ortodontico',
       status: 'aguardando_analise',
+      adminChanged: false,
+      files: {
+        upperArchScan: 'arco_superior.stl',
+        lowerArchScan: 'arco_inferior.stl',
+        cephalometric: 'telerradiografia.jpg',
+      },
     })
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true))

@@ -1,11 +1,35 @@
 export type ServiceOrderStatus = 'aguardando_analise' | 'em_analise' | 'concluida'
+export type Dentition = 'permanente' | 'mista' | 'decidua'
+export type PlanningOpinion = 'ortodontico' | 'orto_cirurgico' | 'ortopedico'
+
+export interface ServiceOrderFiles {
+  upperArchScan: string
+  lowerArchScan: string
+  cephalometric: string
+}
 
 export interface ServiceOrder {
   id: string
   number: string
   branchId: string
-  orthodontistId: string
+  orthodontistName: string
+  orthodontistEmail: string
+  dentition: Dentition
+  planningOpinion: PlanningOpinion
   status: ServiceOrderStatus
+  adminChanged: boolean
+  files: ServiceOrderFiles
+  diagnosticReportUrl?: string
+  treatmentPlanReportUrl?: string
   createdAt: string
-  reportUrl?: string
+}
+
+export interface CreateServiceOrderInput {
+  number: string
+  branchId: string
+  orthodontistName: string
+  orthodontistEmail: string
+  dentition: Dentition
+  planningOpinion: PlanningOpinion
+  files: ServiceOrderFiles
 }
