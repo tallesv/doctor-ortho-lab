@@ -4,6 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { branchHooks } from '@/shared/api/Branches'
 import { serviceOrderHooks } from '@/shared/api/ServiceOrders'
+import Button from '@/components/Button'
 import Input from '@/components/Form/Input'
 
 const newServiceOrderSchema = z.object({
@@ -195,9 +196,6 @@ export default function NewServiceOrderPage() {
         {/* Only claim "no credits" once the branch list has actually resolved —
             `branches` is undefined on first render, which would otherwise show a
             false zero-balance error during the loading window. */}
-        {/* Only claim "no credits" once the branch list has actually resolved —
-            `branches` is undefined on first render, which would otherwise show a
-            false zero-balance error during the loading window. */}
         {!isLoadingBranches && !hasCredits && (
           <p className="text-sm text-red-600 dark:text-red-400">
             Sem créditos disponíveis nesta filial.
@@ -205,13 +203,9 @@ export default function NewServiceOrderPage() {
         )}
 
         <div className="flex justify-end gap-2">
-          <button
-            type="submit"
-            disabled={!hasCredits || isPending}
-            className="rounded-lg bg-sky-500 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-600 disabled:opacity-50"
-          >
+          <Button type="submit" disabled={!hasCredits} isLoading={isPending}>
             {isPending ? 'Enviando...' : 'Enviar'}
-          </button>
+          </Button>
         </div>
       </form>
     </div>

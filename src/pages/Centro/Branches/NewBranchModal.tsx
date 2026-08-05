@@ -3,6 +3,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import Modal from '@/components/Modal'
 import Input from '@/components/Form/Input'
+import Button from '@/components/Button'
 import { branchHooks } from '@/shared/api/Branches'
 
 const branchSchema = z.object({
@@ -42,13 +43,9 @@ export default function NewBranchModal({ open, onClose }: NewBranchModalProps) {
         <Input label="Nome da filial" {...register('name')} error={errors.name?.message} />
         <Input label="Cidade" {...register('city')} error={errors.city?.message} />
         <Input label="Estado" {...register('state')} error={errors.state?.message} />
-        <button
-          type="submit"
-          disabled={isPending}
-          className="mt-2 rounded-lg bg-sky-500 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-600 disabled:opacity-50"
-        >
+        <Button type="submit" isLoading={isPending} className="mt-2">
           {isPending ? 'Salvando...' : 'Salvar'}
-        </button>
+        </Button>
       </form>
     </Modal>
   )

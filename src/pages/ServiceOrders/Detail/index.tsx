@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router'
 import { useAuth } from '@/hooks/auth'
+import Button from '@/components/Button'
 import {
   serviceOrderHooks,
   useMarkServiceOrderViewed,
@@ -202,14 +203,9 @@ function AdminReportSection({ serviceOrderId }: { serviceOrderId: string }) {
         />
       </div>
       <div className="flex justify-end">
-        <button
-          type="button"
-          onClick={handleSend}
-          disabled={!canSend || isPending}
-          className="rounded-lg bg-sky-500 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-600 disabled:opacity-50"
-        >
+        <Button type="button" onClick={handleSend} disabled={!canSend} isLoading={isPending}>
           {isPending ? 'Enviando...' : 'Enviar Relatórios'}
-        </button>
+        </Button>
       </div>
     </div>
   )

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { branchHooks } from '@/shared/api/Branches'
+import Button from '@/components/Button'
 import NewBranchModal from './NewBranchModal'
 
 export default function CentroBranchesPage() {
@@ -10,13 +11,9 @@ export default function CentroBranchesPage() {
     <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-semibold text-gray-900 dark:text-gray-100">Filiais</h1>
-        <button
-          type="button"
-          onClick={() => setModalOpen(true)}
-          className="rounded-lg bg-sky-500 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-600"
-        >
+        <Button type="button" onClick={() => setModalOpen(true)}>
           + Filial
-        </button>
+        </Button>
       </div>
 
       <div className="overflow-hidden rounded-lg border border-gray-200 dark:border-gray-700">
