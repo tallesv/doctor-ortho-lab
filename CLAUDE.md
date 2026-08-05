@@ -151,7 +151,7 @@ This is fundamentally a CRUD app — avoid over-engineering it. The patterns bel
 
 Confirmed against the prototype revision in "Doctor Ortho prototype refinement (1)" (supersedes the earlier revision referenced in UI Guidelines). This flow is branded "Assistente Automático" in the UI and lives entirely under the Documentation Center's `/centro/*` routes, scoped to whichever branch is currently selected.
 
-**Overview (`/centro`)** — not the same page as `/centro/filiais` (Branch management CRUD, already built). This page shows:
+**Service Orders (`/centro/ordens-de-servico`)** — not the same page as `/centro/filiais` (Branch management CRUD, already built) or `/centro` (Overview — a separate, lighter page, out of scope for this flow). This page shows:
 - A branch selector (currently a `<select>`/dropdown in the prototype; a card-based redesign showing per-branch update indicators is wanted but explicitly **deferred** — see Open Decisions).
 - Fixed description copy under the page header: *"O assistente automático receberá a documentação e fornecerá uma segunda opinião sobre o diagnóstico, bem como sobre as possibilidades de abordagens e diagnósticos exclusivamente ortodônticos."*
 - A credits-remaining summary for the selected branch.
