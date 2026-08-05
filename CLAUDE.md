@@ -147,6 +147,27 @@ This is fundamentally a CRUD app — avoid over-engineering it. The patterns bel
 - **Role-based UI, not just role-based routes:** `ProtectedRoute` covers page access; use a `useRole()` hook + `<RoleGate roles={[...]}>` wrapper for conditionally showing/hiding actions (e.g. only Admin can attach a final report), instead of scattered inline role checks.
 - **Server-driven tables:** pagination/filtering/sorting for the Admin queue and Center's OS table go through Rails query params, not client-side filtering of a fully-fetched list. Filters become part of the query key naturally.
 
+## Service Order Flow ("Assistente Automático")
+
+Confirmed against the prototype revision in "Doctor Ortho prototype refinement (1)" (supersedes the earlier revision referenced in UI Guidelines). This flow is branded "Assistente Automático" in the UI and lives entirely under the Documentation Center's `/centro/*` routes, scoped to whichever branch is currently selected.
+
+**Overview (`/centro`)** — not the same page as `/centro/filiais` (Branch management CRUD, already built). This page shows:
+- A branch selector (currently a `<select>`/dropdown in the prototype; a card-based redesign showing per-branch update indicators is wanted but explicitly **deferred** — see Open Decisions).
+- Fixed description copy under the page header: *"O assistente automático receberá a documentação e fornecerá uma segunda opinião sobre o diagnóstico, bem como sobre as possibilidades de abordagens e diagnósticos exclusivamente ortodônticos."*
+- A credits-remaining summary for the selected branch.
+- A table of Service Orders for the selected branch, each showing OS number, orthodontist, sent date, and status. **Status shown to the Center is simplified to only two values: "Enviado" or "Respondido"** — this is a Center-facing simplification derived from the Admin-facing 3-state `ServiceOrderStatus` (`aguardando_analise` + `em_analise` → "Enviado", `concluida` → "Respondido"), not a second parallel status field.
+- A **"Não visualizado" badge** on any row where Admin has modified the OS since the Center last opened it. Opening the OS detail clears the badge for that row.
+
+**New Service Order (full page, not a modal — enough fields/depth to justify it, consistent with the existing "modal for simple forms, full page for real depth" pattern)**:
+- Title: "Assistente Automático - Perfil centro de documentação"; subtitle: the selected branch name; helper text: "Para cada nova solicitação será consumido 1 crédito."
+- Section "Nova Solicitação" with fields: Nome do Ortodontista* (text), Email do Ortodontista* (email), Ordem de Serviço / Número / Registro* (text), Dentição* (radio: Permanente / Mista / Decídua — only "Permanente" is enabled today, "Mista" and "Decídua" are disabled with an "Em Breve" tag), planning-opinion radio "Selecione a opção de opinião de planejamento desejada (apenas pacientes na dentição permanente completa)" (Ortodôntico / Orto-cirúrgico / Ortopédico), and three file-upload fields — upper arch scan, lower arch scan, and lateral cephalometric radiograph (all required).
+- "Enviar" button: on click, check the branch has ≥1 credit available before allowing submit, then deduct exactly 1 credit on successful send.
+
+**OS Detail (its own page, per the existing pattern)** — shown to all three roles but with role-gated content in its second section:
+- Title: "Assistente Automático - {branch name}"; subtitle: orthodontist name · email · OS number.
+- Section "Dados da requisição": read-only display of everything submitted on the New Service Order form (dentição, opinion, sent date, status, attached files).
+- Section "Relatório de Programação": two report files (diagnostic second-opinion summary, treatment-plan second-opinion) plus a "Enviar Relatórios" action. **This upload/send action is Admin-only** — the Center/Orto views of this section are read-only (they see the report once available, per the original module flow in "Module Overview" above; the prototype's mockup of this section under the Centro role is a demo simplification, not the intended real permission). The send button stays disabled until both files are attached.
+
 ## Open Decisions (confirm before implementing)
 
 1. Role model: how does Documentation Center fit into the main app's existing roles? (see "Auth & Roles" above)
@@ -154,3 +175,4 @@ This is fundamentally a CRUD app — avoid over-engineering it. The patterns bel
 3. Is there an existing credit ledger mechanism to reuse, or does this module need its own?
 4. Credit pack purchases (250/500) — dedicated screen, or part of an existing billing area?
 5. Branch registration — its own flow, or part of the Center registration form?
+6. Branch selector redesign on the Overview page: dropdown (current prototype) vs. cards with per-branch update indicators (wanted, not yet designed).
