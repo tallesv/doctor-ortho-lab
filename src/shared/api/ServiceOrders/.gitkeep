@@ -1,3 +1,0 @@
-Placeholder — hooks for the ServiceOrders domain go here.
-Follow the reference pattern in src/shared/api/Users/: useUsersQuery.ts (read hooks via useQuery)
-and useUsersMutation.ts (write hooks via useMutation, with cache invalidation + toast feedback).
