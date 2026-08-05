@@ -17,6 +17,8 @@ import AdminDocumentationCentersPage from '@/pages/Admin/DocumentationCenters'
 import AdminOrthodontistsPage from '@/pages/Admin/Orthodontists'
 import AdminReportsPage from '@/pages/Admin/Reports'
 import AdminSettingsPage from '@/pages/Admin/Settings'
+import NewServiceOrderPage from '@/pages/Centro/ServiceOrders/Nova'
+import ServiceOrderDetailPage from '@/pages/ServiceOrders/Detail'
 
 function RootRedirect() {
   const { role, loading } = useAuth()
@@ -38,6 +40,8 @@ export default function AppRoutes() {
         <Route element={<DefaultLayout />}>
           <Route path="/centro" element={<CentroOverviewPage />} />
           <Route path="/centro/ordens-de-servico" element={<CentroServiceOrdersPage />} />
+          <Route path="/centro/ordens-de-servico/nova" element={<NewServiceOrderPage />} />
+          <Route path="/centro/ordens-de-servico/:id" element={<ServiceOrderDetailPage />} />
           <Route path="/centro/ortodontistas" element={<CentroOrthodontistsPage />} />
           <Route path="/centro/filiais" element={<CentroBranchesPage />} />
           <Route path="/centro/configuracoes" element={<CentroSettingsPage />} />
@@ -47,6 +51,7 @@ export default function AppRoutes() {
       <Route element={<ProtectedRoute allowedRoles={['orthodontist']} />}>
         <Route element={<DefaultLayout />}>
           <Route path="/orto" element={<OrtoReportsPage />} />
+          <Route path="/orto/:id" element={<ServiceOrderDetailPage />} />
           <Route path="/orto/configuracoes" element={<OrtoSettingsPage />} />
         </Route>
       </Route>
@@ -57,6 +62,7 @@ export default function AppRoutes() {
           <Route path="/admin/centros-de-documentacao" element={<AdminDocumentationCentersPage />} />
           <Route path="/admin/ortodontistas" element={<AdminOrthodontistsPage />} />
           <Route path="/admin/relatorios" element={<AdminReportsPage />} />
+          <Route path="/admin/relatorios/:id" element={<ServiceOrderDetailPage />} />
           <Route path="/admin/configuracoes" element={<AdminSettingsPage />} />
         </Route>
       </Route>
