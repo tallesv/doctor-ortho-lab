@@ -89,4 +89,14 @@ describe('OrtoReportsPage', () => {
 
     expect(await screen.findByText('Nenhum relatório encontrado.')).toBeInTheDocument()
   })
+
+  it('shows the empty state and fetches nothing when the signed-in user has no email, rather than leaking every orthodontist\'s orders', async () => {
+    mockSignedInAs(null)
+    renderPage()
+
+    expect(await screen.findByText('Nenhum relatório encontrado.')).toBeInTheDocument()
+    for (const os of serviceOrdersFixture) {
+      expect(screen.queryByText(os.number)).not.toBeInTheDocument()
+    }
+  })
 })

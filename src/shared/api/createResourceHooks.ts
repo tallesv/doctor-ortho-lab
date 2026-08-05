@@ -26,10 +26,11 @@ export function createResourceHooks<
     detail: (id: string) => [resource, 'detail', id] as const,
   }
 
-  function useList(params?: Record<string, string | undefined>) {
+  function useList(params?: Record<string, string | undefined>, options?: { enabled?: boolean }) {
     return useQuery({
       queryKey: keys.list(params),
       queryFn: () => api<T[]>(`/${resource}${buildQueryString(params)}`),
+      enabled: options?.enabled,
     })
   }
 

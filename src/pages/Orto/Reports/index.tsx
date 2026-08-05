@@ -5,11 +5,16 @@ import { getCenterStatusLabel } from '@/utils/serviceOrderStatus'
 
 export default function OrtoReportsPage() {
   const { user } = useAuth()
+  const hasEmail = Boolean(user?.email)
   const {
     data: serviceOrders,
     isLoading,
     isError,
-  } = serviceOrderHooks.useList(user?.email ? { orthodontistEmail: user.email } : undefined)
+  } = serviceOrderHooks.useList(
+    hasEmail ? { orthodontistEmail: user!.email as string } : undefined,
+    { enabled: hasEmail },
+  )
+  const rows = hasEmail ? serviceOrders : []
 
   return (
     <div className="flex flex-col gap-4">
@@ -53,14 +58,14 @@ export default function OrtoReportsPage() {
                 </td>
               </tr>
             )}
-            {!isLoading && !isError && serviceOrders?.length === 0 && (
+            {!isLoading && !isError && rows?.length === 0 && (
               <tr>
                 <td colSpan={5} className="px-4 py-6 text-center text-gray-500 dark:text-gray-400">
                   Nenhum relatório encontrado.
                 </td>
               </tr>
             )}
-            {serviceOrders?.map((os) => (
+            {rows?.map((os) => (
               <tr key={os.id} className="border-t border-gray-200 dark:border-gray-700">
                 <td className="px-4 py-2 text-gray-900 dark:text-gray-100">
                   {os.documentationCenterName}
