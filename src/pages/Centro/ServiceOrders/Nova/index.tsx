@@ -1,0 +1,208 @@
+import { useNavigate, useSearchParams } from 'react-router'
+import { useForm } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { z } from 'zod'
+import { branchHooks } from '@/shared/api/Branches'
+import { serviceOrderHooks } from '@/shared/api/ServiceOrders'
+import Input from '@/components/Form/Input'
+
+const newServiceOrderSchema = z.object({
+  orthodontistName: z.string().min(1, 'Informe o nome do ortodontista.'),
+  orthodontistEmail: z
+    .string()
+    .min(1, 'Informe o e-mail do ortodontista.')
+    .email('E-mail inválido.'),
+  number: z.string().min(1, 'Informe o número da ordem de serviço.'),
+  planningOpinion: z.enum(['ortodontico', 'orto_cirurgico', 'ortopedico']),
+  upperArchScan: z
+    .instanceof(FileList)
+    .refine((files) => files.length > 0, 'Envie o escaneamento do arco superior.'),
+  lowerArchScan: z
+    .instanceof(FileList)
+    .refine((files) => files.length > 0, 'Envie o escaneamento do arco inferior.'),
+  cephalometric: z
+    .instanceof(FileList)
+    .refine((files) => files.length > 0, 'Envie a telerradiografia de perfil.'),
+})
+
+type NewServiceOrderFormValues = z.infer<typeof newServiceOrderSchema>
+
+export default function NewServiceOrderPage() {
+  const [searchParams] = useSearchParams()
+  const navigate = useNavigate()
+  const branchId = searchParams.get('branchId') ?? ''
+
+  const { data: branches } = branchHooks.useList()
+  const branch = branches?.find((b) => b.id === branchId)
+  const hasCredits = (branch?.creditBalance ?? 0) > 0
+
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<NewServiceOrderFormValues>({
+    resolver: zodResolver(newServiceOrderSchema),
+    defaultValues: { planningOpinion: 'ortodontico' },
+  })
+  const { mutate, isPending } = serviceOrderHooks.useCreate()
+
+  function onSubmit(values: NewServiceOrderFormValues) {
+    mutate(
+      {
+        number: values.number,
+        branchId,
+        orthodontistName: values.orthodontistName,
+        orthodontistEmail: values.orthodontistEmail,
+        dentition: 'permanente',
+        planningOpinion: values.planningOpinion,
+        files: {
+          upperArchScan: values.upperArchScan[0].name,
+          lowerArchScan: values.lowerArchScan[0].name,
+          cephalometric: values.cephalometric[0].name,
+        },
+      },
+      { onSuccess: () => navigate(`/centro/ordens-de-servico?branchId=${branchId}`) },
+    )
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div>
+        <h1 className="text-xl font-semibold text-gray-900 dark:text-gray-100">
+          Assistente Automático - Perfil centro de documentação
+        </h1>
+        <p className="text-sm text-gray-600 dark:text-gray-400">{branch?.name}</p>
+        <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+          Para cada nova solicitação será consumido 1 crédito.
+        </p>
+      </div>
+
+      <form
+        onSubmit={handleSubmit(onSubmit)}
+        className="flex flex-col gap-6 rounded-lg border border-gray-200 bg-white p-6 dark:border-gray-700 dark:bg-gray-800"
+      >
+        <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
+          Nova Solicitação
+        </h2>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Input
+            label="Nome do Ortodontista"
+            {...register('orthodontistName')}
+            error={errors.orthodontistName?.message}
+          />
+          <Input
+            label="Email do Ortodontista"
+            type="email"
+            {...register('orthodontistEmail')}
+            error={errors.orthodontistEmail?.message}
+          />
+        </div>
+
+        <Input
+          label="Ordem de Serviço / Número / Registro"
+          {...register('number')}
+          error={errors.number?.message}
+        />
+
+        <fieldset className="flex flex-col gap-2">
+          <legend className="text-sm font-medium text-gray-700 dark:text-gray-300">
+            Dentição
+          </legend>
+          <div className="flex flex-wrap gap-4 text-sm text-gray-700 dark:text-gray-300">
+            <label className="flex items-center gap-2">
+              <input type="radio" name="dentition" value="permanente" defaultChecked />
+              Permanente
+            </label>
+            <label className="flex items-center gap-2 text-gray-400 dark:text-gray-500">
+              <input type="radio" name="dentition" value="mista" disabled />
+              Mista <span className="text-xs">(Em Breve)</span>
+            </label>
+            <label className="flex items-center gap-2 text-gray-400 dark:text-gray-500">
+              <input type="radio" name="dentition" value="decidua" disabled />
+              Decídua <span className="text-xs">(Em Breve)</span>
+            </label>
+          </div>
+        </fieldset>
+
+        <fieldset className="flex flex-col gap-2">
+          <legend className="text-sm font-medium text-gray-700 dark:text-gray-300">
+            Selecione a opção de opinião de planejamento desejada
+            <span className="ml-1 text-xs text-gray-500 dark:text-gray-400">
+              (apenas pacientes na dentição permanente completa)
+            </span>
+          </legend>
+          <div className="flex flex-wrap gap-4 text-sm text-gray-700 dark:text-gray-300">
+            <label className="flex items-center gap-2">
+              <input type="radio" value="ortodontico" {...register('planningOpinion')} />
+              Ortodôntico
+            </label>
+            <label className="flex items-center gap-2">
+              <input type="radio" value="orto_cirurgico" {...register('planningOpinion')} />
+              Orto-cirúrgico
+            </label>
+            <label className="flex items-center gap-2">
+              <input type="radio" value="ortopedico" {...register('planningOpinion')} />
+              Ortopédico
+            </label>
+          </div>
+        </fieldset>
+
+        <div className="grid gap-4 sm:grid-cols-3">
+          <div className="flex flex-col gap-1">
+            <label
+              htmlFor="upperArchScan"
+              className="text-sm font-medium text-gray-700 dark:text-gray-300"
+            >
+              Envio do escaneamento do arco superior
+            </label>
+            <input id="upperArchScan" type="file" {...register('upperArchScan')} />
+            {errors.upperArchScan && (
+              <p className="text-xs text-red-500">{errors.upperArchScan.message}</p>
+            )}
+          </div>
+          <div className="flex flex-col gap-1">
+            <label
+              htmlFor="lowerArchScan"
+              className="text-sm font-medium text-gray-700 dark:text-gray-300"
+            >
+              Envio do escaneamento do arco inferior
+            </label>
+            <input id="lowerArchScan" type="file" {...register('lowerArchScan')} />
+            {errors.lowerArchScan && (
+              <p className="text-xs text-red-500">{errors.lowerArchScan.message}</p>
+            )}
+          </div>
+          <div className="flex flex-col gap-1">
+            <label
+              htmlFor="cephalometric"
+              className="text-sm font-medium text-gray-700 dark:text-gray-300"
+            >
+              Envio telerradiografia de perfil
+            </label>
+            <input id="cephalometric" type="file" {...register('cephalometric')} />
+            {errors.cephalometric && (
+              <p className="text-xs text-red-500">{errors.cephalometric.message}</p>
+            )}
+          </div>
+        </div>
+
+        {!hasCredits && (
+          <p className="text-sm text-red-600 dark:text-red-400">
+            Sem créditos disponíveis nesta filial.
+          </p>
+        )}
+
+        <div className="flex justify-end gap-2">
+          <button
+            type="submit"
+            disabled={!hasCredits || isPending}
+            className="rounded-lg bg-sky-500 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-600 disabled:opacity-50"
+          >
+            {isPending ? 'Enviando...' : 'Enviar'}
+          </button>
+        </div>
+      </form>
+    </div>
+  )
+}
