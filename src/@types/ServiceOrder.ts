@@ -16,6 +16,7 @@ export interface ServiceOrder {
   // roles, and an Orthodontist/Admin cannot fetch the Center's /branches list
   // to resolve this name client-side.
   branchName: string
+  documentationCenterName: string
   orthodontistName: string
   orthodontistEmail: string
   dentition: Dentition
@@ -32,6 +33,7 @@ export interface CreateServiceOrderInput {
   number: string
   branchId: string
   branchName: string
+  documentationCenterName: string
   orthodontistName: string
   orthodontistEmail: string
   dentition: Dentition

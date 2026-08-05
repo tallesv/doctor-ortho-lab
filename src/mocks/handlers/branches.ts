@@ -9,6 +9,7 @@ export const branchesHandlers = [
     const created: Branch = {
       id: `branch-${crypto.randomUUID()}`,
       documentationCenterId: 'center-1',
+      documentationCenterName: 'OrtoDoc Imagem',
       creditBalance: 0,
       createdAt: new Date().toISOString(),
       ...input,

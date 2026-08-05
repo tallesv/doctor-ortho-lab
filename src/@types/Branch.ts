@@ -1,6 +1,7 @@
 export interface Branch {
   id: string
   documentationCenterId: string
+  documentationCenterName: string
   name: string
   city: string
   state: string

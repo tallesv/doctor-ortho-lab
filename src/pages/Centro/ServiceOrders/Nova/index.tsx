@@ -53,6 +53,7 @@ export default function NewServiceOrderPage() {
         number: values.number,
         branchId,
         branchName: branch?.name ?? '',
+        documentationCenterName: branch?.documentationCenterName ?? '',
         orthodontistName: values.orthodontistName,
         orthodontistEmail: values.orthodontistEmail,
         dentition: 'permanente',

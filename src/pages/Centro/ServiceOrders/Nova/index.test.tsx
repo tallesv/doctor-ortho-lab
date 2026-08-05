@@ -109,6 +109,7 @@ describe('NewServiceOrderPage', () => {
     expect(created?.orthodontistName).toBe('Dra. Ana Souza')
     expect(created?.planningOpinion).toBe('orto_cirurgico')
     expect(created?.branchName).toBe(branchesFixture[0].name)
+    expect(created?.documentationCenterName).toBe('OrtoDoc Imagem')
     expect(created?.files.upperArchScan).toBe('superior.stl')
 
     const branch = branchesFixture.find((b) => b.id === branchesFixture[0].id)

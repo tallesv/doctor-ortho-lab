@@ -4,6 +4,7 @@ const initialBranches: Branch[] = [
   {
     id: 'branch-1',
     documentationCenterId: 'center-1',
+    documentationCenterName: 'OrtoDoc Imagem',
     name: 'Unidade Matriz',
     city: 'São Paulo',
     state: 'SP',
@@ -13,6 +14,7 @@ const initialBranches: Branch[] = [
   {
     id: 'branch-2',
     documentationCenterId: 'center-1',
+    documentationCenterName: 'OrtoDoc Imagem',
     name: 'Unidade Sul',
     city: 'Curitiba',
     state: 'PR',
