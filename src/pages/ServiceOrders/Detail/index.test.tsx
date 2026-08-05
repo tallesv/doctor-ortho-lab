@@ -75,13 +75,27 @@ describe('ServiceOrderDetailPage', () => {
   it('shows no upload control and an "aguardando análise" message for Centro/Orto before reports exist', async () => {
     mockRole('documentation_center')
     const target = serviceOrdersFixture.find((os) => os.status !== 'concluida')!
-    renderDetail(target.id)
+    const { container } = renderDetail(target.id)
 
     await waitFor(() =>
       expect(screen.getByText(target.orthodontistName, { exact: false })).toBeInTheDocument(),
     )
     expect(screen.queryByRole('button', { name: 'Enviar Relatórios' })).not.toBeInTheDocument()
     expect(screen.getByText('Aguardando análise.')).toBeInTheDocument()
+    expect(container.querySelectorAll('input[type="file"]')).toHaveLength(0)
+  })
+
+  it('shows no upload control and an "aguardando análise" message for the orthodontist role before reports exist', async () => {
+    mockRole('orthodontist')
+    const target = serviceOrdersFixture.find((os) => os.status !== 'concluida')!
+    const { container } = renderDetail(target.id)
+
+    await waitFor(() =>
+      expect(screen.getByText(target.orthodontistName, { exact: false })).toBeInTheDocument(),
+    )
+    expect(screen.queryByRole('button', { name: 'Enviar Relatórios' })).not.toBeInTheDocument()
+    expect(screen.getByText('Aguardando análise.')).toBeInTheDocument()
+    expect(container.querySelectorAll('input[type="file"]')).toHaveLength(0)
   })
 
   it('shows report links once reports are available', async () => {
@@ -132,8 +146,9 @@ describe('ServiceOrderDetailPage', () => {
     expect(screen.getByRole('button', { name: 'Enviar Relatórios' })).toBeDisabled()
 
     await user.upload(diagnosticInput, new File(['x'], 'diagnostico.pdf'))
-    await user.upload(treatmentInput, new File(['x'], 'plano.pdf'))
+    expect(screen.getByRole('button', { name: 'Enviar Relatórios' })).toBeDisabled()
 
+    await user.upload(treatmentInput, new File(['x'], 'plano.pdf'))
     expect(screen.getByRole('button', { name: 'Enviar Relatórios' })).toBeEnabled()
 
     await user.click(screen.getByRole('button', { name: 'Enviar Relatórios' }))
