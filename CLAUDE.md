@@ -99,6 +99,8 @@ This module assumes three roles: Documentation Center, Orthodontist, Admin. Conf
 
 Separately: confirm whether the main app's Firebase Auth integration verifies the ID token server-side in Rails. If not, this module's new endpoints should still be built with proper token verification (`ruby-jwt`/JWKS) from day one rather than trusting a client-supplied identifier.
 
+**Temporary mock (until the above is resolved):** `src/hooks/auth.tsx` mocks every signed-in user's role as `documentation_center` when the ID token has no (or an unrecognized) `role` claim — real claims always win when present. Gated behind `VITE_USE_MOCKS` (the same flag that gates the mock REST API), so it cannot fire against a real-backend build. Remove this fallback once the backend sets a real, confirmed `role` claim.
+
 ### Routing Groups
 
 | Group | Layout | Guard |

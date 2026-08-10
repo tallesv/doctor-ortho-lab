@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import { onAuthStateChanged, getIdTokenResult } from 'firebase/auth'
 import { AuthProvider, useAuth } from './auth'
@@ -25,6 +25,15 @@ describe('AuthProvider / useAuth', () => {
   beforeEach(() => {
     mockedOnAuthStateChanged.mockReset()
     mockedGetIdTokenResult.mockReset()
+    // Explicit per test: never rely on whatever real .env the machine running
+    // these tests happens to have (see src/client/api.test.ts's note on the
+    // same pattern). Most tests below exercise the mock-enabled path; the
+    // gate gets its own tests further down with this overridden to 'false'.
+    vi.stubEnv('VITE_USE_MOCKS', 'true')
+  })
+
+  afterEach(() => {
+    vi.unstubAllEnvs()
   })
 
   it('starts in a loading state', () => {
@@ -99,6 +108,40 @@ describe('AuthProvider / useAuth', () => {
     )
 
     await waitFor(() => expect(screen.getByText('user:documentation_center')).toBeInTheDocument())
+  })
+
+  it('resolves role to null (not the mock) for an unrecognized claim when VITE_USE_MOCKS is not enabled', async () => {
+    vi.stubEnv('VITE_USE_MOCKS', 'false')
+    mockedGetIdTokenResult.mockResolvedValue({ claims: {} } as never)
+    mockedOnAuthStateChanged.mockImplementation((_auth, callback) => {
+      ;(callback as (user: unknown) => void)({ uid: '1' })
+      return () => {}
+    })
+
+    render(
+      <AuthProvider>
+        <Consumer />
+      </AuthProvider>,
+    )
+
+    await waitFor(() => expect(screen.getByText('user:null')).toBeInTheDocument())
+  })
+
+  it('resolves role to null (not the mock) when the token read fails and VITE_USE_MOCKS is not enabled', async () => {
+    vi.stubEnv('VITE_USE_MOCKS', 'false')
+    mockedGetIdTokenResult.mockRejectedValue(new Error('network error'))
+    mockedOnAuthStateChanged.mockImplementation((_auth, callback) => {
+      ;(callback as (user: unknown) => void)({ uid: '1' })
+      return () => {}
+    })
+
+    render(
+      <AuthProvider>
+        <Consumer />
+      </AuthProvider>,
+    )
+
+    await waitFor(() => expect(screen.getByText('user:null')).toBeInTheDocument())
   })
 
   it('exposes a null user and role when signed out', async () => {
