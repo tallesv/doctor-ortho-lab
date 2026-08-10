@@ -53,6 +53,22 @@ describe('AuthProvider / useAuth', () => {
     await waitFor(() => expect(screen.getByText('user:admin')).toBeInTheDocument())
   })
 
+  it('mocks the role as documentation_center when the ID token has no role claim (temporary until the backend sets one)', async () => {
+    mockedGetIdTokenResult.mockResolvedValue({ claims: {} } as never)
+    mockedOnAuthStateChanged.mockImplementation((_auth, callback) => {
+      ;(callback as (user: unknown) => void)({ uid: '1' })
+      return () => {}
+    })
+
+    render(
+      <AuthProvider>
+        <Consumer />
+      </AuthProvider>,
+    )
+
+    await waitFor(() => expect(screen.getByText('user:documentation_center')).toBeInTheDocument())
+  })
+
   it('exposes a null user and role when signed out', async () => {
     mockedOnAuthStateChanged.mockImplementation((_auth, callback) => {
       ;(callback as (user: unknown) => void)(null)

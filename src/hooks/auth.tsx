@@ -33,7 +33,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // assumes the backend sets a `role` claim — unconfirmed against the
         // main app's real role model (see CLAUDE.md's Auth & Roles open question).
         const tokenResult = await getIdTokenResult(firebaseUser)
-        setRole((tokenResult.claims.role as Role | undefined) ?? null)
+        // TEMPORARY: backend doesn't set a `role` claim yet. Mock every
+        // signed-in user as Documentation Center until that's wired up.
+        setRole((tokenResult.claims.role as Role | undefined) ?? 'documentation_center')
       } else {
         setRole(null)
       }
