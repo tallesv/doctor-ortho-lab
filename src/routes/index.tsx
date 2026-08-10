@@ -1,6 +1,7 @@
 import { Routes, Route, Navigate } from 'react-router'
 import { useAuth } from '@/hooks/auth'
 import { ProtectedRoute, ROLE_HOME_PATH } from './ProtectedRoute'
+import { GuestRoute } from './GuestRoute'
 import DefaultLayout from '@/layout/DefaultLayout'
 import LoginLayout from '@/layout/LoginLayout'
 import LoginPage from '@/pages/Login'
@@ -31,9 +32,11 @@ export default function AppRoutes() {
     <Routes>
       <Route path="/" element={<RootRedirect />} />
 
-      <Route element={<LoginLayout />}>
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/sign-up" element={<SignUpPage />} />
+      <Route element={<GuestRoute />}>
+        <Route element={<LoginLayout />}>
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/sign-up" element={<SignUpPage />} />
+        </Route>
       </Route>
 
       <Route element={<ProtectedRoute allowedRoles={['documentation_center']} />}>

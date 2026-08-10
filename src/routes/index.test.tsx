@@ -61,6 +61,12 @@ describe('AppRoutes', () => {
     expect(screen.getByRole('heading', { name: 'Entrar' })).toBeInTheDocument()
   })
 
+  it('redirects an authenticated user away from /login to their role home', () => {
+    mockAuth('admin')
+    renderAt('/login')
+    expect(screen.getByRole('heading', { name: 'Fila de Solicitações' })).toBeInTheDocument()
+  })
+
   it('renders the admin page and admin sidebar when authenticated as admin', () => {
     mockAuth('admin')
     renderAt('/admin/relatorios')
