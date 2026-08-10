@@ -26,8 +26,9 @@ export default function LoginPage() {
   async function onSubmit(values: LoginFormValues) {
     try {
       await signIn(values.email, values.password)
-      navigate('/')
-    } catch {
+      navigate('/', { replace: true })
+    } catch (error) {
+      console.error('Sign-in failed', error)
       toast.error('E-mail ou senha inválidos.')
     }
   }
@@ -42,6 +43,7 @@ export default function LoginPage() {
           label="E-mail"
           type="email"
           placeholder="nome@clinica.com.br"
+          autoComplete="email"
           {...register('email')}
           error={errors.email?.message}
         />
@@ -49,6 +51,7 @@ export default function LoginPage() {
           label="Senha"
           type="password"
           placeholder="••••••••"
+          autoComplete="current-password"
           {...register('password')}
           error={errors.password?.message}
         />

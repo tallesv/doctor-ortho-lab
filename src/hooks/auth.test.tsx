@@ -69,6 +69,38 @@ describe('AuthProvider / useAuth', () => {
     await waitFor(() => expect(screen.getByText('user:documentation_center')).toBeInTheDocument())
   })
 
+  it('mocks the role as documentation_center when the ID token has an unrecognized role claim', async () => {
+    mockedGetIdTokenResult.mockResolvedValue({ claims: { role: 'unknown-role' } } as never)
+    mockedOnAuthStateChanged.mockImplementation((_auth, callback) => {
+      ;(callback as (user: unknown) => void)({ uid: '1' })
+      return () => {}
+    })
+
+    render(
+      <AuthProvider>
+        <Consumer />
+      </AuthProvider>,
+    )
+
+    await waitFor(() => expect(screen.getByText('user:documentation_center')).toBeInTheDocument())
+  })
+
+  it('mocks the role as documentation_center (and still settles loading) when reading the ID token fails', async () => {
+    mockedGetIdTokenResult.mockRejectedValue(new Error('network error'))
+    mockedOnAuthStateChanged.mockImplementation((_auth, callback) => {
+      ;(callback as (user: unknown) => void)({ uid: '1' })
+      return () => {}
+    })
+
+    render(
+      <AuthProvider>
+        <Consumer />
+      </AuthProvider>,
+    )
+
+    await waitFor(() => expect(screen.getByText('user:documentation_center')).toBeInTheDocument())
+  })
+
   it('exposes a null user and role when signed out', async () => {
     mockedOnAuthStateChanged.mockImplementation((_auth, callback) => {
       ;(callback as (user: unknown) => void)(null)
