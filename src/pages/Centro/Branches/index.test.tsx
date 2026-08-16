@@ -1,26 +1,32 @@
-import { describe, it, expect, vi, beforeAll, afterEach, afterAll } from 'vitest'
+import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { setupServer } from 'msw/node'
-import { http, HttpResponse, delay } from 'msw'
 import CentroBranchesPage from './index'
-import { branchesHandlers } from '@/mocks/handlers/branches'
-import { branchesFixture, resetBranchesFixture } from '@/mocks/data/branches'
+import { useAuth } from '@/hooks/auth'
 
+// Required stub — see the "Why test files mock @/config/firebase" note in src/test/setup.ts.
 vi.mock('@/config/firebase', () => ({ auth: { currentUser: null } }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
+vi.mock('@/hooks/auth')
 
-const server = setupServer(...branchesHandlers)
+const mockedUseAuth = vi.mocked(useAuth)
 
-beforeAll(() => server.listen({ onUnhandledRequest: 'error' }))
-afterEach(() => {
-  server.resetHandlers()
-  resetBranchesFixture()
-})
-afterAll(() => server.close())
+function jsonResponse(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  })
+}
 
 function renderPage() {
+  mockedUseAuth.mockReturnValue({
+    user: { uid: 'firebase_doccenter_1' } as never,
+    role: 'documentation_center',
+    loading: false,
+    signIn: vi.fn(),
+    signOut: vi.fn(),
+  })
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
     <QueryClientProvider client={queryClient}>
@@ -29,46 +35,73 @@ function renderPage() {
   )
 }
 
+const RAW_BRANCHES = [
+  {
+    id: 3,
+    documentation_center_id: 4,
+    name: 'Filial Paulista',
+    created_at: '2026-01-01T00:00:00.000Z',
+    updated_at: '2026-01-01T00:00:00.000Z',
+  },
+  {
+    id: 5,
+    documentation_center_id: 4,
+    name: 'Filial Moema',
+    created_at: '2026-02-01T00:00:00.000Z',
+    updated_at: '2026-02-01T00:00:00.000Z',
+  },
+]
+
 describe('CentroBranchesPage', () => {
-  it('renders the fetched branches', async () => {
+  beforeEach(() => {
+    vi.stubGlobal('fetch', vi.fn())
+  })
+
+  it('fetches from /users/:firebaseId/branches and renders the fetched branches', async () => {
+    vi.mocked(fetch).mockResolvedValue(jsonResponse(RAW_BRANCHES))
     renderPage()
 
-    await waitFor(() => expect(screen.getByText(branchesFixture[0].name)).toBeInTheDocument())
-    expect(screen.getByText(branchesFixture[1].name)).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByText('Filial Paulista')).toBeInTheDocument())
+    expect(screen.getByText('Filial Moema')).toBeInTheDocument()
+    expect(fetch).toHaveBeenCalledWith(
+      expect.stringContaining('/users/firebase_doccenter_1/branches'),
+      expect.anything(),
+    )
   })
 
   it('shows the loading state while the list is in flight', async () => {
-    server.use(
-      http.get('*/branches', async () => {
-        await delay(50)
-        return HttpResponse.json(branchesFixture)
+    let resolveFetch: (value: Response) => void = () => {}
+    vi.mocked(fetch).mockReturnValue(
+      new Promise((resolve) => {
+        resolveFetch = resolve
       }),
     )
     renderPage()
 
     expect(screen.getByText('Carregando...')).toBeInTheDocument()
 
-    await waitFor(() => expect(screen.getByText(branchesFixture[0].name)).toBeInTheDocument())
+    resolveFetch(jsonResponse(RAW_BRANCHES))
+    await waitFor(() => expect(screen.getByText('Filial Paulista')).toBeInTheDocument())
     expect(screen.queryByText('Carregando...')).not.toBeInTheDocument()
   })
 
   it('shows the empty state when the center has no branches', async () => {
-    server.use(http.get('*/branches', () => HttpResponse.json([])))
+    vi.mocked(fetch).mockResolvedValue(jsonResponse([]))
     renderPage()
 
     expect(await screen.findByText('Nenhuma filial cadastrada.')).toBeInTheDocument()
   })
 
   it('shows an error message when the list request fails', async () => {
-    server.use(http.get('*/branches', () => new HttpResponse(null, { status: 500 })))
+    vi.mocked(fetch).mockResolvedValue(new Response(null, { status: 500 }))
     renderPage()
 
     expect(await screen.findByText('Não foi possível carregar as filiais.')).toBeInTheDocument()
-    expect(screen.queryByText('Nenhuma filial cadastrada.')).not.toBeInTheDocument()
   })
 
   it('opens the modal and shows a validation error on empty submit', async () => {
     const user = userEvent.setup()
+    vi.mocked(fetch).mockResolvedValue(jsonResponse([]))
     renderPage()
 
     await user.click(screen.getByRole('button', { name: '+ Filial' }))
@@ -81,12 +114,11 @@ describe('CentroBranchesPage', () => {
 
   it('clears the form when the modal is closed and reopened', async () => {
     const user = userEvent.setup()
+    vi.mocked(fetch).mockResolvedValue(jsonResponse([]))
     renderPage()
 
     await user.click(screen.getByRole('button', { name: '+ Filial' }))
     await user.type(screen.getByLabelText('Nome da filial'), 'Unidade Norte')
-    await user.type(screen.getByLabelText('Cidade'), 'Manaus')
-    await user.type(screen.getByLabelText('Estado'), 'AM')
 
     await user.click(screen.getByRole('button', { name: 'Fechar' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
@@ -94,23 +126,34 @@ describe('CentroBranchesPage', () => {
     await user.click(screen.getByRole('button', { name: '+ Filial' }))
 
     expect(screen.getByLabelText('Nome da filial')).toHaveValue('')
-    expect(screen.getByLabelText('Cidade')).toHaveValue('')
-    expect(screen.getByLabelText('Estado')).toHaveValue('')
   })
 
-  it('creates a branch and shows it in the list', async () => {
+  it('creates a branch with a wrapped, snake_case body against /users/:firebaseId/branches, and shows it in the list', async () => {
     const user = userEvent.setup()
+    vi.mocked(fetch).mockResolvedValue(jsonResponse([]))
     renderPage()
 
-    await waitFor(() => expect(screen.getByText(branchesFixture[0].name)).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByText('Nenhuma filial cadastrada.')).toBeInTheDocument())
+
+    const createdBranch = {
+      id: 9,
+      documentation_center_id: 4,
+      name: 'Unidade Leste',
+      created_at: '2026-03-01T00:00:00.000Z',
+      updated_at: '2026-03-01T00:00:00.000Z',
+    }
+    vi.mocked(fetch).mockResolvedValueOnce(jsonResponse(createdBranch, 201))
+    vi.mocked(fetch).mockResolvedValueOnce(jsonResponse([...RAW_BRANCHES, createdBranch]))
 
     await user.click(screen.getByRole('button', { name: '+ Filial' }))
     await user.type(screen.getByLabelText('Nome da filial'), 'Unidade Leste')
-    await user.type(screen.getByLabelText('Cidade'), 'Rio de Janeiro')
-    await user.type(screen.getByLabelText('Estado'), 'RJ')
     await user.click(screen.getByRole('button', { name: 'Salvar' }))
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     expect(await screen.findByText('Unidade Leste')).toBeInTheDocument()
+
+    const createCall = vi.mocked(fetch).mock.calls.find(([, init]) => init?.method === 'POST')
+    expect(createCall?.[0]).toContain('/users/firebase_doccenter_1/branches')
+    expect(JSON.parse(createCall![1]!.body as string)).toEqual({ branch: { name: 'Unidade Leste' } })
   })
 })

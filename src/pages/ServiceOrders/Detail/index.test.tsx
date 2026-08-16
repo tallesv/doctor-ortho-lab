@@ -6,9 +6,7 @@ import { MemoryRouter, Routes, Route } from 'react-router'
 import { setupServer } from 'msw/node'
 import ServiceOrderDetailPage from './index'
 import { useAuth } from '@/hooks/auth'
-import { branchesHandlers } from '@/mocks/handlers/branches'
 import { serviceOrdersHandlers } from '@/mocks/handlers/serviceOrders'
-import { resetBranchesFixture } from '@/mocks/data/branches'
 import { serviceOrdersFixture, resetServiceOrdersFixture } from '@/mocks/data/serviceOrders'
 
 vi.mock('@/config/firebase', () => ({ auth: { currentUser: null } }))
@@ -16,7 +14,7 @@ vi.mock('@/hooks/auth')
 
 const mockedUseAuth = vi.mocked(useAuth)
 
-const server = setupServer(...branchesHandlers, ...serviceOrdersHandlers)
+const server = setupServer(...serviceOrdersHandlers)
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }))
 beforeEach(() => {
@@ -24,7 +22,6 @@ beforeEach(() => {
 })
 afterEach(() => {
   server.resetHandlers()
-  resetBranchesFixture()
   resetServiceOrdersFixture()
 })
 afterAll(() => server.close())

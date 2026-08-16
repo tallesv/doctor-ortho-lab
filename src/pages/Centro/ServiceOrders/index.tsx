@@ -1,12 +1,14 @@
 import type { ChangeEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
+import { useAuth } from '@/hooks/auth'
 import { branchHooks } from '@/shared/api/Branches'
 import { serviceOrderHooks } from '@/shared/api/ServiceOrders'
 import { getCenterStatusLabel } from '@/utils/serviceOrderStatus'
 
 export default function CentroServiceOrdersPage() {
+  const { user } = useAuth()
   const [searchParams, setSearchParams] = useSearchParams()
-  const { data: branches } = branchHooks.useList()
+  const { data: branches } = branchHooks.useList(user?.uid ? { firebaseId: user.uid } : undefined)
 
   const branchIdParam = searchParams.get('branchId')
   const selectedBranchId = branchIdParam ?? branches?.[0]?.id

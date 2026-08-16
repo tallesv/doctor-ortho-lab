@@ -2,6 +2,7 @@ import { useNavigate, useSearchParams } from 'react-router'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
+import { useAuth } from '@/hooks/auth'
 import { branchHooks } from '@/shared/api/Branches'
 import { serviceOrderHooks } from '@/shared/api/ServiceOrders'
 import Button from '@/components/Button'
@@ -29,11 +30,14 @@ const newServiceOrderSchema = z.object({
 type NewServiceOrderFormValues = z.infer<typeof newServiceOrderSchema>
 
 export default function NewServiceOrderPage() {
+  const { user } = useAuth()
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
   const branchId = searchParams.get('branchId') ?? ''
 
-  const { data: branches, isLoading: isLoadingBranches } = branchHooks.useList()
+  const { data: branches, isLoading: isLoadingBranches } = branchHooks.useList(
+    user?.uid ? { firebaseId: user.uid } : undefined,
+  )
   const branch = branches?.find((b) => b.id === branchId)
   const hasCredits = (branch?.creditBalance ?? 0) > 0
 

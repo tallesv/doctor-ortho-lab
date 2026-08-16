@@ -4,12 +4,11 @@ import { z } from 'zod'
 import Modal from '@/components/Modal'
 import Input from '@/components/Form/Input'
 import Button from '@/components/Button'
+import { useAuth } from '@/hooks/auth'
 import { branchHooks } from '@/shared/api/Branches'
 
 const branchSchema = z.object({
   name: z.string().min(1, 'Informe o nome da filial.'),
-  city: z.string().min(1, 'Informe a cidade.'),
-  state: z.string().min(1, 'Informe o estado.'),
 })
 
 type BranchFormValues = z.infer<typeof branchSchema>
@@ -20,6 +19,7 @@ interface NewBranchModalProps {
 }
 
 export default function NewBranchModal({ open, onClose }: NewBranchModalProps) {
+  const { user } = useAuth()
   const {
     register,
     handleSubmit,
@@ -34,15 +34,13 @@ export default function NewBranchModal({ open, onClose }: NewBranchModalProps) {
   }
 
   function onSubmit(values: BranchFormValues) {
-    mutate(values, { onSuccess: handleClose })
+    mutate({ firebaseId: user?.uid ?? '', name: values.name }, { onSuccess: handleClose })
   }
 
   return (
     <Modal open={open} onClose={handleClose} title="Nova Filial">
       <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
         <Input label="Nome da filial" {...register('name')} error={errors.name?.message} />
-        <Input label="Cidade" {...register('city')} error={errors.city?.message} />
-        <Input label="Estado" {...register('state')} error={errors.state?.message} />
         <Button type="submit" isLoading={isPending} className="mt-2">
           {isPending ? 'Salvando...' : 'Salvar'}
         </Button>

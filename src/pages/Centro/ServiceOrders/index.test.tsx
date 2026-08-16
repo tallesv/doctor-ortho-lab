@@ -4,25 +4,46 @@ import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router'
 import { setupServer } from 'msw/node'
+import { http, HttpResponse } from 'msw'
 import CentroServiceOrdersPage from './index'
-import { branchesHandlers } from '@/mocks/handlers/branches'
+import { useAuth } from '@/hooks/auth'
 import { serviceOrdersHandlers } from '@/mocks/handlers/serviceOrders'
-import { branchesFixture, resetBranchesFixture } from '@/mocks/data/branches'
 import { serviceOrdersFixture, resetServiceOrdersFixture } from '@/mocks/data/serviceOrders'
+import { STUB_CREDIT_BALANCE } from '@/shared/api/Branches'
 
 vi.mock('@/config/firebase', () => ({ auth: { currentUser: null } }))
+vi.mock('@/hooks/auth')
 
-const server = setupServer(...branchesHandlers, ...serviceOrdersHandlers)
+const mockedUseAuth = vi.mocked(useAuth)
+
+// Local, file-scoped branch fixture — the shared Branches mock was removed
+// once that domain started hitting the real backend. Ids match the branchId
+// values already seeded on serviceOrdersFixture (unchanged, still mocked).
+const LOCAL_BRANCHES = [
+  { id: 'branch-1', documentation_center_id: 'center-1', name: 'Unidade Matriz' },
+  { id: 'branch-2', documentation_center_id: 'center-1', name: 'Unidade Sul' },
+]
+
+const server = setupServer(
+  http.get('*/users/:firebaseId/branches', () => HttpResponse.json(LOCAL_BRANCHES)),
+  ...serviceOrdersHandlers,
+)
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }))
 afterEach(() => {
   server.resetHandlers()
-  resetBranchesFixture()
   resetServiceOrdersFixture()
 })
 afterAll(() => server.close())
 
 function renderPage(initialPath = '/centro/ordens-de-servico') {
+  mockedUseAuth.mockReturnValue({
+    user: { uid: 'firebase_doccenter_1' } as never,
+    role: 'documentation_center',
+    loading: false,
+    signIn: vi.fn(),
+    signOut: vi.fn(),
+  })
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
     <QueryClientProvider client={queryClient}>
@@ -38,12 +59,12 @@ describe('CentroServiceOrdersPage', () => {
     renderPage()
 
     const firstBranchOrder = serviceOrdersFixture.find(
-      (os) => os.branchId === branchesFixture[0].id,
+      (os) => os.branchId === LOCAL_BRANCHES[0].id,
     )!
     await waitFor(() => expect(screen.getByText(firstBranchOrder.number)).toBeInTheDocument())
 
     const otherBranchOrder = serviceOrdersFixture.find(
-      (os) => os.branchId !== branchesFixture[0].id,
+      (os) => os.branchId !== LOCAL_BRANCHES[0].id,
     )
     if (otherBranchOrder) {
       expect(screen.queryByText(otherBranchOrder.number)).not.toBeInTheDocument()
@@ -54,7 +75,7 @@ describe('CentroServiceOrdersPage', () => {
     renderPage()
 
     await waitFor(() =>
-      expect(screen.getByText(String(branchesFixture[0].creditBalance))).toBeInTheDocument(),
+      expect(screen.getByText(String(STUB_CREDIT_BALANCE))).toBeInTheDocument(),
     )
   })
 
@@ -62,7 +83,7 @@ describe('CentroServiceOrdersPage', () => {
     renderPage()
 
     const changed = serviceOrdersFixture.find(
-      (os) => os.branchId === branchesFixture[0].id && os.adminChanged,
+      (os) => os.branchId === LOCAL_BRANCHES[0].id && os.adminChanged,
     )
     if (!changed) throw new Error('fixture must seed an adminChanged OS on the first branch')
 
@@ -75,14 +96,14 @@ describe('CentroServiceOrdersPage', () => {
     renderPage()
 
     const firstBranchOrder = serviceOrdersFixture.find(
-      (os) => os.branchId === branchesFixture[0].id,
+      (os) => os.branchId === LOCAL_BRANCHES[0].id,
     )!
     await waitFor(() => expect(screen.getByText(firstBranchOrder.number)).toBeInTheDocument())
 
-    await user.selectOptions(screen.getByLabelText('Filial:'), branchesFixture[1].id)
+    await user.selectOptions(screen.getByLabelText('Filial:'), LOCAL_BRANCHES[1].id)
 
     const secondBranchOrder = serviceOrdersFixture.find(
-      (os) => os.branchId === branchesFixture[1].id,
+      (os) => os.branchId === LOCAL_BRANCHES[1].id,
     )
     if (secondBranchOrder) {
       await waitFor(() => expect(screen.getByText(secondBranchOrder.number)).toBeInTheDocument())
@@ -93,7 +114,7 @@ describe('CentroServiceOrdersPage', () => {
   it('links "Ver" to the correct OS detail path', async () => {
     renderPage()
 
-    const target = serviceOrdersFixture.find((os) => os.branchId === branchesFixture[0].id)!
+    const target = serviceOrdersFixture.find((os) => os.branchId === LOCAL_BRANCHES[0].id)!
     await waitFor(() => expect(screen.getByText(target.number)).toBeInTheDocument())
 
     const row = screen.getByText(target.number).closest('tr')!

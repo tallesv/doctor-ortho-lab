@@ -9,7 +9,6 @@
 import { http, HttpResponse } from 'msw'
 import type { CreateServiceOrderInput, ServiceOrder } from '@/@types'
 import { serviceOrdersFixture } from '../data/serviceOrders'
-import { branchesFixture } from '../data/branches'
 
 export const serviceOrdersHandlers = [
   http.get('*/service-orders', ({ request }) => {
@@ -40,9 +39,6 @@ export const serviceOrdersHandlers = [
       ...input,
     }
     serviceOrdersFixture.push(created)
-
-    const branch = branchesFixture.find((b) => b.id === input.branchId)
-    if (branch) branch.creditBalance -= 1
 
     return HttpResponse.json(created, { status: 201 })
   }),
