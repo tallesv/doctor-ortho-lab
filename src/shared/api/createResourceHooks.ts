@@ -1,18 +1,54 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { api } from '@/client/api'
+import { keysToCamelCase, keysToSnakeCase } from './caseTransform'
 
 interface ResourceHooksOptions {
   entityLabel: string
+  /**
+   * When set, useCreate/useUpdate wrap the request body under this key
+   * (Rails strong-params convention, e.g. `{ branch: { name } }`), and every
+   * request/response passes through a snake_case <-> camelCase transform.
+   * Domains that omit this keep today's unwrapped, untransformed behavior —
+   * required for the still-mocked resources this factory also serves.
+   */
+  paramKey?: string
+  /**
+   * Overrides the flat `/${resource}` path for useList/useCreate only —
+   * get/update/delete always stay flat at `/${resource}/{id}`, matching this
+   * backend's shallow-nesting convention. `{name}` placeholders are filled
+   * from the object passed to useList/useCreate and removed from the query
+   * string / request body before sending.
+   */
+  collectionPath?: string
 }
 
-function buildQueryString(params?: Record<string, string | undefined>): string {
+function buildQueryString(params?: Record<string, unknown>): string {
   if (!params) return ''
   const entries = Object.entries(params).filter(
-    (entry): entry is [string, string] => entry[1] !== undefined,
+    (entry): entry is [string, string] => typeof entry[1] === 'string',
   )
   if (entries.length === 0) return ''
   return `?${new URLSearchParams(entries).toString()}`
+}
+
+/**
+ * Fills `{name}` placeholders in `template` from `source`, returning the
+ * built path plus a shallow copy of `source` with the consumed keys removed
+ * — the caller sends what's left as the query string (useList) or request
+ * body (useCreate).
+ */
+function fillPathTemplate(
+  template: string,
+  source: Record<string, unknown>,
+): { path: string; rest: Record<string, unknown> } {
+  const rest = { ...source }
+  const path = template.replace(/\{(\w+)\}/g, (_, key: string) => {
+    const value = rest[key]
+    delete rest[key]
+    return typeof value === 'string' ? value : ''
+  })
+  return { path, rest }
 }
 
 export function createResourceHooks<
@@ -26,18 +62,30 @@ export function createResourceHooks<
     detail: (id: string) => [resource, 'detail', id] as const,
   }
 
-  function useList(params?: Record<string, string | undefined>, options?: { enabled?: boolean }) {
+  function useList(
+    params?: Record<string, string | undefined>,
+    queryOptions?: { enabled?: boolean },
+  ) {
     return useQuery({
       queryKey: keys.list(params),
-      queryFn: () => api<T[]>(`/${resource}${buildQueryString(params)}`),
-      enabled: options?.enabled,
+      queryFn: async () => {
+        const { path, rest } = options.collectionPath
+          ? fillPathTemplate(options.collectionPath, params ?? {})
+          : { path: `/${resource}`, rest: (params ?? {}) as Record<string, unknown> }
+        const data = await api<unknown>(`${path}${buildQueryString(rest)}`)
+        return (options.paramKey ? keysToCamelCase<T[]>(data) : data) as T[]
+      },
+      enabled: queryOptions?.enabled,
     })
   }
 
   function useGet(id: string) {
     return useQuery({
       queryKey: keys.detail(id),
-      queryFn: () => api<T>(`/${resource}/${id}`),
+      queryFn: async () => {
+        const data = await api<unknown>(`/${resource}/${id}`)
+        return (options.paramKey ? keysToCamelCase<T>(data) : data) as T
+      },
       enabled: Boolean(id),
     })
   }
@@ -45,8 +93,14 @@ export function createResourceHooks<
   function useCreate() {
     const queryClient = useQueryClient()
     return useMutation({
-      mutationFn: (input: TCreateInput) =>
-        api<T>(`/${resource}`, { method: 'POST', body: JSON.stringify(input) }),
+      mutationFn: async (input: TCreateInput) => {
+        const { path, rest } = options.collectionPath
+          ? fillPathTemplate(options.collectionPath, input as Record<string, unknown>)
+          : { path: `/${resource}`, rest: input as Record<string, unknown> }
+        const body = options.paramKey ? { [options.paramKey]: keysToSnakeCase(rest) } : rest
+        const data = await api<unknown>(path, { method: 'POST', body: JSON.stringify(body) })
+        return (options.paramKey ? keysToCamelCase<T>(data) : data) as T
+      },
       onSuccess: () => {
         queryClient.invalidateQueries({ queryKey: keys.all })
         toast.success(`Cadastro de ${options.entityLabel.toLowerCase()} realizado com sucesso.`)
@@ -60,8 +114,14 @@ export function createResourceHooks<
   function useUpdate() {
     const queryClient = useQueryClient()
     return useMutation({
-      mutationFn: ({ id, input }: { id: string; input: TUpdateInput }) =>
-        api<T>(`/${resource}/${id}`, { method: 'PATCH', body: JSON.stringify(input) }),
+      mutationFn: async ({ id, input }: { id: string; input: TUpdateInput }) => {
+        const body = options.paramKey ? { [options.paramKey]: keysToSnakeCase(input) } : input
+        const data = await api<unknown>(`/${resource}/${id}`, {
+          method: 'PATCH',
+          body: JSON.stringify(body),
+        })
+        return (options.paramKey ? keysToCamelCase<T>(data) : data) as T
+      },
       onSuccess: () => {
         queryClient.invalidateQueries({ queryKey: keys.all })
         toast.success(`Atualização de ${options.entityLabel.toLowerCase()} realizada com sucesso.`)

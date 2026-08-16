@@ -146,3 +146,72 @@ describe('createResourceHooks — generalizes to a Service Orders-shaped resourc
     expect(result.current.data?.number).toBe('OS-0002')
   })
 })
+
+describe('createResourceHooks — real-backend shape (paramKey + collectionPath)', () => {
+  interface Item {
+    id: string
+    parentId: string
+    label: string
+  }
+  interface CreateItemInput {
+    scopeId: string
+    label: string
+  }
+
+  const itemHooks = createResourceHooks<Item, CreateItemInput>('items', {
+    entityLabel: 'Item',
+    paramKey: 'item',
+    collectionPath: '/scopes/{scopeId}/items',
+  })
+
+  const realBackendServer = setupServer(
+    http.get('*/scopes/:scopeId/items', ({ params }) =>
+      HttpResponse.json([
+        { id: 1, parent_id: Number(params.scopeId), label: 'First' },
+        { id: 2, parent_id: Number(params.scopeId), label: 'Second' },
+      ]),
+    ),
+    http.post('*/scopes/:scopeId/items', async ({ request, params }) => {
+      const body = (await request.json()) as { item: { label: string } }
+      return HttpResponse.json(
+        { id: 9, parent_id: Number(params.scopeId), label: body.item.label },
+        { status: 201 },
+      )
+    }),
+  )
+
+  beforeAll(() => realBackendServer.listen({ onUnhandledRequest: 'error' }))
+  afterEach(() => realBackendServer.resetHandlers())
+  afterAll(() => realBackendServer.close())
+
+  it('useList substitutes {scopeId} into the collection path and camelCases + stringifies id fields in the response', async () => {
+    const { result } = renderHook(() => itemHooks.useList({ scopeId: '42' }), {
+      wrapper: createWrapper(),
+    })
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+
+    expect(result.current.data).toEqual([
+      { id: '1', parentId: '42', label: 'First' },
+      { id: '2', parentId: '42', label: 'Second' },
+    ])
+  })
+
+  it('useCreate wraps the body under paramKey in snake_case, and strips path-only fields (scopeId) from it', async () => {
+    let capturedBody: unknown
+    realBackendServer.use(
+      http.post('*/scopes/:scopeId/items', async ({ request }) => {
+        capturedBody = await request.json()
+        return HttpResponse.json({ id: 9, parent_id: 42, label: 'New Item' }, { status: 201 })
+      }),
+    )
+
+    const { result } = renderHook(() => itemHooks.useCreate(), { wrapper: createWrapper() })
+
+    result.current.mutate({ scopeId: '42', label: 'New Item' })
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+    expect(capturedBody).toEqual({ item: { label: 'New Item' } })
+    expect(result.current.data).toEqual({ id: '9', parentId: '42', label: 'New Item' })
+  })
+})
