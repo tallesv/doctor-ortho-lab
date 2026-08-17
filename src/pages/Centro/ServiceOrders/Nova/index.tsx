@@ -35,9 +35,11 @@ export default function NewServiceOrderPage() {
   const navigate = useNavigate()
   const branchId = searchParams.get('branchId') ?? ''
 
-  const { data: branches, isLoading: isLoadingBranches } = branchHooks.useList(
-    user?.uid ? { firebaseId: user.uid } : undefined,
-  )
+  const {
+    data: branches,
+    isLoading: isLoadingBranches,
+    isError: isBranchesError,
+  } = branchHooks.useList(user?.uid ? { firebaseId: user.uid } : undefined)
   const branch = branches?.find((b) => b.id === branchId)
   const hasCredits = (branch?.creditBalance ?? 0) > 0
 
@@ -198,17 +200,22 @@ export default function NewServiceOrderPage() {
           </div>
         </div>
 
+        {isBranchesError && (
+          <p className="text-sm text-red-600 dark:text-red-400">
+            Não foi possível carregar os dados da filial.
+          </p>
+        )}
         {/* Only claim "no credits" once the branch list has actually resolved —
             `branches` is undefined on first render, which would otherwise show a
             false zero-balance error during the loading window. */}
-        {!isLoadingBranches && !hasCredits && (
+        {!isBranchesError && !isLoadingBranches && !hasCredits && (
           <p className="text-sm text-red-600 dark:text-red-400">
             Sem créditos disponíveis nesta filial.
           </p>
         )}
 
         <div className="flex justify-end gap-2">
-          <Button type="submit" disabled={!hasCredits} isLoading={isPending}>
+          <Button type="submit" disabled={!hasCredits || isBranchesError} isLoading={isPending}>
             {isPending ? 'Enviando...' : 'Enviar'}
           </Button>
         </div>

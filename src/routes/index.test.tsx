@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { setupServer } from 'msw/node'
+import { http, HttpResponse } from 'msw'
 import AppRoutes from './index'
 import { useAuth } from '@/hooks/auth'
 import { handlers } from '@/mocks/handlers'
@@ -16,8 +17,14 @@ vi.mock('@/hooks/auth')
 const mockedUseAuth = vi.mocked(useAuth)
 
 // The OS routes below render pages that fetch on mount; the shared mock
-// handlers back them so the route assertions see real page content.
-const server = setupServer(...handlers)
+// handlers back them so the route assertions see real page content. Branches
+// now hits the real backend (no longer MSW-backed by `handlers`), so a local
+// handler is added here too — without it, `onUnhandledRequest: 'error'` below
+// would fire on every branches request and this safety net would go unused.
+const server = setupServer(
+  http.get('*/users/:firebaseId/branches', () => HttpResponse.json([])),
+  ...handlers,
+)
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }))
 afterEach(() => {

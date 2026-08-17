@@ -8,7 +8,9 @@ import { getCenterStatusLabel } from '@/utils/serviceOrderStatus'
 export default function CentroServiceOrdersPage() {
   const { user } = useAuth()
   const [searchParams, setSearchParams] = useSearchParams()
-  const { data: branches } = branchHooks.useList(user?.uid ? { firebaseId: user.uid } : undefined)
+  const { data: branches, isError: isBranchesError } = branchHooks.useList(
+    user?.uid ? { firebaseId: user.uid } : undefined,
+  )
 
   const branchIdParam = searchParams.get('branchId')
   const selectedBranchId = branchIdParam ?? branches?.[0]?.id
@@ -18,7 +20,10 @@ export default function CentroServiceOrdersPage() {
     data: serviceOrders,
     isLoading,
     isError,
-  } = serviceOrderHooks.useList(selectedBranchId ? { branchId: selectedBranchId } : undefined)
+  } = serviceOrderHooks.useList(
+    selectedBranchId ? { branchId: selectedBranchId } : undefined,
+    { enabled: Boolean(selectedBranchId) },
+  )
 
   function handleBranchChange(event: ChangeEvent<HTMLSelectElement>) {
     setSearchParams({ branchId: event.target.value })
@@ -36,6 +41,12 @@ export default function CentroServiceOrdersPage() {
           ortodônticos.
         </p>
       </div>
+
+      {isBranchesError && (
+        <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-900 dark:bg-red-950 dark:text-red-300">
+          Não foi possível carregar as filiais.
+        </div>
+      )}
 
       <div className="flex flex-wrap items-center justify-between gap-4">
         <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">

@@ -97,6 +97,17 @@ describe('NewServiceOrderPage', () => {
     expect(screen.queryByText('Sem créditos disponíveis nesta filial.')).not.toBeInTheDocument()
   })
 
+  it('shows a distinct error message and disables submit when the branch fails to load', async () => {
+    server.use(http.get('*/users/:firebaseId/branches', () => new HttpResponse(null, { status: 500 })))
+    renderPage(LOCAL_BRANCH.id)
+
+    expect(
+      await screen.findByText('Não foi possível carregar os dados da filial.'),
+    ).toBeInTheDocument()
+    expect(screen.queryByText('Sem créditos disponíveis nesta filial.')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Enviar' })).toBeDisabled()
+  })
+
   it('creates the service order and returns to the list', async () => {
     const user = userEvent.setup()
     renderPage(LOCAL_BRANCH.id)
@@ -127,6 +138,7 @@ describe('NewServiceOrderPage', () => {
     expect(created?.orthodontistName).toBe('Dra. Ana Souza')
     expect(created?.planningOpinion).toBe('orto_cirurgico')
     expect(created?.branchName).toBe(LOCAL_BRANCH.name)
+    expect(created?.documentationCenterName).toBe('OrtoDoc Imagem')
     expect(created?.files.upperArchScan).toBe('superior.stl')
   })
 })

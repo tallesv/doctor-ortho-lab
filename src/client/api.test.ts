@@ -32,7 +32,7 @@ describe('api', () => {
     const result = await api<{ ok: boolean }>('/users')
 
     expect(fetch).toHaveBeenCalledWith(
-      'http://localhost:3000/api/users',
+      'http://localhost:3001/users',
       expect.objectContaining({ headers: expect.any(Headers) }),
     )
     expect(result).toEqual({ ok: true })

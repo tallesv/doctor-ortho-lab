@@ -111,6 +111,16 @@ describe('CentroServiceOrdersPage', () => {
     expect(screen.queryByText(firstBranchOrder.number)).not.toBeInTheDocument()
   })
 
+  it('shows an error message and does not fetch service orders unscoped when branches fail to load', async () => {
+    server.use(http.get('*/users/:firebaseId/branches', () => new HttpResponse(null, { status: 500 })))
+    renderPage()
+
+    expect(await screen.findByText('Não foi possível carregar as filiais.')).toBeInTheDocument()
+    for (const os of serviceOrdersFixture) {
+      expect(screen.queryByText(os.number)).not.toBeInTheDocument()
+    }
+  })
+
   it('links "Ver" to the correct OS detail path', async () => {
     renderPage()
 
