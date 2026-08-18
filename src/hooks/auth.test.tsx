@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
-import { onAuthStateChanged } from 'firebase/auth'
+import { render, screen, waitFor, act } from '@testing-library/react'
+import { onAuthStateChanged, signOut } from 'firebase/auth'
+import { toast } from 'sonner'
 import { AuthProvider, useAuth } from './auth'
 
 // Required stub — see the "Why test files mock @/config/firebase" note in src/test/setup.ts.
@@ -10,8 +11,10 @@ vi.mock('firebase/auth', () => ({
   signInWithEmailAndPassword: vi.fn(),
   signOut: vi.fn(),
 }))
+vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 
 const mockedOnAuthStateChanged = vi.mocked(onAuthStateChanged)
+const mockedSignOut = vi.mocked(signOut)
 
 function jsonResponse(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -29,6 +32,8 @@ function Consumer() {
 describe('AuthProvider / useAuth', () => {
   beforeEach(() => {
     mockedOnAuthStateChanged.mockReset()
+    mockedSignOut.mockReset()
+    vi.mocked(toast.error).mockReset()
     vi.stubGlobal('fetch', vi.fn())
   })
 
@@ -100,38 +105,6 @@ describe('AuthProvider / useAuth', () => {
     await waitFor(() => expect(screen.getByText('user:orthodontist')).toBeInTheDocument())
   })
 
-  it('resolves an unrecognized user_type to a null role', async () => {
-    vi.mocked(fetch).mockResolvedValue(jsonResponse({ user_type: 'medic', admin: false }))
-    mockedOnAuthStateChanged.mockImplementation((_auth, callback) => {
-      ;(callback as (user: unknown) => void)({ uid: '1' })
-      return () => {}
-    })
-
-    render(
-      <AuthProvider>
-        <Consumer />
-      </AuthProvider>,
-    )
-
-    await waitFor(() => expect(screen.getByText('user:null')).toBeInTheDocument())
-  })
-
-  it('resolves role to null (and still settles loading) when the user lookup fails', async () => {
-    vi.mocked(fetch).mockResolvedValue(new Response(null, { status: 500 }))
-    mockedOnAuthStateChanged.mockImplementation((_auth, callback) => {
-      ;(callback as (user: unknown) => void)({ uid: '1' })
-      return () => {}
-    })
-
-    render(
-      <AuthProvider>
-        <Consumer />
-      </AuthProvider>,
-    )
-
-    await waitFor(() => expect(screen.getByText('user:null')).toBeInTheDocument())
-  })
-
   it('exposes a null user and role when signed out', async () => {
     mockedOnAuthStateChanged.mockImplementation((_auth, callback) => {
       ;(callback as (user: unknown) => void)(null)
@@ -145,5 +118,103 @@ describe('AuthProvider / useAuth', () => {
     )
 
     await waitFor(() => expect(screen.getByText('no user')).toBeInTheDocument())
+  })
+
+  it('signs out and shows an error toast when the user_type has no mapped role', async () => {
+    mockedSignOut.mockResolvedValue(undefined)
+    vi.mocked(fetch).mockResolvedValue(jsonResponse({ user_type: 'medic', admin: false }))
+    mockedOnAuthStateChanged.mockImplementation((_auth, callback) => {
+      ;(callback as (user: unknown) => void)({ uid: '1' })
+      return () => {}
+    })
+
+    render(
+      <AuthProvider>
+        <Consumer />
+      </AuthProvider>,
+    )
+
+    await waitFor(() => expect(mockedSignOut).toHaveBeenCalled())
+    expect(toast.error).toHaveBeenCalledWith(
+      'Não foi possível acessar sua conta. Tente novamente ou contate o suporte.',
+    )
+  })
+
+  it('signs out and shows an error toast when the role lookup fails', async () => {
+    mockedSignOut.mockResolvedValue(undefined)
+    vi.mocked(fetch).mockResolvedValue(new Response(null, { status: 500 }))
+    mockedOnAuthStateChanged.mockImplementation((_auth, callback) => {
+      ;(callback as (user: unknown) => void)({ uid: '1' })
+      return () => {}
+    })
+
+    render(
+      <AuthProvider>
+        <Consumer />
+      </AuthProvider>,
+    )
+
+    await waitFor(() => expect(mockedSignOut).toHaveBeenCalled())
+    expect(toast.error).toHaveBeenCalledWith(
+      'Não foi possível acessar sua conta. Tente novamente ou contate o suporte.',
+    )
+  })
+
+  it('does not grant admin for a non-boolean truthy admin value', async () => {
+    vi.mocked(fetch).mockResolvedValue(
+      jsonResponse({ user_type: 'documentation_center', admin: 'yes' }),
+    )
+    mockedOnAuthStateChanged.mockImplementation((_auth, callback) => {
+      ;(callback as (user: unknown) => void)({ uid: '1' })
+      return () => {}
+    })
+
+    render(
+      <AuthProvider>
+        <Consumer />
+      </AuthProvider>,
+    )
+
+    await waitFor(() =>
+      expect(screen.getByText('user:documentation_center')).toBeInTheDocument(),
+    )
+  })
+
+  it('ignores a stale role lookup if a newer auth-state change already resolved', async () => {
+    let resolveFirstFetch: (value: Response) => void = () => {}
+    const firstFetch = new Promise<Response>((resolve) => {
+      resolveFirstFetch = resolve
+    })
+    vi.mocked(fetch)
+      .mockReturnValueOnce(firstFetch)
+      .mockResolvedValueOnce(jsonResponse({ user_type: 'dentist', admin: false }))
+
+    let authCallback: (user: unknown) => void = () => {}
+    mockedOnAuthStateChanged.mockImplementation((_auth, callback) => {
+      authCallback = callback as (user: unknown) => void
+      authCallback({ uid: '1' }) // first invocation — fetch left pending
+      return () => {}
+    })
+
+    render(
+      <AuthProvider>
+        <Consumer />
+      </AuthProvider>,
+    )
+
+    // Second invocation starts and resolves completely before the first's
+    // fetch is allowed to finish.
+    act(() => {
+      authCallback({ uid: '2' })
+    })
+    await waitFor(() => expect(screen.getByText('user:orthodontist')).toBeInTheDocument())
+
+    // Now let the first (stale) fetch resolve — it must not overwrite the
+    // second invocation's already-settled state.
+    await act(async () => {
+      resolveFirstFetch(jsonResponse({ user_type: 'documentation_center', admin: false }))
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
+    expect(screen.getByText('user:orthodontist')).toBeInTheDocument()
   })
 })

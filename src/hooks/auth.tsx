@@ -5,6 +5,7 @@ import {
   signOut as firebaseSignOut,
   type User as FirebaseUser,
 } from 'firebase/auth'
+import { toast } from 'sonner'
 import { auth } from '@/config/firebase'
 import { api } from '@/client/api'
 import type { Role } from '@/@types'
@@ -24,7 +25,7 @@ const AuthContext = createContext<AuthContextValue | undefined>(undefined)
 // only these two carry meaning here. `admin` is a separate, manually-set
 // flag, independent of user_type, and always takes priority when present.
 function mapUserRecordToRole(userRecord: { user_type: string; admin: boolean }): Role | null {
-  if (userRecord.admin) return 'admin'
+  if (userRecord.admin === true) return 'admin'
   if (userRecord.user_type === 'documentation_center') return 'documentation_center'
   if (userRecord.user_type === 'dentist') return 'orthodontist'
   return null
@@ -36,27 +37,51 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
+    let latestRequestId = 0
+
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
+      const requestId = ++latestRequestId
       setLoading(true)
       setUser(firebaseUser)
 
-      if (firebaseUser) {
-        try {
-          const userRecord = await api<{ user_type: string; admin: boolean }>(
-            `/users/${firebaseUser.uid}`,
-          )
-          setRole(mapUserRecordToRole(userRecord))
-        } catch (error) {
-          // A null role with a set `user` is exactly what GuestRoute and
-          // RootRedirect need to redirect to /login rather than bounce
-          // between routes forever.
-          console.error("Failed to fetch the signed-in user's role", error)
-          setRole(null)
-        }
-      } else {
+      if (!firebaseUser) {
         setRole(null)
+        setLoading(false)
+        return
       }
 
+      let resolvedRole: Role | null = null
+      try {
+        const userRecord = await api<{ user_type: string; admin: boolean }>(
+          `/users/${firebaseUser.uid}`,
+        )
+        resolvedRole = mapUserRecordToRole(userRecord)
+      } catch (error) {
+        console.error("Failed to fetch the signed-in user's role", error)
+      }
+
+      // A newer onAuthStateChanged invocation has since started (sign-out,
+      // token refresh, account switch mid-flight) — let it own the final
+      // state instead of overwriting it with this now-stale result.
+      if (requestId !== latestRequestId) return
+
+      if (!resolvedRole) {
+        // Not a recognized user of this module (unmapped user_type), or the
+        // lookup failed — either way, sign out rather than leave a signed-in
+        // user with no role: GuestRoute only checks `user`, not `role`, so
+        // that combination bounces forever between `/` and `/login`.
+        toast.error('Não foi possível acessar sua conta. Tente novamente ou contate o suporte.')
+        try {
+          await firebaseSignOut(auth)
+        } catch (signOutError) {
+          console.error('Failed to sign out after resolving no role', signOutError)
+          setRole(null)
+          setLoading(false)
+        }
+        return
+      }
+
+      setRole(resolvedRole)
       setLoading(false)
     })
 
