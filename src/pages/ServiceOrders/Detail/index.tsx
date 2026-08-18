@@ -99,10 +99,31 @@ export default function ServiceOrderDetailPage() {
             </dd>
           </div>
         </dl>
-        <div className="mt-4 flex flex-wrap gap-2 text-sm text-gray-600 dark:text-gray-400">
-          <span>📎 {os.files.upperArchScan}</span>
-          <span>📎 {os.files.lowerArchScan}</span>
-          <span>📎 {os.files.cephalometric}</span>
+        <div className="mt-4 flex flex-wrap gap-4 text-sm">
+          <a
+            href={os.files.upperArchScan}
+            target="_blank"
+            rel="noreferrer"
+            className="text-sky-600 hover:underline dark:text-sky-400"
+          >
+            📎 Arco superior
+          </a>
+          <a
+            href={os.files.lowerArchScan}
+            target="_blank"
+            rel="noreferrer"
+            className="text-sky-600 hover:underline dark:text-sky-400"
+          >
+            📎 Arco inferior
+          </a>
+          <a
+            href={os.files.cephalometric}
+            target="_blank"
+            rel="noreferrer"
+            className="text-sky-600 hover:underline dark:text-sky-400"
+          >
+            📎 Telerradiografia
+          </a>
         </div>
       </div>
 

@@ -58,7 +58,18 @@ describe('ServiceOrderDetailPage', () => {
     await waitFor(() =>
       expect(screen.getByText(target.orthodontistName, { exact: false })).toBeInTheDocument(),
     )
-    expect(screen.getByText(`📎 ${target.files.upperArchScan}`)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: '📎 Arco superior' })).toHaveAttribute(
+      'href',
+      target.files.upperArchScan,
+    )
+    expect(screen.getByRole('link', { name: '📎 Arco inferior' })).toHaveAttribute(
+      'href',
+      target.files.lowerArchScan,
+    )
+    expect(screen.getByRole('link', { name: '📎 Telerradiografia' })).toHaveAttribute(
+      'href',
+      target.files.cephalometric,
+    )
   })
 
   it('titles the page with the branch name carried on the service order itself', async () => {
