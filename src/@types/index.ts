@@ -10,3 +10,11 @@ export type {
   ServiceOrderFiles,
   CreateServiceOrderInput,
 } from './ServiceOrder'
+export type {
+  RealServiceOrder,
+  RealServiceOrderStatus,
+  RealDentition,
+  RealPlanningOpinion,
+  RealServiceOrderBranch,
+  RealServiceOrderOrthodontist,
+} from './RealServiceOrder'
