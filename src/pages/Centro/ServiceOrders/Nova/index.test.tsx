@@ -1,20 +1,31 @@
-import { describe, it, expect, vi, beforeAll, afterEach, afterAll } from 'vitest'
+import { describe, it, expect, vi, beforeAll, beforeEach, afterEach, afterAll } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter, Routes, Route } from 'react-router'
 import { setupServer } from 'msw/node'
 import { http, HttpResponse } from 'msw'
+import { uploadBytes, getDownloadURL } from 'firebase/storage'
 import NewServiceOrderPage from './index'
 import { useAuth } from '@/hooks/auth'
 import { serviceOrdersHandlers } from '@/mocks/handlers/serviceOrders'
 import { serviceOrdersFixture, resetServiceOrdersFixture } from '@/mocks/data/serviceOrders'
 
-vi.mock('@/config/firebase', () => ({ auth: { currentUser: null } }))
+// Required stub — see the "Why test files mock @/config/firebase" note in src/test/setup.ts.
+vi.mock('@/config/firebase', () => ({ auth: { currentUser: null }, storage: {} }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 vi.mock('@/hooks/auth')
+vi.mock('firebase/storage', () => ({
+  ref: vi.fn(),
+  uploadBytes: vi.fn(),
+  getDownloadURL: vi.fn(),
+}))
 
 const mockedUseAuth = vi.mocked(useAuth)
+const mockedUploadBytes = vi.mocked(uploadBytes)
+const mockedGetDownloadURL = vi.mocked(getDownloadURL)
+
+const UPLOADED_URL = 'https://firebasestorage.googleapis.com/mock-upload.jpg'
 
 const LOCAL_BRANCH = {
   id: 'branch-1',
@@ -28,6 +39,12 @@ const server = setupServer(
 )
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }))
+beforeEach(() => {
+  mockedUploadBytes.mockReset()
+  mockedGetDownloadURL.mockReset()
+  mockedUploadBytes.mockResolvedValue({} as never)
+  mockedGetDownloadURL.mockResolvedValue(UPLOADED_URL)
+})
 afterEach(() => {
   server.resetHandlers()
   resetServiceOrdersFixture()
@@ -139,6 +156,36 @@ describe('NewServiceOrderPage', () => {
     expect(created?.planningOpinion).toBe('orto_cirurgico')
     expect(created?.branchName).toBe(LOCAL_BRANCH.name)
     expect(created?.documentationCenterName).toBe('OrtoDoc Imagem')
-    expect(created?.files.upperArchScan).toBe('superior.stl')
+    expect(created?.files.upperArchScan).toBe(UPLOADED_URL)
+  })
+
+  it('shows an error message and does not create the service order when a file upload fails', async () => {
+    const user = userEvent.setup()
+    mockedUploadBytes.mockRejectedValueOnce(new Error('network error'))
+    renderPage(LOCAL_BRANCH.id)
+
+    await user.type(screen.getByLabelText('Nome do Ortodontista'), 'Dra. Ana Souza')
+    await user.type(screen.getByLabelText('Email do Ortodontista'), 'ana.souza@clinica.com.br')
+    await user.type(screen.getByLabelText('Ordem de Serviço / Número / Registro'), 'OS-08888')
+    await user.upload(
+      screen.getByLabelText('Envio do escaneamento do arco superior'),
+      makeFile('superior.stl'),
+    )
+    await user.upload(
+      screen.getByLabelText('Envio do escaneamento do arco inferior'),
+      makeFile('inferior.stl'),
+    )
+    await user.upload(
+      screen.getByLabelText('Envio telerradiografia de perfil'),
+      makeFile('perfil.jpg'),
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Enviar' }))
+
+    expect(
+      await screen.findByText('Não foi possível enviar os arquivos. Tente novamente.'),
+    ).toBeInTheDocument()
+    expect(screen.queryByText('lista de ordens')).not.toBeInTheDocument()
+    expect(serviceOrdersFixture.find((os) => os.number === 'OS-08888')).toBeUndefined()
   })
 })

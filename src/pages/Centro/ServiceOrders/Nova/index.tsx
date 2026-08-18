@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -5,6 +6,7 @@ import { z } from 'zod'
 import { useAuth } from '@/hooks/auth'
 import { branchHooks } from '@/shared/api/Branches'
 import { serviceOrderHooks } from '@/shared/api/ServiceOrders'
+import { useFileUpload } from '@/hooks/useFileUpload'
 import Button from '@/components/Button'
 import Input from '@/components/Form/Input'
 
@@ -51,9 +53,41 @@ export default function NewServiceOrderPage() {
     resolver: zodResolver(newServiceOrderSchema),
     defaultValues: { planningOpinion: 'ortodontico' },
   })
-  const { mutate, isPending } = serviceOrderHooks.useCreate()
+  const upperArchUpload = useFileUpload()
+  const lowerArchUpload = useFileUpload()
+  const teleRxUpload = useFileUpload()
+  const { mutate, isPending: isCreating } = serviceOrderHooks.useCreate()
+  const [uploadError, setUploadError] = useState(false)
 
-  function onSubmit(values: NewServiceOrderFormValues) {
+  const isSubmitting =
+    isCreating || upperArchUpload.isPending || lowerArchUpload.isPending || teleRxUpload.isPending
+
+  async function onSubmit(values: NewServiceOrderFormValues) {
+    setUploadError(false)
+
+    let upperArchScan: string
+    let lowerArchScan: string
+    let cephalometric: string
+    try {
+      ;[upperArchScan, lowerArchScan, cephalometric] = await Promise.all([
+        upperArchUpload.mutateAsync({
+          file: values.upperArchScan[0],
+          path: `service-orders/${branchId}/${crypto.randomUUID()}-${values.upperArchScan[0].name}`,
+        }),
+        lowerArchUpload.mutateAsync({
+          file: values.lowerArchScan[0],
+          path: `service-orders/${branchId}/${crypto.randomUUID()}-${values.lowerArchScan[0].name}`,
+        }),
+        teleRxUpload.mutateAsync({
+          file: values.cephalometric[0],
+          path: `service-orders/${branchId}/${crypto.randomUUID()}-${values.cephalometric[0].name}`,
+        }),
+      ])
+    } catch {
+      setUploadError(true)
+      return
+    }
+
     mutate(
       {
         number: values.number,
@@ -64,11 +98,7 @@ export default function NewServiceOrderPage() {
         orthodontistEmail: values.orthodontistEmail,
         dentition: 'permanente',
         planningOpinion: values.planningOpinion,
-        files: {
-          upperArchScan: values.upperArchScan[0].name,
-          lowerArchScan: values.lowerArchScan[0].name,
-          cephalometric: values.cephalometric[0].name,
-        },
+        files: { upperArchScan, lowerArchScan, cephalometric },
       },
       { onSuccess: () => navigate(`/centro/ordens-de-servico?branchId=${branchId}`) },
     )
@@ -213,10 +243,15 @@ export default function NewServiceOrderPage() {
             Sem créditos disponíveis nesta filial.
           </p>
         )}
+        {uploadError && (
+          <p className="text-sm text-red-600 dark:text-red-400">
+            Não foi possível enviar os arquivos. Tente novamente.
+          </p>
+        )}
 
         <div className="flex justify-end gap-2">
-          <Button type="submit" disabled={!hasCredits || isBranchesError} isLoading={isPending}>
-            {isPending ? 'Enviando...' : 'Enviar'}
+          <Button type="submit" disabled={!hasCredits || isBranchesError} isLoading={isSubmitting}>
+            {isSubmitting ? 'Enviando...' : 'Enviar'}
           </Button>
         </div>
       </form>
