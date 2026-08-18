@@ -93,13 +93,11 @@ Every API domain in `src/shared/api/<Domain>/` exports:
 - `useXQuery` — read hooks (`useQuery`)
 - `useXMutation` — write hooks (`useMutation`) with cache invalidation and toast feedback
 
-### Auth & Roles — ⚠️ open question, read before implementing
+### Auth & Roles
 
-This module assumes three roles: Documentation Center, Orthodontist, Admin. Confirm against the main app's actual role model before building `ProtectedRoute`/`getAccessiblePaths` — if the main app's roles are more limited (e.g. only `user`/`admin`), decide whether Documentation Center becomes a new top-level role or a sub-type nested under an existing one. This changes the shape of `ProtectedRoute.tsx` and `getAccessiblePaths.ts` non-trivially.
+Confirmed: Documentation Center is a top-level `user_type` value on the existing `User` model (`user_type: 'documentation_center'`), alongside the main app's other clinic-side types (`dentist | manager | medic | staff | auxiliar | aluno`). Orthodontist maps to `user_type: 'dentist'`. Admin is a separate, manually-set boolean (`admin: true`) on the user record, independent of `user_type`, and always takes priority when set. Role is resolved via `GET /users/:firebaseId` (see `src/hooks/auth.tsx`'s `mapUserRecordToRole`) — not a Firebase ID token custom claim; the backend does not set one.
 
-Separately: confirm whether the main app's Firebase Auth integration verifies the ID token server-side in Rails. If not, this module's new endpoints should still be built with proper token verification (`ruby-jwt`/JWKS) from day one rather than trusting a client-supplied identifier.
-
-**Temporary mock (until the above is resolved):** `src/hooks/auth.tsx` mocks every signed-in user's role as `documentation_center` when the ID token has no (or an unrecognized) `role` claim — real claims always win when present. Gated behind `VITE_USE_MOCKS` (the same flag that gates the mock REST API), so it cannot fire against a real-backend build. Remove this fallback once the backend sets a real, confirmed `role` claim.
+Confirmed: the backend does not verify the Firebase ID token server-side — every endpoint identifies its subject purely by a `firebaseId`/`:id` path or body parameter, trusting the client entirely. `ProtectedRoute`'s own security comment already documents this as a client-side-only convenience rather than a real boundary; this is now confirmed as the actual backend behavior for this module, not a hypothetical open question.
 
 ### Routing Groups
 
@@ -172,8 +170,8 @@ Confirmed against the prototype revision in "Doctor Ortho prototype refinement (
 
 ## Open Decisions (confirm before implementing)
 
-1. Role model: how does Documentation Center fit into the main app's existing roles? (see "Auth & Roles" above)
-2. Does Firebase ID token verification happen server-side today? If not, is a fix landing before or alongside this module?
+1. ~~Role model: how does Documentation Center fit into the main app's existing roles?~~ Resolved — see "Auth & Roles" above.
+2. ~~Does Firebase ID token verification happen server-side today?~~ Resolved — no. See "Auth & Roles" above.
 3. Is there an existing credit ledger mechanism to reuse, or does this module need its own?
 4. Credit pack purchases (250/500) — dedicated screen, or part of an existing billing area?
 5. Branch registration — its own flow, or part of the Center registration form?

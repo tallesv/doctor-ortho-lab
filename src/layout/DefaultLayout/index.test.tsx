@@ -2,36 +2,41 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Routes, Route } from 'react-router'
-import { onAuthStateChanged, getIdTokenResult, signOut } from 'firebase/auth'
+import { onAuthStateChanged, signOut } from 'firebase/auth'
 import DefaultLayout from './index'
 import { AuthProvider } from '@/hooks/auth'
 import { ProtectedRoute } from '@/routes/ProtectedRoute'
 
 // Required stub — see the "Why test files mock @/config/firebase" note in src/test/setup.ts.
-vi.mock('@/config/firebase', () => ({ auth: {} }))
+vi.mock('@/config/firebase', () => ({ auth: { currentUser: null } }))
 vi.mock('firebase/auth', () => ({
   onAuthStateChanged: vi.fn(),
-  getIdTokenResult: vi.fn(),
   signInWithEmailAndPassword: vi.fn(),
   signOut: vi.fn(),
 }))
 
 const mockedOnAuthStateChanged = vi.mocked(onAuthStateChanged)
-const mockedGetIdTokenResult = vi.mocked(getIdTokenResult)
 const mockedSignOut = vi.mocked(signOut)
+
+function jsonResponse(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  })
+}
 
 describe('DefaultLayout sign-out flow', () => {
   beforeEach(() => {
     mockedOnAuthStateChanged.mockReset()
-    mockedGetIdTokenResult.mockReset()
     mockedSignOut.mockReset()
+    vi.stubGlobal('fetch', vi.fn())
   })
 
   it('redirects to /login after signing out from a protected page', async () => {
     const user = userEvent.setup()
-    mockedGetIdTokenResult.mockResolvedValue({
-      claims: { role: 'documentation_center' },
-    } as never)
+    vi.mocked(fetch).mockResolvedValue(
+      jsonResponse({ user_type: 'documentation_center', admin: false }),
+    )
 
     // Captures the real callback AuthProvider registers, so this test can
     // simulate Firebase re-invoking it with `null` after sign-out — the same
