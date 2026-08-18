@@ -19,6 +19,7 @@ import AdminOrthodontistsPage from '@/pages/Admin/Orthodontists'
 import AdminReportsPage from '@/pages/Admin/Reports'
 import AdminSettingsPage from '@/pages/Admin/Settings'
 import NewServiceOrderPage from '@/pages/Centro/ServiceOrders/Nova'
+import RealServiceOrderDetailPage from '@/pages/ServiceOrders/RealDetail'
 import ServiceOrderDetailPage from '@/pages/ServiceOrders/Detail'
 
 function RootRedirect() {
@@ -44,7 +45,7 @@ export default function AppRoutes() {
           <Route path="/centro" element={<CentroOverviewPage />} />
           <Route path="/centro/ordens-de-servico" element={<CentroServiceOrdersPage />} />
           <Route path="/centro/ordens-de-servico/nova" element={<NewServiceOrderPage />} />
-          <Route path="/centro/ordens-de-servico/:id" element={<ServiceOrderDetailPage />} />
+          <Route path="/centro/ordens-de-servico/:id" element={<RealServiceOrderDetailPage />} />
           <Route path="/centro/ortodontistas" element={<CentroOrthodontistsPage />} />
           <Route path="/centro/filiais" element={<CentroBranchesPage />} />
           <Route path="/centro/configuracoes" element={<CentroSettingsPage />} />

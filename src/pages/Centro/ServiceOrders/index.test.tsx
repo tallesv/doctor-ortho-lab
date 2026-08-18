@@ -7,8 +7,6 @@ import { setupServer } from 'msw/node'
 import { http, HttpResponse } from 'msw'
 import CentroServiceOrdersPage from './index'
 import { useAuth } from '@/hooks/auth'
-import { serviceOrdersHandlers } from '@/mocks/handlers/serviceOrders'
-import { serviceOrdersFixture, resetServiceOrdersFixture } from '@/mocks/data/serviceOrders'
 import { STUB_CREDIT_BALANCE } from '@/shared/api/Branches'
 
 vi.mock('@/config/firebase', () => ({ auth: { currentUser: null } }))
@@ -16,24 +14,56 @@ vi.mock('@/hooks/auth')
 
 const mockedUseAuth = vi.mocked(useAuth)
 
-// Local, file-scoped branch fixture — the shared Branches mock was removed
-// once that domain started hitting the real backend. Ids match the branchId
-// values already seeded on serviceOrdersFixture (unchanged, still mocked).
 const LOCAL_BRANCHES = [
   { id: 'branch-1', documentation_center_id: 'center-1', name: 'Unidade Matriz' },
   { id: 'branch-2', documentation_center_id: 'center-1', name: 'Unidade Sul' },
 ]
 
+function serviceOrder(overrides: Record<string, unknown> = {}) {
+  return {
+    id: 3,
+    branch_id: 3,
+    orthodontist_id: 1,
+    order_number: 'OS-2026-001',
+    status: 'sent',
+    request_date: '2026-08-08',
+    response_date: null,
+    patient_name: 'Maria Silva',
+    age: 14,
+    dentition: 'mixed',
+    opinion: 'ortho_surgical',
+    upper_arch: null,
+    lower_arch: null,
+    profile_teleradiography: null,
+    created_at: '2026-08-08T10:00:00.000Z',
+    updated_at: '2026-08-08T10:00:00.000Z',
+    branch: { id: 3, documentation_center_id: 4, name: 'Filial Paulista' },
+    orthodontist: {
+      id: 1,
+      name: 'Dr. Exemplo',
+      email: 'exemplo@clinicabr.com',
+      phone_number: '(11) 99999-9999',
+      specialty: 'Ortodontia',
+      firebase_id: 'firebase_123456',
+    },
+    ...overrides,
+  }
+}
+
+const BRANCH_1_ORDERS = [serviceOrder({ id: 10, order_number: 'OS-2026-010' })]
+const BRANCH_2_ORDERS = [serviceOrder({ id: 20, order_number: 'OS-2026-020' })]
+
 const server = setupServer(
   http.get('*/users/:firebaseId/branches', () => HttpResponse.json(LOCAL_BRANCHES)),
-  ...serviceOrdersHandlers,
+  http.get('*/branches/:branchId/service_orders', ({ params }) => {
+    if (params.branchId === 'branch-1') return HttpResponse.json(BRANCH_1_ORDERS)
+    if (params.branchId === 'branch-2') return HttpResponse.json(BRANCH_2_ORDERS)
+    return HttpResponse.json([])
+  }),
 )
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }))
-afterEach(() => {
-  server.resetHandlers()
-  resetServiceOrdersFixture()
-})
+afterEach(() => server.resetHandlers())
 afterAll(() => server.close())
 
 function renderPage(initialPath = '/centro/ordens-de-servico') {
@@ -58,17 +88,8 @@ describe('CentroServiceOrdersPage', () => {
   it('defaults to the first branch and lists only its service orders', async () => {
     renderPage()
 
-    const firstBranchOrder = serviceOrdersFixture.find(
-      (os) => os.branchId === LOCAL_BRANCHES[0].id,
-    )!
-    await waitFor(() => expect(screen.getByText(firstBranchOrder.number)).toBeInTheDocument())
-
-    const otherBranchOrder = serviceOrdersFixture.find(
-      (os) => os.branchId !== LOCAL_BRANCHES[0].id,
-    )
-    if (otherBranchOrder) {
-      expect(screen.queryByText(otherBranchOrder.number)).not.toBeInTheDocument()
-    }
+    await waitFor(() => expect(screen.getByText('OS-2026-010')).toBeInTheDocument())
+    expect(screen.queryByText('OS-2026-020')).not.toBeInTheDocument()
   })
 
   it('shows the credits available for the selected branch', async () => {
@@ -79,58 +100,59 @@ describe('CentroServiceOrdersPage', () => {
     )
   })
 
-  it('shows a "Não visualizado" badge for orders admin has changed', async () => {
+  it('does not show a "Não visualizado" badge (no such field on the real backend)', async () => {
     renderPage()
 
-    const changed = serviceOrdersFixture.find(
-      (os) => os.branchId === LOCAL_BRANCHES[0].id && os.adminChanged,
-    )
-    if (!changed) throw new Error('fixture must seed an adminChanged OS on the first branch')
-
-    await waitFor(() => expect(screen.getByText(changed.number)).toBeInTheDocument())
-    expect(screen.getAllByText('Não visualizado').length).toBeGreaterThan(0)
+    await waitFor(() => expect(screen.getByText('OS-2026-010')).toBeInTheDocument())
+    expect(screen.queryByText('Não visualizado')).not.toBeInTheDocument()
   })
 
   it('switches branches via the selector and reloads the list', async () => {
     const user = userEvent.setup()
     renderPage()
 
-    const firstBranchOrder = serviceOrdersFixture.find(
-      (os) => os.branchId === LOCAL_BRANCHES[0].id,
-    )!
-    await waitFor(() => expect(screen.getByText(firstBranchOrder.number)).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByText('OS-2026-010')).toBeInTheDocument())
 
-    await user.selectOptions(screen.getByLabelText('Filial:'), LOCAL_BRANCHES[1].id)
+    await user.selectOptions(screen.getByLabelText('Filial:'), 'branch-2')
 
-    const secondBranchOrder = serviceOrdersFixture.find(
-      (os) => os.branchId === LOCAL_BRANCHES[1].id,
-    )
-    if (secondBranchOrder) {
-      await waitFor(() => expect(screen.getByText(secondBranchOrder.number)).toBeInTheDocument())
-    }
-    expect(screen.queryByText(firstBranchOrder.number)).not.toBeInTheDocument()
+    await waitFor(() => expect(screen.getByText('OS-2026-020')).toBeInTheDocument())
+    expect(screen.queryByText('OS-2026-010')).not.toBeInTheDocument()
   })
 
   it('shows an error message and does not fetch service orders unscoped when branches fail to load', async () => {
-    server.use(http.get('*/users/:firebaseId/branches', () => new HttpResponse(null, { status: 500 })))
+    server.use(
+      http.get('*/users/:firebaseId/branches', () => new HttpResponse(null, { status: 500 })),
+    )
     renderPage()
 
     expect(await screen.findByText('Não foi possível carregar as filiais.')).toBeInTheDocument()
-    for (const os of serviceOrdersFixture) {
-      expect(screen.queryByText(os.number)).not.toBeInTheDocument()
-    }
+    expect(screen.queryByText('OS-2026-010')).not.toBeInTheDocument()
+    expect(screen.queryByText('OS-2026-020')).not.toBeInTheDocument()
   })
 
   it('links "Ver" to the correct OS detail path', async () => {
     renderPage()
 
-    const target = serviceOrdersFixture.find((os) => os.branchId === LOCAL_BRANCHES[0].id)!
-    await waitFor(() => expect(screen.getByText(target.number)).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByText('OS-2026-010')).toBeInTheDocument())
 
-    const row = screen.getByText(target.number).closest('tr')!
+    const row = screen.getByText('OS-2026-010').closest('tr')!
     expect(within(row).getByRole('link', { name: 'Ver' })).toHaveAttribute(
       'href',
-      `/centro/ordens-de-servico/${target.id}`,
+      '/centro/ordens-de-servico/10',
     )
+  })
+
+  it('shows the Enviado/Respondido status labels', async () => {
+    server.use(
+      http.get('*/branches/:branchId/service_orders', () =>
+        HttpResponse.json([
+          serviceOrder({ id: 11, order_number: 'OS-2026-011', status: 'answered' }),
+        ]),
+      ),
+    )
+    renderPage()
+
+    await waitFor(() => expect(screen.getByText('OS-2026-011')).toBeInTheDocument())
+    expect(screen.getByText('Respondido')).toBeInTheDocument()
   })
 })

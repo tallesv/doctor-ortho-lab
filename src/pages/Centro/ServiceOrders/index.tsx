@@ -2,8 +2,9 @@ import type { ChangeEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { useAuth } from '@/hooks/auth'
 import { branchHooks } from '@/shared/api/Branches'
-import { serviceOrderHooks } from '@/shared/api/ServiceOrders'
-import { getCenterStatusLabel } from '@/utils/serviceOrderStatus'
+import { realServiceOrdersByBranchHooks } from '@/shared/api/RealServiceOrders'
+import { getRealStatusLabel } from '@/utils/realServiceOrderStatus'
+import { formatDateOnly } from '@/utils/formatDateOnly'
 
 export default function CentroServiceOrdersPage() {
   const { user } = useAuth()
@@ -20,7 +21,7 @@ export default function CentroServiceOrdersPage() {
     data: serviceOrders,
     isLoading,
     isError,
-  } = serviceOrderHooks.useList(
+  } = realServiceOrdersByBranchHooks.useList(
     selectedBranchId ? { branchId: selectedBranchId } : undefined,
     { enabled: Boolean(selectedBranchId) },
   )
@@ -122,23 +123,18 @@ export default function CentroServiceOrdersPage() {
             {serviceOrders?.map((os) => (
               <tr key={os.id} className="border-t border-gray-200 dark:border-gray-700">
                 <td className="px-4 py-2 font-mono text-gray-900 dark:text-gray-100">
-                  {os.number}
+                  {os.orderNumber}
                 </td>
                 <td className="px-4 py-2 text-gray-900 dark:text-gray-100">
-                  {os.orthodontistName}
+                  {os.orthodontist.name}
                 </td>
                 <td className="px-4 py-2 text-gray-900 dark:text-gray-100">
-                  {new Date(os.createdAt).toLocaleDateString('pt-BR')}
+                  {formatDateOnly(os.requestDate)}
                 </td>
                 <td className="px-4 py-2">
                   <span className="rounded-full bg-gray-100 px-2 py-1 text-xs font-medium text-gray-700 dark:bg-gray-700 dark:text-gray-200">
-                    {getCenterStatusLabel(os.status)}
+                    {getRealStatusLabel(os.status)}
                   </span>
-                  {os.adminChanged && (
-                    <span className="ml-2 rounded-full bg-amber-100 px-2 py-1 text-xs font-medium text-amber-800 dark:bg-amber-900 dark:text-amber-300">
-                      Não visualizado
-                    </span>
-                  )}
                 </td>
                 <td className="px-4 py-2">
                   <Link
