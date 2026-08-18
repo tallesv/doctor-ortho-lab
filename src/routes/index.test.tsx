@@ -23,6 +23,7 @@ const mockedUseAuth = vi.mocked(useAuth)
 // would fire on every branches request and this safety net would go unused.
 const server = setupServer(
   http.get('*/users/:firebaseId/branches', () => HttpResponse.json([])),
+  http.get('*/users/:firebaseId/service_orders', () => HttpResponse.json([])),
   ...handlers,
 )
 
@@ -33,9 +34,9 @@ afterEach(() => {
 })
 afterAll(() => server.close())
 
-function mockAuth(role: Role | null) {
+function mockAuth(role: Role | null, uid = '1') {
   mockedUseAuth.mockReturnValue({
-    user: role ? ({ uid: '1' } as never) : null,
+    user: role ? ({ uid } as never) : null,
     role,
     loading: false,
     signIn: vi.fn(),
@@ -107,7 +108,10 @@ describe('AppRoutes', () => {
   })
 
   it('renders the real OS detail page at /orto/:id for an orthodontist', async () => {
-    mockAuth('orthodontist')
+    // uid matches the fixture's orthodontist.firebase_id below — this test
+    // exercises the "orthodontist viewing their own order" path, not the
+    // ownership guard itself (see RealDetail/index.test.tsx for that).
+    mockAuth('orthodontist', 'firebase_123456')
     server.use(
       http.get('*/service_orders/:id', () =>
         HttpResponse.json({

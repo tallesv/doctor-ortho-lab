@@ -1,4 +1,5 @@
 import { useParams } from 'react-router'
+import { useAuth } from '@/hooks/auth'
 import { realServiceOrdersByBranchHooks } from '@/shared/api/RealServiceOrders'
 import { getRealStatusLabel } from '@/utils/realServiceOrderStatus'
 import { formatDateOnly } from '@/utils/formatDateOnly'
@@ -18,13 +19,21 @@ const OPINION_LABEL: Record<RealPlanningOpinion, string> = {
 
 export default function RealServiceOrderDetailPage() {
   const { id = '' } = useParams()
+  const { role, user } = useAuth()
   const { data: os, isLoading, isError } = realServiceOrdersByBranchHooks.useGet(id)
 
   if (isLoading) {
     return <p className="text-sm text-gray-500 dark:text-gray-400">Carregando...</p>
   }
 
-  if (isError || !os) {
+  // The backend does no server-side auth — every endpoint trusts the client
+  // (see CLAUDE.md's "Auth & Roles" section). This is a frontend-only
+  // convenience check, not a real security boundary: it stops an
+  // orthodontist from viewing another orthodontist's order by editing the
+  // URL, but a determined client could still call the API directly.
+  const forbidden = Boolean(os) && role === 'orthodontist' && os!.orthodontist.firebaseId !== user?.uid
+
+  if (isError || !os || forbidden) {
     return (
       <p className="text-sm text-red-600 dark:text-red-400">
         Não foi possível carregar a ordem de serviço.

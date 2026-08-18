@@ -1,12 +1,16 @@
-import { describe, it, expect, vi, beforeAll, afterEach, afterAll } from 'vitest'
+import { describe, it, expect, vi, beforeAll, beforeEach, afterEach, afterAll } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter, Routes, Route } from 'react-router'
 import { setupServer } from 'msw/node'
 import { http, HttpResponse } from 'msw'
 import RealServiceOrderDetailPage from './index'
+import { useAuth } from '@/hooks/auth'
 
 vi.mock('@/config/firebase', () => ({ auth: { currentUser: null } }))
+vi.mock('@/hooks/auth')
+
+const mockedUseAuth = vi.mocked(useAuth)
 
 const RAW_SERVICE_ORDER = {
   id: 3,
@@ -46,6 +50,16 @@ const server = setupServer(
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }))
 afterEach(() => server.resetHandlers())
 afterAll(() => server.close())
+
+beforeEach(() => {
+  mockedUseAuth.mockReturnValue({
+    user: { uid: 'firebase_doccenter_1' } as never,
+    role: 'documentation_center',
+    loading: false,
+    signIn: vi.fn(),
+    signOut: vi.fn(),
+  })
+})
 
 function renderDetail(id: string) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -130,6 +144,37 @@ describe('RealServiceOrderDetailPage', () => {
 
     expect(
       await screen.findByText('Não foi possível carregar a ordem de serviço.'),
+    ).toBeInTheDocument()
+  })
+
+  it('shows the error message instead of the data when a different orthodontist tries to view the order', async () => {
+    mockedUseAuth.mockReturnValue({
+      user: { uid: 'firebase_some_other_orthodontist' } as never,
+      role: 'orthodontist',
+      loading: false,
+      signIn: vi.fn(),
+      signOut: vi.fn(),
+    })
+    renderDetail('3')
+
+    expect(
+      await screen.findByText('Não foi possível carregar a ordem de serviço.'),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('heading')).not.toBeInTheDocument()
+  })
+
+  it('shows the data when the signed-in orthodontist views their own order', async () => {
+    mockedUseAuth.mockReturnValue({
+      user: { uid: 'firebase_123456' } as never,
+      role: 'orthodontist',
+      loading: false,
+      signIn: vi.fn(),
+      signOut: vi.fn(),
+    })
+    renderDetail('3')
+
+    expect(
+      await screen.findByRole('heading', { name: 'Assistente Automático - Filial Paulista' }),
     ).toBeInTheDocument()
   })
 })
