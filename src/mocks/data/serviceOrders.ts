@@ -14,9 +14,12 @@ const initialServiceOrders: ServiceOrder[] = [
     status: 'concluida',
     adminChanged: true,
     files: {
-      upperArchScan: 'escaneamento_arco_superior.stl',
-      lowerArchScan: 'escaneamento_arco_inferior.stl',
-      cephalometric: 'telerradiografia_perfil.jpg',
+      upperArchScan:
+        'https://firebasestorage.googleapis.com/v0/b/doctor-ortho/o/service-orders%2Fbranch-1%2Fos-1-arco-superior.stl?alt=media',
+      lowerArchScan:
+        'https://firebasestorage.googleapis.com/v0/b/doctor-ortho/o/service-orders%2Fbranch-1%2Fos-1-arco-inferior.stl?alt=media',
+      cephalometric:
+        'https://firebasestorage.googleapis.com/v0/b/doctor-ortho/o/service-orders%2Fbranch-1%2Fos-1-telerradiografia.jpg?alt=media',
     },
     diagnosticReportUrl: 'https://example.com/reports/os-1-diagnostico.pdf',
     treatmentPlanReportUrl: 'https://example.com/reports/os-1-plano.pdf',
@@ -35,9 +38,12 @@ const initialServiceOrders: ServiceOrder[] = [
     status: 'aguardando_analise',
     adminChanged: false,
     files: {
-      upperArchScan: 'escaneamento_arco_superior.stl',
-      lowerArchScan: 'escaneamento_arco_inferior.stl',
-      cephalometric: 'telerradiografia_perfil.jpg',
+      upperArchScan:
+        'https://firebasestorage.googleapis.com/v0/b/doctor-ortho/o/service-orders%2Fbranch-1%2Fos-2-arco-superior.stl?alt=media',
+      lowerArchScan:
+        'https://firebasestorage.googleapis.com/v0/b/doctor-ortho/o/service-orders%2Fbranch-1%2Fos-2-arco-inferior.stl?alt=media',
+      cephalometric:
+        'https://firebasestorage.googleapis.com/v0/b/doctor-ortho/o/service-orders%2Fbranch-1%2Fos-2-telerradiografia.jpg?alt=media',
     },
     createdAt: '2026-07-27T10:00:00.000Z',
   },
@@ -54,9 +60,12 @@ const initialServiceOrders: ServiceOrder[] = [
     status: 'em_analise',
     adminChanged: false,
     files: {
-      upperArchScan: 'escaneamento_arco_superior.stl',
-      lowerArchScan: 'escaneamento_arco_inferior.stl',
-      cephalometric: 'telerradiografia_perfil.jpg',
+      upperArchScan:
+        'https://firebasestorage.googleapis.com/v0/b/doctor-ortho/o/service-orders%2Fbranch-2%2Fos-3-arco-superior.stl?alt=media',
+      lowerArchScan:
+        'https://firebasestorage.googleapis.com/v0/b/doctor-ortho/o/service-orders%2Fbranch-2%2Fos-3-arco-inferior.stl?alt=media',
+      cephalometric:
+        'https://firebasestorage.googleapis.com/v0/b/doctor-ortho/o/service-orders%2Fbranch-2%2Fos-3-telerradiografia.jpg?alt=media',
     },
     createdAt: '2026-07-23T10:00:00.000Z',
   },

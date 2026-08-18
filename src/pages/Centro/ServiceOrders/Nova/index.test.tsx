@@ -5,7 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter, Routes, Route } from 'react-router'
 import { setupServer } from 'msw/node'
 import { http, HttpResponse } from 'msw'
-import { uploadBytes, getDownloadURL } from 'firebase/storage'
+import { ref, uploadBytes, getDownloadURL } from 'firebase/storage'
 import NewServiceOrderPage from './index'
 import { useAuth } from '@/hooks/auth'
 import { serviceOrdersHandlers } from '@/mocks/handlers/serviceOrders'
@@ -22,10 +22,9 @@ vi.mock('firebase/storage', () => ({
 }))
 
 const mockedUseAuth = vi.mocked(useAuth)
+const mockedRef = vi.mocked(ref)
 const mockedUploadBytes = vi.mocked(uploadBytes)
 const mockedGetDownloadURL = vi.mocked(getDownloadURL)
-
-const UPLOADED_URL = 'https://firebasestorage.googleapis.com/mock-upload.jpg'
 
 const LOCAL_BRANCH = {
   id: 'branch-1',
@@ -40,10 +39,18 @@ const server = setupServer(
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }))
 beforeEach(() => {
+  mockedRef.mockReset()
   mockedUploadBytes.mockReset()
   mockedGetDownloadURL.mockReset()
+  mockedRef.mockImplementation((_storage, path) => ({ fullPath: path }) as never)
   mockedUploadBytes.mockResolvedValue({} as never)
-  mockedGetDownloadURL.mockResolvedValue(UPLOADED_URL)
+  // Carries the real path through to the resolved URL (instead of one
+  // constant for every file) so tests can assert each file landed under
+  // the correct field with the correct storage-path convention, not just
+  // that *a* URL came back.
+  mockedGetDownloadURL.mockImplementation(async (fileRef) =>
+    `https://storage.test/${(fileRef as { fullPath: string }).fullPath}`,
+  )
 })
 afterEach(() => {
   server.resetHandlers()
@@ -156,7 +163,18 @@ describe('NewServiceOrderPage', () => {
     expect(created?.planningOpinion).toBe('orto_cirurgico')
     expect(created?.branchName).toBe(LOCAL_BRANCH.name)
     expect(created?.documentationCenterName).toBe('OrtoDoc Imagem')
-    expect(created?.files.upperArchScan).toBe(UPLOADED_URL)
+    // Each field must be asserted against ITS OWN expected filename and the
+    // shared branchId, so a field-swap or a missing branchId segment in the
+    // storage path would make this test fail.
+    expect(created?.files.upperArchScan).toMatch(
+      /^https:\/\/storage\.test\/service-orders\/branch-1\/[0-9a-f-]{36}-superior\.stl$/,
+    )
+    expect(created?.files.lowerArchScan).toMatch(
+      /^https:\/\/storage\.test\/service-orders\/branch-1\/[0-9a-f-]{36}-inferior\.stl$/,
+    )
+    expect(created?.files.cephalometric).toMatch(
+      /^https:\/\/storage\.test\/service-orders\/branch-1\/[0-9a-f-]{36}-perfil\.jpg$/,
+    )
   })
 
   it('shows an error message and does not create the service order when a file upload fails', async () => {
