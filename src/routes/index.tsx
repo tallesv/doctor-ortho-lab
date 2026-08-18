@@ -55,7 +55,7 @@ export default function AppRoutes() {
       <Route element={<ProtectedRoute allowedRoles={['orthodontist']} />}>
         <Route element={<DefaultLayout />}>
           <Route path="/orto" element={<OrtoReportsPage />} />
-          <Route path="/orto/:id" element={<ServiceOrderDetailPage />} />
+          <Route path="/orto/:id" element={<RealServiceOrderDetailPage />} />
           <Route path="/orto/configuracoes" element={<OrtoSettingsPage />} />
         </Route>
       </Route>

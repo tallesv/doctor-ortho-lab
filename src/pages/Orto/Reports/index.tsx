@@ -1,20 +1,21 @@
 import { Link } from 'react-router'
 import { useAuth } from '@/hooks/auth'
-import { serviceOrderHooks } from '@/shared/api/ServiceOrders'
-import { getCenterStatusLabel } from '@/utils/serviceOrderStatus'
+import { realServiceOrdersByUserHooks } from '@/shared/api/RealServiceOrders'
+import { getRealStatusLabel } from '@/utils/realServiceOrderStatus'
+import { formatDateOnly } from '@/utils/formatDateOnly'
 
 export default function OrtoReportsPage() {
   const { user } = useAuth()
-  const hasEmail = Boolean(user?.email)
+  const hasUid = Boolean(user?.uid)
   const {
     data: serviceOrders,
     isLoading,
     isError,
-  } = serviceOrderHooks.useList(
-    hasEmail ? { orthodontistEmail: user!.email as string } : undefined,
-    { enabled: hasEmail },
+  } = realServiceOrdersByUserHooks.useList(
+    hasUid ? { firebaseId: user!.uid } : undefined,
+    { enabled: hasUid },
   )
-  const rows = hasEmail ? serviceOrders : []
+  const rows = hasUid ? serviceOrders : []
 
   return (
     <div className="flex flex-col gap-4">
@@ -29,7 +30,7 @@ export default function OrtoReportsPage() {
           <thead className="bg-gray-50 dark:bg-gray-800">
             <tr>
               <th scope="col" className="px-4 py-2 font-medium text-gray-600 dark:text-gray-300">
-                Centro de Documentação
+                Filial
               </th>
               <th scope="col" className="px-4 py-2 font-medium text-gray-600 dark:text-gray-300">
                 Ordem de Serviço
@@ -67,18 +68,16 @@ export default function OrtoReportsPage() {
             )}
             {rows?.map((os) => (
               <tr key={os.id} className="border-t border-gray-200 dark:border-gray-700">
-                <td className="px-4 py-2 text-gray-900 dark:text-gray-100">
-                  {os.documentationCenterName}
-                </td>
+                <td className="px-4 py-2 text-gray-900 dark:text-gray-100">{os.branch.name}</td>
                 <td className="px-4 py-2 font-mono text-gray-900 dark:text-gray-100">
-                  {os.number}
+                  {os.orderNumber}
                 </td>
                 <td className="px-4 py-2 text-gray-900 dark:text-gray-100">
-                  {new Date(os.createdAt).toLocaleDateString('pt-BR')}
+                  {formatDateOnly(os.requestDate)}
                 </td>
                 <td className="px-4 py-2">
                   <span className="rounded-full bg-gray-100 px-2 py-1 text-xs font-medium text-gray-700 dark:bg-gray-700 dark:text-gray-200">
-                    {getCenterStatusLabel(os.status)}
+                    {getRealStatusLabel(os.status)}
                   </span>
                 </td>
                 <td className="px-4 py-2">

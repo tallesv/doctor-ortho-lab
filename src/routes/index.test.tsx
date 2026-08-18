@@ -106,14 +106,44 @@ describe('AppRoutes', () => {
     expect(screen.queryByText('Dados da requisição')).not.toBeInTheDocument()
   })
 
-  it('renders the OS detail page at /orto/:id for an orthodontist', async () => {
+  it('renders the real OS detail page at /orto/:id for an orthodontist', async () => {
     mockAuth('orthodontist')
-    const target = serviceOrdersFixture[0]
-    renderAt(`/orto/${target.id}`)
+    server.use(
+      http.get('*/service_orders/:id', () =>
+        HttpResponse.json({
+          id: 7,
+          branch_id: 3,
+          orthodontist_id: 1,
+          order_number: 'OS-2026-007',
+          status: 'sent',
+          request_date: '2026-08-08',
+          response_date: null,
+          patient_name: 'Paciente Exemplo',
+          age: 12,
+          dentition: 'permanent',
+          opinion: 'orthodontic',
+          upper_arch: null,
+          lower_arch: null,
+          profile_teleradiography: null,
+          created_at: '2026-08-08T10:00:00.000Z',
+          updated_at: '2026-08-08T10:00:00.000Z',
+          branch: { id: 3, documentation_center_id: 4, name: 'Filial Paulista' },
+          orthodontist: {
+            id: 1,
+            name: 'Dr. Exemplo',
+            email: 'exemplo@clinicabr.com',
+            phone_number: '(11) 99999-9999',
+            specialty: 'Ortodontia',
+            firebase_id: 'firebase_123456',
+          },
+        }),
+      ),
+    )
+    renderAt('/orto/7')
 
     expect(
       await screen.findByRole('heading', {
-        name: `Assistente Automático - ${target.branchName}`,
+        name: 'Assistente Automático - Filial Paulista',
       }),
     ).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Dados da requisição' })).toBeInTheDocument()
