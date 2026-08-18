@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { renderHook, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
-import { ref, uploadBytes, getDownloadURL } from 'firebase/storage'
+import { ref, uploadBytes, getDownloadURL, type UploadResult } from 'firebase/storage'
 import { useFileUpload } from './useFileUpload'
 
 // Required stub — see the "Why test files mock @/config/firebase" note in src/test/setup.ts.
@@ -32,11 +32,9 @@ describe('useFileUpload', () => {
   })
 
   it('uploads the file and resolves with the download URL', async () => {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const fakeRef = { fullPath: 'service-orders/branch-1/abc-scan.jpg' } as any
+    const fakeRef = { fullPath: 'service-orders/branch-1/abc-scan.jpg' } as never
     mockedRef.mockReturnValue(fakeRef)
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    mockedUploadBytes.mockResolvedValue({} as any)
+    mockedUploadBytes.mockResolvedValue({} as never)
     mockedGetDownloadURL.mockResolvedValue('https://firebasestorage.googleapis.com/scan.jpg')
 
     const { result } = renderHook(() => useFileUpload(), { wrapper: createWrapper() })
@@ -53,10 +51,8 @@ describe('useFileUpload', () => {
   })
 
   it('exposes isPending while the upload is in flight', async () => {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    let resolveUpload: (value: any) => void = () => {}
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    mockedRef.mockReturnValue({} as any)
+    let resolveUpload: (value: UploadResult) => void = () => {}
+    mockedRef.mockReturnValue({} as never)
     mockedUploadBytes.mockReturnValue(
       new Promise((resolve) => {
         resolveUpload = resolve
@@ -71,14 +67,13 @@ describe('useFileUpload', () => {
 
     await waitFor(() => expect(result.current.isPending).toBe(true))
 
-    resolveUpload({})
+    resolveUpload({} as UploadResult)
     await uploadPromise
     await waitFor(() => expect(result.current.isPending).toBe(false))
   })
 
   it('surfaces an error and does not call getDownloadURL when uploadBytes rejects', async () => {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    mockedRef.mockReturnValue({} as any)
+    mockedRef.mockReturnValue({} as never)
     mockedUploadBytes.mockRejectedValue(new Error('network error'))
 
     const { result } = renderHook(() => useFileUpload(), { wrapper: createWrapper() })
