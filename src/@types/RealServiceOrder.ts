@@ -28,7 +28,9 @@ export interface RealServiceOrder {
   // Real patient data, collected on Centro's creation form and shown on
   // the OS Detail page (RealServiceOrderDetailPage) — access is gated by
   // that page's existing role/ownership checks, not by omitting the data
-  // from the UI.
+  // from the UI. `age` is nullable because older records, or orders created
+  // through a different path (e.g. the not-yet-built Orthodontist
+  // self-creation flow, sub-project 4b), may not have it set.
   patientName: string
   age: number | null
   dentition: RealDentition

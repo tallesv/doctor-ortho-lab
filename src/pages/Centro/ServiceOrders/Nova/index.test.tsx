@@ -212,6 +212,16 @@ describe('NewServiceOrderPage', () => {
     expect(await screen.findByText('A idade deve estar entre 0 e 129.')).toBeInTheDocument()
   })
 
+  it('shows a validation error when the patient age is missing', async () => {
+    const user = userEvent.setup()
+    renderPage(LOCAL_BRANCH.id)
+
+    await selectOrthodontist(user)
+    await user.click(screen.getByRole('button', { name: 'Enviar' }))
+
+    expect(await screen.findByText('Informe a idade do paciente.')).toBeInTheDocument()
+  })
+
   it('does not claim the branch has no credits while the branch list is still loading', async () => {
     let resolveBranches: () => void = () => {}
     // Signals once the handler is actually in flight and has captured the

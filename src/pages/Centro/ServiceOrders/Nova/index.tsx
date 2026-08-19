@@ -19,7 +19,7 @@ const newServiceOrderSchema = z.object({
     (val) => val !== null && val !== undefined,
     'Selecione um ortodontista.',
   ),
-  patientName: z.string().min(1, 'Informe o nome do paciente.'),
+  patientName: z.string().trim().min(1, 'Informe o nome do paciente.'),
   age: z
     .number({ invalid_type_error: 'Informe a idade do paciente.' })
     .int('A idade deve ser um número inteiro.')
@@ -140,6 +140,7 @@ export default function NewServiceOrderPage() {
 
       <form
         onSubmit={handleSubmit(onSubmit)}
+        noValidate
         className="flex flex-col gap-6 rounded-lg border border-gray-200 bg-white p-6 dark:border-gray-700 dark:bg-gray-800"
       >
         <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
@@ -176,6 +177,8 @@ export default function NewServiceOrderPage() {
           <Input
             label="Idade do Paciente"
             type="number"
+            min={0}
+            max={129}
             {...register('age', { valueAsNumber: true })}
             error={errors.age?.message}
           />

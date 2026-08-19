@@ -6,9 +6,11 @@ branches, each with its own independent credit pool) pre-registers an orthodonti
 email + date of birth, then uploads exam files (X-rays, photos, models) under a Service
 Order (OS). Those files are not visible to the orthodontist right away — the Dr. Orto
 admin team downloads them, analyzes them, and publishes a PDF report into the
-orthodontist's "Reports" tab. Per LGPD, patient names never enter the system: a case is
-identified only by the orthodontist's CPF/email and the OS number. Three roles use the
-module: **Documentation Center**, **Orthodontist**, and **Admin**.
+orthodontist's "Reports" tab. Service Orders carry real patient data — name and age,
+collected on Centro's "New Service Order" form and shown on the OS Detail page — with
+access gated by that page's existing role/ownership checks rather than by omitting the
+data from the UI. Three roles use the module: **Documentation Center**, **Orthodontist**,
+and **Admin**.
 
 This app talks to the existing Doctor Ortho Rails backend, which is extended with a
 namespaced module (`DocumentationCenters::`) rather than a separate service.
