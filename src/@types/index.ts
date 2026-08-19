@@ -19,3 +19,4 @@ export type {
   RealServiceOrderOrthodontist,
   CreateServiceOrderByEmailInput,
 } from './RealServiceOrder'
+export type { RealUser } from './RealUser'
