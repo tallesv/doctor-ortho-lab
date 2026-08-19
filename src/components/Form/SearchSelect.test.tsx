@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -29,6 +30,21 @@ function renderSelect(overrides: Partial<React.ComponentProps<typeof SearchSelec
     />,
   )
   return { handleChange }
+}
+
+function ControlledSearchSelect() {
+  const [value, setValue] = useState<Option | null>(null)
+  return (
+    <SearchSelect<Option>
+      label="Ortodontista"
+      options={OPTIONS}
+      getOptionKey={(o) => o.id}
+      getOptionLabel={(o) => `${o.name} (${o.email})`}
+      getOptionSearchText={(o) => `${o.name} ${o.email}`}
+      value={value}
+      onChange={setValue}
+    />
+  )
 }
 
 describe('SearchSelect', () => {
@@ -116,5 +132,23 @@ describe('SearchSelect', () => {
 
     expect(screen.getByText('Selecione um ortodontista.')).toBeInTheDocument()
     expect(screen.getByLabelText('Ortodontista')).toHaveAttribute('aria-invalid', 'true')
+  })
+
+  it('allows changing the selection after one has already been made', async () => {
+    const user = userEvent.setup()
+    render(<ControlledSearchSelect />)
+
+    await user.click(screen.getByLabelText('Ortodontista'))
+    await user.click(screen.getByText('Dra. Ana Souza (ana.souza@clinica.com.br)'))
+    expect(screen.getByLabelText('Ortodontista')).toHaveValue(
+      'Dra. Ana Souza (ana.souza@clinica.com.br)',
+    )
+
+    await user.click(screen.getByLabelText('Ortodontista'))
+    await user.click(screen.getByText('Dr. Bruno Lima (bruno.lima@clinica.com.br)'))
+
+    expect(screen.getByLabelText('Ortodontista')).toHaveValue(
+      'Dr. Bruno Lima (bruno.lima@clinica.com.br)',
+    )
   })
 })

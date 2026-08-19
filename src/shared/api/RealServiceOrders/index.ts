@@ -59,8 +59,8 @@ export function useCreateServiceOrderByEmail() {
       toast.success('Cadastro de ordem de serviço realizado com sucesso.')
     },
     onError: (error) => {
-      // The orthodontist-not-found case gets its own inline message next to
-      // the email field (see the Nova page) instead of this generic toast —
+      // The orthodontist-not-found case gets its own inline message under
+      // the orthodontist search-select (see the Nova page) instead of this generic toast —
       // it's the single most likely real-world failure of this flow, and a
       // typo deserves a more actionable message than "something went wrong."
       const isOrthodontistNotFound = error instanceof ApiError && [404, 422].includes(error.status)

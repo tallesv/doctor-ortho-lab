@@ -149,6 +149,7 @@ describe('NewServiceOrderPage', () => {
     const user = userEvent.setup()
     renderPage(LOCAL_BRANCH.id)
 
+    await waitFor(() => expect(screen.getByLabelText('Ortodontista')).not.toBeDisabled())
     await user.click(screen.getByLabelText('Ortodontista'))
 
     expect(await screen.findByText('Dra. Ana Souza (ana.souza@clinica.com.br)')).toBeInTheDocument()
