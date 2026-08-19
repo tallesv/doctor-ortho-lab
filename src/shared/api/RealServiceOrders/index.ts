@@ -1,5 +1,9 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
+import { api } from '@/client/api'
+import { keysToCamelCase, keysToSnakeCase } from '@/shared/api/caseTransform'
 import { createResourceHooks } from '@/shared/api/createResourceHooks'
-import type { RealServiceOrder } from '@/@types'
+import type { RealServiceOrder, CreateServiceOrderByEmailInput } from '@/@types'
 
 // Two hook sets share the same flat resource — useGet always resolves
 // `/service_orders/{id}` regardless of which one is used — but differ in
@@ -26,3 +30,36 @@ export const realServiceOrdersByUserHooks = createResourceHooks<RealServiceOrder
     collectionPath: '/users/{firebaseId}/service_orders',
   },
 )
+
+// Centro's creation flow identifies the orthodontist by email at the root
+// of the body, alongside the wrapped `service_order` object — a shape
+// createResourceHooks' generic useCreate can't express (it only wraps the
+// whole body under one key). Bespoke useMutation instead, same pattern as
+// useFileUpload/useSendReportMutation elsewhere in this codebase.
+export function useCreateServiceOrderByEmail() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({
+      branchId,
+      orthodontistEmail,
+      ...rest
+    }: CreateServiceOrderByEmailInput) => {
+      const body = {
+        email: orthodontistEmail,
+        service_order: keysToSnakeCase(rest),
+      }
+      const data = await api<unknown>(`/branches/${branchId}/service_orders`, {
+        method: 'POST',
+        body: JSON.stringify(body),
+      })
+      return keysToCamelCase<RealServiceOrder>(data)
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: realServiceOrdersByBranchHooks.keys.all })
+      toast.success('Cadastro de ordem de serviço realizado com sucesso.')
+    },
+    onError: () => {
+      toast.error('Não foi possível cadastrar ordem de serviço.')
+    },
+  })
+}

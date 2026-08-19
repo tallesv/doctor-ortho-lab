@@ -39,3 +39,19 @@ export interface RealServiceOrder {
   branch: RealServiceOrderBranch
   orthodontist: RealServiceOrderOrthodontist
 }
+
+export interface CreateServiceOrderByEmailInput {
+  branchId: string
+  orthodontistEmail: string
+  orderNumber: string
+  // Sent as `service_order.patient_name` on the wire. This app never
+  // collects or displays a real patient name (LGPD) — Centro's creation
+  // flow sends the orthodontist's own name here instead, satisfying the
+  // backend's non-null field without ever handling real patient data.
+  patientName: string
+  dentition: RealDentition
+  opinion: RealPlanningOpinion
+  upperArch: string
+  lowerArch: string
+  profileTeleradiography: string
+}

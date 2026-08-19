@@ -5,7 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { useAuth } from '@/hooks/auth'
 import { branchHooks } from '@/shared/api/Branches'
-import { serviceOrderHooks } from '@/shared/api/ServiceOrders'
+import { useCreateServiceOrderByEmail } from '@/shared/api/RealServiceOrders'
 import { useFileUpload } from '@/hooks/useFileUpload'
 import Button from '@/components/Button'
 import Input from '@/components/Form/Input'
@@ -17,7 +17,7 @@ const newServiceOrderSchema = z.object({
     .min(1, 'Informe o e-mail do ortodontista.')
     .email('E-mail inválido.'),
   number: z.string().min(1, 'Informe o número da ordem de serviço.'),
-  planningOpinion: z.enum(['ortodontico', 'orto_cirurgico', 'ortopedico']),
+  planningOpinion: z.enum(['orthodontic', 'ortho_surgical', 'orthopedic']),
   upperArchScan: z
     .instanceof(FileList)
     .refine((files) => files.length > 0, 'Envie o escaneamento do arco superior.'),
@@ -51,12 +51,12 @@ export default function NewServiceOrderPage() {
     formState: { errors },
   } = useForm<NewServiceOrderFormValues>({
     resolver: zodResolver(newServiceOrderSchema),
-    defaultValues: { planningOpinion: 'ortodontico' },
+    defaultValues: { planningOpinion: 'orthodontic' },
   })
   const upperArchUpload = useFileUpload()
   const lowerArchUpload = useFileUpload()
   const teleRxUpload = useFileUpload()
-  const { mutate, isPending: isCreating } = serviceOrderHooks.useCreate()
+  const { mutate, isPending: isCreating } = useCreateServiceOrderByEmail()
   const [uploadError, setUploadError] = useState(false)
 
   const isSubmitting =
@@ -90,15 +90,18 @@ export default function NewServiceOrderPage() {
 
     mutate(
       {
-        number: values.number,
         branchId,
-        branchName: branch?.name ?? '',
-        documentationCenterName: branch?.documentationCenterName ?? '',
-        orthodontistName: values.orthodontistName,
         orthodontistEmail: values.orthodontistEmail,
-        dentition: 'permanente',
-        planningOpinion: values.planningOpinion,
-        files: { upperArchScan, lowerArchScan, cephalometric },
+        orderNumber: values.number,
+        // This app never collects or displays a real patient name (LGPD) —
+        // the orthodontist's own name satisfies the backend's required
+        // field without ever handling real patient data.
+        patientName: values.orthodontistName,
+        dentition: 'permanent',
+        opinion: values.planningOpinion,
+        upperArch: upperArchScan,
+        lowerArch: lowerArchScan,
+        profileTeleradiography: cephalometric,
       },
       { onSuccess: () => navigate(`/centro/ordens-de-servico?branchId=${branchId}`) },
     )
@@ -177,15 +180,15 @@ export default function NewServiceOrderPage() {
           </legend>
           <div className="flex flex-wrap gap-4 text-sm text-gray-700 dark:text-gray-300">
             <label className="flex items-center gap-2">
-              <input type="radio" value="ortodontico" {...register('planningOpinion')} />
+              <input type="radio" value="orthodontic" {...register('planningOpinion')} />
               Ortodôntico
             </label>
             <label className="flex items-center gap-2">
-              <input type="radio" value="orto_cirurgico" {...register('planningOpinion')} />
+              <input type="radio" value="ortho_surgical" {...register('planningOpinion')} />
               Orto-cirúrgico
             </label>
             <label className="flex items-center gap-2">
-              <input type="radio" value="ortopedico" {...register('planningOpinion')} />
+              <input type="radio" value="orthopedic" {...register('planningOpinion')} />
               Ortopédico
             </label>
           </div>

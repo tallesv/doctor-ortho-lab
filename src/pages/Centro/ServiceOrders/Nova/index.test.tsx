@@ -8,8 +8,6 @@ import { http, HttpResponse } from 'msw'
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage'
 import NewServiceOrderPage from './index'
 import { useAuth } from '@/hooks/auth'
-import { serviceOrdersHandlers } from '@/mocks/handlers/serviceOrders'
-import { serviceOrdersFixture, resetServiceOrdersFixture } from '@/mocks/data/serviceOrders'
 
 // Required stub — see the "Why test files mock @/config/firebase" note in src/test/setup.ts.
 vi.mock('@/config/firebase', () => ({ auth: { currentUser: null }, storage: {} }))
@@ -32,9 +30,39 @@ const LOCAL_BRANCH = {
   name: 'Unidade Matriz',
 }
 
+function rawServiceOrder(overrides: Record<string, unknown> = {}) {
+  return {
+    id: 99,
+    branch_id: LOCAL_BRANCH.id,
+    orthodontist_id: 1,
+    order_number: 'OS-09999',
+    status: 'sent',
+    request_date: '2026-08-18',
+    response_date: null,
+    patient_name: 'Dra. Ana Souza',
+    age: null,
+    dentition: 'permanent',
+    opinion: 'orthodontic',
+    upper_arch: null,
+    lower_arch: null,
+    profile_teleradiography: null,
+    created_at: '2026-08-18T10:00:00.000Z',
+    updated_at: '2026-08-18T10:00:00.000Z',
+    branch: { id: LOCAL_BRANCH.id, documentation_center_id: 'center-1', name: LOCAL_BRANCH.name },
+    orthodontist: {
+      id: 1,
+      name: 'Dra. Ana Souza',
+      email: 'ana.souza@clinica.com.br',
+      phone_number: '',
+      specialty: '',
+      firebase_id: 'firebase_ortho_1',
+    },
+    ...overrides,
+  }
+}
+
 const server = setupServer(
   http.get('*/users/:firebaseId/branches', () => HttpResponse.json([LOCAL_BRANCH])),
-  ...serviceOrdersHandlers,
 )
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }))
@@ -54,7 +82,6 @@ beforeEach(() => {
 })
 afterEach(() => {
   server.resetHandlers()
-  resetServiceOrdersFixture()
 })
 afterAll(() => server.close())
 
@@ -132,8 +159,15 @@ describe('NewServiceOrderPage', () => {
     expect(screen.getByRole('button', { name: 'Enviar' })).toBeDisabled()
   })
 
-  it('creates the service order and returns to the list', async () => {
+  it('creates the service order with the real request shape and returns to the list', async () => {
     const user = userEvent.setup()
+    let capturedBody: { email?: string; service_order?: Record<string, unknown> } | null = null
+    server.use(
+      http.post('*/branches/:branchId/service_orders', async ({ request }) => {
+        capturedBody = (await request.json()) as typeof capturedBody
+        return HttpResponse.json(rawServiceOrder())
+      }),
+    )
     renderPage(LOCAL_BRANCH.id)
 
     await user.type(screen.getByLabelText('Nome do Ortodontista'), 'Dra. Ana Souza')
@@ -157,22 +191,25 @@ describe('NewServiceOrderPage', () => {
 
     expect(await screen.findByText('lista de ordens')).toBeInTheDocument()
 
-    const created = serviceOrdersFixture.find((os) => os.number === 'OS-09999')
-    expect(created).toBeDefined()
-    expect(created?.orthodontistName).toBe('Dra. Ana Souza')
-    expect(created?.planningOpinion).toBe('orto_cirurgico')
-    expect(created?.branchName).toBe(LOCAL_BRANCH.name)
-    expect(created?.documentationCenterName).toBe('OrtoDoc Imagem')
+    expect(capturedBody).not.toBeNull()
+    expect(capturedBody!.email).toBe('ana.souza@clinica.com.br')
+    expect(capturedBody!.service_order).toMatchObject({
+      order_number: 'OS-09999',
+      patient_name: 'Dra. Ana Souza',
+      dentition: 'permanent',
+      opinion: 'ortho_surgical',
+    })
+    expect(capturedBody!.service_order).not.toHaveProperty('age')
     // Each field must be asserted against ITS OWN expected filename and the
     // shared branchId, so a field-swap or a missing branchId segment in the
     // storage path would make this test fail.
-    expect(created?.files.upperArchScan).toMatch(
+    expect(capturedBody!.service_order!.upper_arch).toMatch(
       /^https:\/\/storage\.test\/service-orders\/branch-1\/[0-9a-f-]{36}-superior\.stl$/,
     )
-    expect(created?.files.lowerArchScan).toMatch(
+    expect(capturedBody!.service_order!.lower_arch).toMatch(
       /^https:\/\/storage\.test\/service-orders\/branch-1\/[0-9a-f-]{36}-inferior\.stl$/,
     )
-    expect(created?.files.cephalometric).toMatch(
+    expect(capturedBody!.service_order!.profile_teleradiography).toMatch(
       /^https:\/\/storage\.test\/service-orders\/branch-1\/[0-9a-f-]{36}-perfil\.jpg$/,
     )
   })
@@ -180,6 +217,13 @@ describe('NewServiceOrderPage', () => {
   it('shows an error message and does not create the service order when a file upload fails', async () => {
     const user = userEvent.setup()
     mockedUploadBytes.mockRejectedValueOnce(new Error('network error'))
+    let postCalled = false
+    server.use(
+      http.post('*/branches/:branchId/service_orders', () => {
+        postCalled = true
+        return HttpResponse.json(rawServiceOrder())
+      }),
+    )
     renderPage(LOCAL_BRANCH.id)
 
     await user.type(screen.getByLabelText('Nome do Ortodontista'), 'Dra. Ana Souza')
@@ -204,6 +248,6 @@ describe('NewServiceOrderPage', () => {
       await screen.findByText('Não foi possível enviar os arquivos. Tente novamente.'),
     ).toBeInTheDocument()
     expect(screen.queryByText('lista de ordens')).not.toBeInTheDocument()
-    expect(serviceOrdersFixture.find((os) => os.number === 'OS-08888')).toBeUndefined()
+    expect(postCalled).toBe(false)
   })
 })
