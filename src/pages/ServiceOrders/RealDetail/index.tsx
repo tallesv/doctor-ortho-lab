@@ -59,6 +59,18 @@ export default function RealServiceOrderDetailPage() {
         <dl className="mt-4 grid gap-4 sm:grid-cols-2">
           <div>
             <dt className="text-xs font-medium uppercase text-gray-500 dark:text-gray-400">
+              Nome do Paciente
+            </dt>
+            <dd className="text-sm text-gray-900 dark:text-gray-100">{os.patientName}</dd>
+          </div>
+          <div>
+            <dt className="text-xs font-medium uppercase text-gray-500 dark:text-gray-400">
+              Idade
+            </dt>
+            <dd className="text-sm text-gray-900 dark:text-gray-100">{os.age ?? '—'}</dd>
+          </div>
+          <div>
+            <dt className="text-xs font-medium uppercase text-gray-500 dark:text-gray-400">
               Dentição
             </dt>
             <dd className="text-sm text-gray-900 dark:text-gray-100">

@@ -25,8 +25,10 @@ export interface RealServiceOrder {
   status: RealServiceOrderStatus
   requestDate: string
   responseDate: string | null
-  // Present on every real API response; intentionally never read or
-  // rendered anywhere in the UI (LGPD — patient names must not appear).
+  // Real patient data, collected on Centro's creation form and shown on
+  // the OS Detail page (RealServiceOrderDetailPage) — access is gated by
+  // that page's existing role/ownership checks, not by omitting the data
+  // from the UI.
   patientName: string
   age: number | null
   dentition: RealDentition

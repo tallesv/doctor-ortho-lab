@@ -90,11 +90,24 @@ describe('RealServiceOrderDetailPage', () => {
     expect(screen.getByText('Enviado')).toBeInTheDocument()
   })
 
-  it('does not render patientName anywhere (LGPD)', async () => {
+  it('renders the real patient name and age', async () => {
     renderDetail('3')
 
     await screen.findByRole('heading', { name: 'Assistente Automático - Filial Paulista' })
-    expect(screen.queryByText('Maria Silva')).not.toBeInTheDocument()
+    expect(screen.getByText('Maria Silva')).toBeInTheDocument()
+    expect(screen.getByText('14')).toBeInTheDocument()
+  })
+
+  it('shows a dash for age when it is null', async () => {
+    server.use(
+      http.get('*/service_orders/:id', () =>
+        HttpResponse.json({ ...RAW_SERVICE_ORDER, age: null }),
+      ),
+    )
+    renderDetail('3')
+
+    await screen.findByRole('heading', { name: 'Assistente Automático - Filial Paulista' })
+    expect(screen.getByText('—')).toBeInTheDocument()
   })
 
   it('shows Respondido status for an answered order', async () => {
