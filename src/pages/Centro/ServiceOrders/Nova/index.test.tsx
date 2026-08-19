@@ -90,7 +90,14 @@ function rawServiceOrder(overrides: Record<string, unknown> = {}) {
 
 const server = setupServer(
   http.get('*/users/:firebaseId/branches', () => HttpResponse.json([LOCAL_BRANCH])),
-  http.get('*/users', () => HttpResponse.json(RAW_USERS)),
+  // GET /users is wrapped in a summary envelope, not a bare array.
+  http.get('*/users', () =>
+    HttpResponse.json({
+      total_users: RAW_USERS.length,
+      users_with_credit: RAW_USERS.length,
+      users: RAW_USERS,
+    }),
+  ),
 )
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }))
