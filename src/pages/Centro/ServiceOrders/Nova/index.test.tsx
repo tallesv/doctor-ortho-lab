@@ -30,6 +30,33 @@ const LOCAL_BRANCH = {
   name: 'Unidade Matriz',
 }
 
+const RAW_USERS = [
+  {
+    id: 1,
+    name: 'Dra. Ana Souza',
+    email: 'ana.souza@clinica.com.br',
+    firebase_id: 'firebase_ortho_1',
+    admin: false,
+    user_type: 'dentist',
+  },
+  {
+    id: 2,
+    name: 'Centro Exemplo',
+    email: 'centro@exemplo.com.br',
+    firebase_id: 'firebase_centro_1',
+    admin: false,
+    user_type: 'documentation_center',
+  },
+  {
+    id: 3,
+    name: 'Dr. Bruno Lima',
+    email: 'bruno.lima@clinica.com.br',
+    firebase_id: 'firebase_ortho_2',
+    admin: false,
+    user_type: 'dentist',
+  },
+]
+
 function rawServiceOrder(overrides: Record<string, unknown> = {}) {
   return {
     id: 99,
@@ -63,6 +90,7 @@ function rawServiceOrder(overrides: Record<string, unknown> = {}) {
 
 const server = setupServer(
   http.get('*/users/:firebaseId/branches', () => HttpResponse.json([LOCAL_BRANCH])),
+  http.get('*/users', () => HttpResponse.json(RAW_USERS)),
 )
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }))
@@ -110,14 +138,32 @@ function makeFile(name: string) {
   return new File(['conteudo'], name, { type: 'application/octet-stream' })
 }
 
+async function selectOrthodontist(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByLabelText('Ortodontista'))
+  await screen.findByText('Dra. Ana Souza (ana.souza@clinica.com.br)')
+  await user.click(screen.getByText('Dra. Ana Souza (ana.souza@clinica.com.br)'))
+}
+
 describe('NewServiceOrderPage', () => {
-  it('shows a validation error when required fields are missing on submit', async () => {
+  it('only lists orthodontists (user_type dentist) in the search-select, not every user', async () => {
     const user = userEvent.setup()
     renderPage(LOCAL_BRANCH.id)
 
+    await user.click(screen.getByLabelText('Ortodontista'))
+
+    expect(await screen.findByText('Dra. Ana Souza (ana.souza@clinica.com.br)')).toBeInTheDocument()
+    expect(screen.getByText('Dr. Bruno Lima (bruno.lima@clinica.com.br)')).toBeInTheDocument()
+    expect(screen.queryByText(/Centro Exemplo/)).not.toBeInTheDocument()
+  })
+
+  it('shows a validation error when no orthodontist is selected on submit', async () => {
+    const user = userEvent.setup()
+    renderPage(LOCAL_BRANCH.id)
+
+    await waitFor(() => expect(screen.getByLabelText('Ortodontista')).not.toBeDisabled())
     await user.click(screen.getByRole('button', { name: 'Enviar' }))
 
-    expect(await screen.findByText('Informe o nome do ortodontista.')).toBeInTheDocument()
+    expect(await screen.findByText('Selecione um ortodontista.')).toBeInTheDocument()
   })
 
   it('does not claim the branch has no credits while the branch list is still loading', async () => {
@@ -159,6 +205,16 @@ describe('NewServiceOrderPage', () => {
     expect(screen.getByRole('button', { name: 'Enviar' })).toBeDisabled()
   })
 
+  it('shows an error message and disables submit when the orthodontists list fails to load', async () => {
+    server.use(http.get('*/users', () => new HttpResponse(null, { status: 500 })))
+    renderPage(LOCAL_BRANCH.id)
+
+    expect(
+      await screen.findByText('Não foi possível carregar a lista de ortodontistas.'),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Enviar' })).toBeDisabled()
+  })
+
   it('creates the service order with the real request shape and returns to the list', async () => {
     const user = userEvent.setup()
     let capturedBody: { email?: string; service_order?: Record<string, unknown> } | null = null
@@ -170,8 +226,7 @@ describe('NewServiceOrderPage', () => {
     )
     renderPage(LOCAL_BRANCH.id)
 
-    await user.type(screen.getByLabelText('Nome do Ortodontista'), 'Dra. Ana Souza')
-    await user.type(screen.getByLabelText('Email do Ortodontista'), 'ana.souza@clinica.com.br')
+    await selectOrthodontist(user)
     await user.type(screen.getByLabelText('Ordem de Serviço / Número / Registro'), 'OS-09999')
     await user.click(screen.getByRole('radio', { name: 'Orto-cirúrgico' }))
     await user.upload(
@@ -214,7 +269,7 @@ describe('NewServiceOrderPage', () => {
     )
   })
 
-  it('shows an inline error next to the email field when the orthodontist is not found', async () => {
+  it('shows an inline error next to the orthodontist field when the orthodontist is not found', async () => {
     const user = userEvent.setup()
     server.use(
       http.post('*/branches/:branchId/service_orders', () =>
@@ -223,8 +278,7 @@ describe('NewServiceOrderPage', () => {
     )
     renderPage(LOCAL_BRANCH.id)
 
-    await user.type(screen.getByLabelText('Nome do Ortodontista'), 'Dra. Ana Souza')
-    await user.type(screen.getByLabelText('Email do Ortodontista'), 'inexistente@clinica.com.br')
+    await selectOrthodontist(user)
     await user.type(screen.getByLabelText('Ordem de Serviço / Número / Registro'), 'OS-07777')
     await user.upload(
       screen.getByLabelText('Envio do escaneamento do arco superior'),
@@ -259,8 +313,7 @@ describe('NewServiceOrderPage', () => {
     )
     renderPage(LOCAL_BRANCH.id)
 
-    await user.type(screen.getByLabelText('Nome do Ortodontista'), 'Dra. Ana Souza')
-    await user.type(screen.getByLabelText('Email do Ortodontista'), 'ana.souza@clinica.com.br')
+    await selectOrthodontist(user)
     await user.type(screen.getByLabelText('Ordem de Serviço / Número / Registro'), 'OS-08888')
     await user.upload(
       screen.getByLabelText('Envio do escaneamento do arco superior'),

@@ -1,22 +1,24 @@
 import { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
-import { useForm } from 'react-hook-form'
+import { useForm, Controller } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { useAuth } from '@/hooks/auth'
-import { ApiError } from '@/client/api'
 import { branchHooks } from '@/shared/api/Branches'
 import { useCreateServiceOrderByEmail } from '@/shared/api/RealServiceOrders'
+import { useOrthodontistsQuery } from '@/shared/api/Users/useOrthodontistsQuery'
 import { useFileUpload } from '@/hooks/useFileUpload'
+import { ApiError } from '@/client/api'
 import Button from '@/components/Button'
 import Input from '@/components/Form/Input'
+import SearchSelect from '@/components/Form/SearchSelect'
+import type { RealUser } from '@/@types'
 
 const newServiceOrderSchema = z.object({
-  orthodontistName: z.string().min(1, 'Informe o nome do ortodontista.'),
-  orthodontistEmail: z
-    .string()
-    .min(1, 'Informe o e-mail do ortodontista.')
-    .email('E-mail inválido.'),
+  orthodontist: z.custom<RealUser>(
+    (val) => val !== null && val !== undefined,
+    'Selecione um ortodontista.',
+  ),
   number: z.string().min(1, 'Informe o número da ordem de serviço.'),
   planningOpinion: z.enum(['orthodontic', 'ortho_surgical', 'orthopedic']),
   upperArchScan: z
@@ -47,7 +49,14 @@ export default function NewServiceOrderPage() {
   const hasCredits = (branch?.creditBalance ?? 0) > 0
 
   const {
+    data: orthodontists,
+    isLoading: isLoadingOrthodontists,
+    isError: isOrthodontistsError,
+  } = useOrthodontistsQuery()
+
+  const {
     register,
+    control,
     handleSubmit,
     formState: { errors },
   } = useForm<NewServiceOrderFormValues>({
@@ -59,11 +68,14 @@ export default function NewServiceOrderPage() {
   const teleRxUpload = useFileUpload()
   const { mutate, isPending: isCreating, error: createError } = useCreateServiceOrderByEmail()
   const [uploadError, setUploadError] = useState(false)
+
   const orthodontistNotFound =
     createError instanceof ApiError && [404, 422].includes(createError.status)
 
   const isSubmitting =
     isCreating || upperArchUpload.isPending || lowerArchUpload.isPending || teleRxUpload.isPending
+  const canSubmit =
+    hasCredits && !isBranchesError && !isOrthodontistsError && !isLoadingOrthodontists
 
   async function onSubmit(values: NewServiceOrderFormValues) {
     setUploadError(false)
@@ -94,12 +106,12 @@ export default function NewServiceOrderPage() {
     mutate(
       {
         branchId,
-        orthodontistEmail: values.orthodontistEmail,
+        orthodontistEmail: values.orthodontist.email,
         orderNumber: values.number,
         // This app never collects or displays a real patient name (LGPD) —
-        // the orthodontist's own name satisfies the backend's required
-        // field without ever handling real patient data.
-        patientName: values.orthodontistName,
+        // the selected orthodontist's own name satisfies the backend's
+        // required field without ever handling real patient data.
+        patientName: values.orthodontist.name,
         dentition: 'permanent',
         opinion: values.planningOpinion,
         upperArch: upperArchScan,
@@ -130,22 +142,26 @@ export default function NewServiceOrderPage() {
           Nova Solicitação
         </h2>
 
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Input
-            label="Nome do Ortodontista"
-            {...register('orthodontistName')}
-            error={errors.orthodontistName?.message}
-          />
-          <Input
-            label="Email do Ortodontista"
-            type="email"
-            {...register('orthodontistEmail')}
-            error={
-              errors.orthodontistEmail?.message ??
-              (orthodontistNotFound ? 'Ortodontista não encontrado para este e-mail.' : undefined)
-            }
-          />
-        </div>
+        <Controller
+          name="orthodontist"
+          control={control}
+          render={({ field }) => (
+            <SearchSelect<RealUser>
+              label="Ortodontista"
+              options={orthodontists ?? []}
+              isLoading={isLoadingOrthodontists}
+              getOptionKey={(o) => o.id}
+              getOptionLabel={(o) => `${o.name} (${o.email})`}
+              getOptionSearchText={(o) => `${o.name} ${o.email}`}
+              value={field.value ?? null}
+              onChange={field.onChange}
+              error={
+                errors.orthodontist?.message ??
+                (orthodontistNotFound ? 'Ortodontista não encontrado para este e-mail.' : undefined)
+              }
+            />
+          )}
+        />
 
         <Input
           label="Ordem de Serviço / Número / Registro"
@@ -244,6 +260,11 @@ export default function NewServiceOrderPage() {
             Não foi possível carregar os dados da filial.
           </p>
         )}
+        {isOrthodontistsError && (
+          <p className="text-sm text-red-600 dark:text-red-400">
+            Não foi possível carregar a lista de ortodontistas.
+          </p>
+        )}
         {/* Only claim "no credits" once the branch list has actually resolved —
             `branches` is undefined on first render, which would otherwise show a
             false zero-balance error during the loading window. */}
@@ -259,7 +280,7 @@ export default function NewServiceOrderPage() {
         )}
 
         <div className="flex justify-end gap-2">
-          <Button type="submit" disabled={!hasCredits || isBranchesError} isLoading={isSubmitting}>
+          <Button type="submit" disabled={!canSubmit} isLoading={isSubmitting}>
             {isSubmitting ? 'Enviando...' : 'Enviar'}
           </Button>
         </div>
