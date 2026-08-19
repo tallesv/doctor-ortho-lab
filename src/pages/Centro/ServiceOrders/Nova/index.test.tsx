@@ -214,6 +214,39 @@ describe('NewServiceOrderPage', () => {
     )
   })
 
+  it('shows an inline error next to the email field when the orthodontist is not found', async () => {
+    const user = userEvent.setup()
+    server.use(
+      http.post('*/branches/:branchId/service_orders', () =>
+        HttpResponse.json({ error: 'orthodontist not found' }, { status: 404 }),
+      ),
+    )
+    renderPage(LOCAL_BRANCH.id)
+
+    await user.type(screen.getByLabelText('Nome do Ortodontista'), 'Dra. Ana Souza')
+    await user.type(screen.getByLabelText('Email do Ortodontista'), 'inexistente@clinica.com.br')
+    await user.type(screen.getByLabelText('Ordem de Serviço / Número / Registro'), 'OS-07777')
+    await user.upload(
+      screen.getByLabelText('Envio do escaneamento do arco superior'),
+      makeFile('superior.stl'),
+    )
+    await user.upload(
+      screen.getByLabelText('Envio do escaneamento do arco inferior'),
+      makeFile('inferior.stl'),
+    )
+    await user.upload(
+      screen.getByLabelText('Envio telerradiografia de perfil'),
+      makeFile('perfil.jpg'),
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Enviar' }))
+
+    expect(
+      await screen.findByText('Ortodontista não encontrado para este e-mail.'),
+    ).toBeInTheDocument()
+    expect(screen.queryByText('lista de ordens')).not.toBeInTheDocument()
+  })
+
   it('shows an error message and does not create the service order when a file upload fails', async () => {
     const user = userEvent.setup()
     mockedUploadBytes.mockRejectedValueOnce(new Error('network error'))

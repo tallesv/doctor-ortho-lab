@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { api } from '@/client/api'
+import { api, ApiError } from '@/client/api'
 import { keysToCamelCase, keysToSnakeCase } from '@/shared/api/caseTransform'
 import { createResourceHooks } from '@/shared/api/createResourceHooks'
 import type { RealServiceOrder, CreateServiceOrderByEmailInput } from '@/@types'
@@ -58,8 +58,15 @@ export function useCreateServiceOrderByEmail() {
       queryClient.invalidateQueries({ queryKey: realServiceOrdersByBranchHooks.keys.all })
       toast.success('Cadastro de ordem de serviço realizado com sucesso.')
     },
-    onError: () => {
-      toast.error('Não foi possível cadastrar ordem de serviço.')
+    onError: (error) => {
+      // The orthodontist-not-found case gets its own inline message next to
+      // the email field (see the Nova page) instead of this generic toast —
+      // it's the single most likely real-world failure of this flow, and a
+      // typo deserves a more actionable message than "something went wrong."
+      const isOrthodontistNotFound = error instanceof ApiError && [404, 422].includes(error.status)
+      if (!isOrthodontistNotFound) {
+        toast.error('Não foi possível cadastrar ordem de serviço.')
+      }
     },
   })
 }

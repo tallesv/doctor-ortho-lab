@@ -4,6 +4,7 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { useAuth } from '@/hooks/auth'
+import { ApiError } from '@/client/api'
 import { branchHooks } from '@/shared/api/Branches'
 import { useCreateServiceOrderByEmail } from '@/shared/api/RealServiceOrders'
 import { useFileUpload } from '@/hooks/useFileUpload'
@@ -56,8 +57,10 @@ export default function NewServiceOrderPage() {
   const upperArchUpload = useFileUpload()
   const lowerArchUpload = useFileUpload()
   const teleRxUpload = useFileUpload()
-  const { mutate, isPending: isCreating } = useCreateServiceOrderByEmail()
+  const { mutate, isPending: isCreating, error: createError } = useCreateServiceOrderByEmail()
   const [uploadError, setUploadError] = useState(false)
+  const orthodontistNotFound =
+    createError instanceof ApiError && [404, 422].includes(createError.status)
 
   const isSubmitting =
     isCreating || upperArchUpload.isPending || lowerArchUpload.isPending || teleRxUpload.isPending
@@ -137,7 +140,10 @@ export default function NewServiceOrderPage() {
             label="Email do Ortodontista"
             type="email"
             {...register('orthodontistEmail')}
-            error={errors.orthodontistEmail?.message}
+            error={
+              errors.orthodontistEmail?.message ??
+              (orthodontistNotFound ? 'Ortodontista não encontrado para este e-mail.' : undefined)
+            }
           />
         </div>
 
