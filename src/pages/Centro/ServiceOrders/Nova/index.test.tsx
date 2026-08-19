@@ -66,8 +66,8 @@ function rawServiceOrder(overrides: Record<string, unknown> = {}) {
     status: 'sent',
     request_date: '2026-08-18',
     response_date: null,
-    patient_name: 'Dra. Ana Souza',
-    age: null,
+    patient_name: 'Maria Silva',
+    age: 14,
     dentition: 'permanent',
     opinion: 'orthodontic',
     upper_arch: null,
@@ -146,9 +146,26 @@ function makeFile(name: string) {
 }
 
 async function selectOrthodontist(user: ReturnType<typeof userEvent.setup>) {
+  await waitFor(() => expect(screen.getByLabelText('Ortodontista')).not.toBeDisabled())
   await user.click(screen.getByLabelText('Ortodontista'))
   await screen.findByText('Dra. Ana Souza (ana.souza@clinica.com.br)')
   await user.click(screen.getByText('Dra. Ana Souza (ana.souza@clinica.com.br)'))
+}
+
+async function fillRequiredFields(user: ReturnType<typeof userEvent.setup>, orderNumber: string) {
+  await selectOrthodontist(user)
+  await user.type(screen.getByLabelText('Nome do Paciente'), 'Maria Silva')
+  await user.type(screen.getByLabelText('Idade do Paciente'), '14')
+  await user.type(screen.getByLabelText('Ordem de Serviço / Número / Registro'), orderNumber)
+  await user.upload(
+    screen.getByLabelText('Envio do escaneamento do arco superior'),
+    makeFile('superior.stl'),
+  )
+  await user.upload(
+    screen.getByLabelText('Envio do escaneamento do arco inferior'),
+    makeFile('inferior.stl'),
+  )
+  await user.upload(screen.getByLabelText('Envio telerradiografia de perfil'), makeFile('perfil.jpg'))
 }
 
 describe('NewServiceOrderPage', () => {
@@ -172,6 +189,27 @@ describe('NewServiceOrderPage', () => {
     await user.click(screen.getByRole('button', { name: 'Enviar' }))
 
     expect(await screen.findByText('Selecione um ortodontista.')).toBeInTheDocument()
+  })
+
+  it('shows a validation error when the patient name is missing', async () => {
+    const user = userEvent.setup()
+    renderPage(LOCAL_BRANCH.id)
+
+    await selectOrthodontist(user)
+    await user.click(screen.getByRole('button', { name: 'Enviar' }))
+
+    expect(await screen.findByText('Informe o nome do paciente.')).toBeInTheDocument()
+  })
+
+  it('shows a validation error when the patient age is out of the valid range', async () => {
+    const user = userEvent.setup()
+    renderPage(LOCAL_BRANCH.id)
+
+    await selectOrthodontist(user)
+    await user.type(screen.getByLabelText('Idade do Paciente'), '200')
+    await user.click(screen.getByRole('button', { name: 'Enviar' }))
+
+    expect(await screen.findByText('A idade deve estar entre 0 e 129.')).toBeInTheDocument()
   })
 
   it('does not claim the branch has no credits while the branch list is still loading', async () => {
@@ -225,7 +263,10 @@ describe('NewServiceOrderPage', () => {
 
   it('creates the service order with the real request shape and returns to the list', async () => {
     const user = userEvent.setup()
-    let capturedBody: { email?: string; service_order?: Record<string, unknown> } | null = null
+    let capturedBody: {
+      orthodontist_firebase_id?: string
+      service_order?: Record<string, unknown>
+    } | null = null
     server.use(
       http.post('*/branches/:branchId/service_orders', async ({ request }) => {
         capturedBody = (await request.json()) as typeof capturedBody
@@ -234,35 +275,22 @@ describe('NewServiceOrderPage', () => {
     )
     renderPage(LOCAL_BRANCH.id)
 
-    await selectOrthodontist(user)
-    await user.type(screen.getByLabelText('Ordem de Serviço / Número / Registro'), 'OS-09999')
+    await fillRequiredFields(user, 'OS-09999')
     await user.click(screen.getByRole('radio', { name: 'Orto-cirúrgico' }))
-    await user.upload(
-      screen.getByLabelText('Envio do escaneamento do arco superior'),
-      makeFile('superior.stl'),
-    )
-    await user.upload(
-      screen.getByLabelText('Envio do escaneamento do arco inferior'),
-      makeFile('inferior.stl'),
-    )
-    await user.upload(
-      screen.getByLabelText('Envio telerradiografia de perfil'),
-      makeFile('perfil.jpg'),
-    )
 
     await user.click(screen.getByRole('button', { name: 'Enviar' }))
 
     expect(await screen.findByText('lista de ordens')).toBeInTheDocument()
 
     expect(capturedBody).not.toBeNull()
-    expect(capturedBody!.email).toBe('ana.souza@clinica.com.br')
+    expect(capturedBody!.orthodontist_firebase_id).toBe('firebase_ortho_1')
     expect(capturedBody!.service_order).toMatchObject({
       order_number: 'OS-09999',
-      patient_name: 'Dra. Ana Souza',
+      patient_name: 'Maria Silva',
+      age: 14,
       dentition: 'permanent',
       opinion: 'ortho_surgical',
     })
-    expect(capturedBody!.service_order).not.toHaveProperty('age')
     // Each field must be asserted against ITS OWN expected filename and the
     // shared branchId, so a field-swap or a missing branchId segment in the
     // storage path would make this test fail.
@@ -286,26 +314,11 @@ describe('NewServiceOrderPage', () => {
     )
     renderPage(LOCAL_BRANCH.id)
 
-    await selectOrthodontist(user)
-    await user.type(screen.getByLabelText('Ordem de Serviço / Número / Registro'), 'OS-07777')
-    await user.upload(
-      screen.getByLabelText('Envio do escaneamento do arco superior'),
-      makeFile('superior.stl'),
-    )
-    await user.upload(
-      screen.getByLabelText('Envio do escaneamento do arco inferior'),
-      makeFile('inferior.stl'),
-    )
-    await user.upload(
-      screen.getByLabelText('Envio telerradiografia de perfil'),
-      makeFile('perfil.jpg'),
-    )
+    await fillRequiredFields(user, 'OS-07777')
 
     await user.click(screen.getByRole('button', { name: 'Enviar' }))
 
-    expect(
-      await screen.findByText('Ortodontista não encontrado para este e-mail.'),
-    ).toBeInTheDocument()
+    expect(await screen.findByText('Ortodontista não encontrado.')).toBeInTheDocument()
     expect(screen.queryByText('lista de ordens')).not.toBeInTheDocument()
   })
 
@@ -321,20 +334,7 @@ describe('NewServiceOrderPage', () => {
     )
     renderPage(LOCAL_BRANCH.id)
 
-    await selectOrthodontist(user)
-    await user.type(screen.getByLabelText('Ordem de Serviço / Número / Registro'), 'OS-08888')
-    await user.upload(
-      screen.getByLabelText('Envio do escaneamento do arco superior'),
-      makeFile('superior.stl'),
-    )
-    await user.upload(
-      screen.getByLabelText('Envio do escaneamento do arco inferior'),
-      makeFile('inferior.stl'),
-    )
-    await user.upload(
-      screen.getByLabelText('Envio telerradiografia de perfil'),
-      makeFile('perfil.jpg'),
-    )
+    await fillRequiredFields(user, 'OS-08888')
 
     await user.click(screen.getByRole('button', { name: 'Enviar' }))
 

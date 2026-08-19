@@ -3,7 +3,7 @@ import { toast } from 'sonner'
 import { api, ApiError } from '@/client/api'
 import { keysToCamelCase, keysToSnakeCase } from '@/shared/api/caseTransform'
 import { createResourceHooks } from '@/shared/api/createResourceHooks'
-import type { RealServiceOrder, CreateServiceOrderByEmailInput } from '@/@types'
+import type { RealServiceOrder, CreateBranchServiceOrderInput } from '@/@types'
 
 // Two hook sets share the same flat resource — useGet always resolves
 // `/service_orders/{id}` regardless of which one is used — but differ in
@@ -31,21 +31,24 @@ export const realServiceOrdersByUserHooks = createResourceHooks<RealServiceOrder
   },
 )
 
-// Centro's creation flow identifies the orthodontist by email at the root
-// of the body, alongside the wrapped `service_order` object — a shape
-// createResourceHooks' generic useCreate can't express (it only wraps the
-// whole body under one key). Bespoke useMutation instead, same pattern as
-// useFileUpload/useSendReportMutation elsewhere in this codebase.
-export function useCreateServiceOrderByEmail() {
+// Centro's creation flow identifies the orthodontist by their real
+// firebaseId at the root of the body, alongside the wrapped `service_order`
+// object — a shape createResourceHooks' generic useCreate can't express (it
+// only wraps the whole body under one key). Bespoke useMutation instead,
+// same pattern as useFileUpload/useSendReportMutation elsewhere in this
+// codebase. Named for the branch-scoped endpoint it posts to, since a
+// differently-scoped creation hook (e.g. for the Orthodontist's own
+// self-creation flow, sub-project 4b) may exist alongside this one later.
+export function useCreateBranchServiceOrder() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: async ({
       branchId,
-      orthodontistEmail,
+      orthodontistFirebaseId,
       ...rest
-    }: CreateServiceOrderByEmailInput) => {
+    }: CreateBranchServiceOrderInput) => {
       const body = {
-        email: orthodontistEmail,
+        orthodontist_firebase_id: orthodontistFirebaseId,
         service_order: keysToSnakeCase(rest),
       }
       const data = await api<unknown>(`/branches/${branchId}/service_orders`, {
@@ -60,9 +63,10 @@ export function useCreateServiceOrderByEmail() {
     },
     onError: (error) => {
       // The orthodontist-not-found case gets its own inline message under
-      // the orthodontist search-select (see the Nova page) instead of this generic toast —
-      // it's the single most likely real-world failure of this flow, and a
-      // typo deserves a more actionable message than "something went wrong."
+      // the orthodontist search-select (see the Nova page) instead of this
+      // generic toast — it's the single most likely real-world failure of
+      // this flow, and a stale selection deserves a more actionable message
+      // than "something went wrong."
       const isOrthodontistNotFound = error instanceof ApiError && [404, 422].includes(error.status)
       if (!isOrthodontistNotFound) {
         toast.error('Não foi possível cadastrar ordem de serviço.')

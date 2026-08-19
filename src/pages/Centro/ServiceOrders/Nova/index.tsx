@@ -5,7 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { useAuth } from '@/hooks/auth'
 import { branchHooks } from '@/shared/api/Branches'
-import { useCreateServiceOrderByEmail } from '@/shared/api/RealServiceOrders'
+import { useCreateBranchServiceOrder } from '@/shared/api/RealServiceOrders'
 import { useOrthodontistsQuery } from '@/shared/api/Users/useOrthodontistsQuery'
 import { useFileUpload } from '@/hooks/useFileUpload'
 import { ApiError } from '@/client/api'
@@ -19,6 +19,12 @@ const newServiceOrderSchema = z.object({
     (val) => val !== null && val !== undefined,
     'Selecione um ortodontista.',
   ),
+  patientName: z.string().min(1, 'Informe o nome do paciente.'),
+  age: z
+    .number({ invalid_type_error: 'Informe a idade do paciente.' })
+    .int('A idade deve ser um número inteiro.')
+    .min(0, 'A idade deve estar entre 0 e 129.')
+    .max(129, 'A idade deve estar entre 0 e 129.'),
   number: z.string().min(1, 'Informe o número da ordem de serviço.'),
   planningOpinion: z.enum(['orthodontic', 'ortho_surgical', 'orthopedic']),
   upperArchScan: z
@@ -66,7 +72,7 @@ export default function NewServiceOrderPage() {
   const upperArchUpload = useFileUpload()
   const lowerArchUpload = useFileUpload()
   const teleRxUpload = useFileUpload()
-  const { mutate, isPending: isCreating, error: createError } = useCreateServiceOrderByEmail()
+  const { mutate, isPending: isCreating, error: createError } = useCreateBranchServiceOrder()
   const [uploadError, setUploadError] = useState(false)
 
   const orthodontistNotFound =
@@ -106,12 +112,10 @@ export default function NewServiceOrderPage() {
     mutate(
       {
         branchId,
-        orthodontistEmail: values.orthodontist.email,
+        orthodontistFirebaseId: values.orthodontist.firebaseId,
         orderNumber: values.number,
-        // This app never collects or displays a real patient name (LGPD) —
-        // the selected orthodontist's own name satisfies the backend's
-        // required field without ever handling real patient data.
-        patientName: values.orthodontist.name,
+        patientName: values.patientName,
+        age: values.age,
         dentition: 'permanent',
         opinion: values.planningOpinion,
         upperArch: upperArchScan,
@@ -157,11 +161,25 @@ export default function NewServiceOrderPage() {
               onChange={field.onChange}
               error={
                 errors.orthodontist?.message ??
-                (orthodontistNotFound ? 'Ortodontista não encontrado para este e-mail.' : undefined)
+                (orthodontistNotFound ? 'Ortodontista não encontrado.' : undefined)
               }
             />
           )}
         />
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Input
+            label="Nome do Paciente"
+            {...register('patientName')}
+            error={errors.patientName?.message}
+          />
+          <Input
+            label="Idade do Paciente"
+            type="number"
+            {...register('age', { valueAsNumber: true })}
+            error={errors.age?.message}
+          />
+        </div>
 
         <Input
           label="Ordem de Serviço / Número / Registro"

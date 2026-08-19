@@ -17,6 +17,6 @@ export type {
   RealPlanningOpinion,
   RealServiceOrderBranch,
   RealServiceOrderOrthodontist,
-  CreateServiceOrderByEmailInput,
+  CreateBranchServiceOrderInput,
 } from './RealServiceOrder'
 export type { RealUser } from './RealUser'
