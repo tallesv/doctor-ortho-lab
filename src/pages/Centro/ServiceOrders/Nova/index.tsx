@@ -12,6 +12,7 @@ import { ApiError } from '@/client/api'
 import Button from '@/components/Button'
 import Input from '@/components/Form/Input'
 import SearchSelect from '@/components/Form/SearchSelect'
+import FileUpload from '@/components/Form/FileUpload'
 import type { RealUser } from '@/@types'
 
 const newServiceOrderSchema = z.object({
@@ -27,15 +28,9 @@ const newServiceOrderSchema = z.object({
     .max(129, 'A idade deve estar entre 0 e 129.'),
   number: z.string().min(1, 'Informe o número da ordem de serviço.'),
   planningOpinion: z.enum(['orthodontic', 'ortho_surgical', 'orthopedic']),
-  upperArchScan: z
-    .instanceof(FileList)
-    .refine((files) => files.length > 0, 'Envie o escaneamento do arco superior.'),
-  lowerArchScan: z
-    .instanceof(FileList)
-    .refine((files) => files.length > 0, 'Envie o escaneamento do arco inferior.'),
-  cephalometric: z
-    .instanceof(FileList)
-    .refine((files) => files.length > 0, 'Envie a telerradiografia de perfil.'),
+  upperArchScan: z.instanceof(File, { message: 'Envie o escaneamento do arco superior.' }),
+  lowerArchScan: z.instanceof(File, { message: 'Envie o escaneamento do arco inferior.' }),
+  cephalometric: z.instanceof(File, { message: 'Envie a telerradiografia de perfil.' }),
 })
 
 type NewServiceOrderFormValues = z.infer<typeof newServiceOrderSchema>
@@ -92,16 +87,16 @@ export default function NewServiceOrderPage() {
     try {
       ;[upperArchScan, lowerArchScan, cephalometric] = await Promise.all([
         upperArchUpload.mutateAsync({
-          file: values.upperArchScan[0],
-          path: `service-orders/${branchId}/${crypto.randomUUID()}-${values.upperArchScan[0].name}`,
+          file: values.upperArchScan,
+          path: `service-orders/${branchId}/${crypto.randomUUID()}-${values.upperArchScan.name}`,
         }),
         lowerArchUpload.mutateAsync({
-          file: values.lowerArchScan[0],
-          path: `service-orders/${branchId}/${crypto.randomUUID()}-${values.lowerArchScan[0].name}`,
+          file: values.lowerArchScan,
+          path: `service-orders/${branchId}/${crypto.randomUUID()}-${values.lowerArchScan.name}`,
         }),
         teleRxUpload.mutateAsync({
-          file: values.cephalometric[0],
-          path: `service-orders/${branchId}/${crypto.randomUUID()}-${values.cephalometric[0].name}`,
+          file: values.cephalometric,
+          path: `service-orders/${branchId}/${crypto.randomUUID()}-${values.cephalometric.name}`,
         }),
       ])
     } catch {
@@ -238,42 +233,42 @@ export default function NewServiceOrderPage() {
         </fieldset>
 
         <div className="grid gap-4 sm:grid-cols-3">
-          <div className="flex flex-col gap-1">
-            <label
-              htmlFor="upperArchScan"
-              className="text-sm font-medium text-gray-700 dark:text-gray-300"
-            >
-              Envio do escaneamento do arco superior
-            </label>
-            <input id="upperArchScan" type="file" {...register('upperArchScan')} />
-            {errors.upperArchScan && (
-              <p className="text-xs text-red-500">{errors.upperArchScan.message}</p>
+          <Controller
+            name="upperArchScan"
+            control={control}
+            render={({ field }) => (
+              <FileUpload
+                label="Envio do escaneamento do arco superior"
+                value={field.value ?? null}
+                onChange={field.onChange}
+                error={errors.upperArchScan?.message}
+              />
             )}
-          </div>
-          <div className="flex flex-col gap-1">
-            <label
-              htmlFor="lowerArchScan"
-              className="text-sm font-medium text-gray-700 dark:text-gray-300"
-            >
-              Envio do escaneamento do arco inferior
-            </label>
-            <input id="lowerArchScan" type="file" {...register('lowerArchScan')} />
-            {errors.lowerArchScan && (
-              <p className="text-xs text-red-500">{errors.lowerArchScan.message}</p>
+          />
+          <Controller
+            name="lowerArchScan"
+            control={control}
+            render={({ field }) => (
+              <FileUpload
+                label="Envio do escaneamento do arco inferior"
+                value={field.value ?? null}
+                onChange={field.onChange}
+                error={errors.lowerArchScan?.message}
+              />
             )}
-          </div>
-          <div className="flex flex-col gap-1">
-            <label
-              htmlFor="cephalometric"
-              className="text-sm font-medium text-gray-700 dark:text-gray-300"
-            >
-              Envio telerradiografia de perfil
-            </label>
-            <input id="cephalometric" type="file" {...register('cephalometric')} />
-            {errors.cephalometric && (
-              <p className="text-xs text-red-500">{errors.cephalometric.message}</p>
+          />
+          <Controller
+            name="cephalometric"
+            control={control}
+            render={({ field }) => (
+              <FileUpload
+                label="Envio telerradiografia de perfil"
+                value={field.value ?? null}
+                onChange={field.onChange}
+                error={errors.cephalometric?.message}
+              />
             )}
-          </div>
+          />
         </div>
 
         {isBranchesError && (
