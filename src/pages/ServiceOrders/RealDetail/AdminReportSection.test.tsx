@@ -23,11 +23,11 @@ function makeFile(name: string) {
   return new File(['conteudo'], name, { type: 'application/pdf' })
 }
 
-function renderSection(branchId = 'branch-1') {
+function renderSection(branchId = 'branch-1', serviceOrderId = 'os-1') {
   const queryClient = new QueryClient({ defaultOptions: { mutations: { retry: false } } })
   return render(
     <QueryClientProvider client={queryClient}>
-      <AdminReportSection branchId={branchId} />
+      <AdminReportSection branchId={branchId} serviceOrderId={serviceOrderId} />
     </QueryClientProvider>,
   )
 }
@@ -90,12 +90,14 @@ describe('AdminReportSection', () => {
     expect(mockedUploadBytes).toHaveBeenCalledTimes(2)
     expect(mockedRef).toHaveBeenCalledWith(
       expect.anything(),
-      expect.stringMatching(/^service-orders\/branch-1\/reports\/[0-9a-f-]{36}-sumario\.pdf$/),
+      expect.stringMatching(
+        /^service-orders\/branch-1\/os-1\/reports\/[0-9a-f-]{36}-sumario\.pdf$/,
+      ),
     )
     expect(mockedRef).toHaveBeenCalledWith(
       expect.anything(),
       expect.stringMatching(
-        /^service-orders\/branch-1\/reports\/[0-9a-f-]{36}-alternativa\.pdf$/,
+        /^service-orders\/branch-1\/os-1\/reports\/[0-9a-f-]{36}-alternativa\.pdf$/,
       ),
     )
     expect(screen.queryByText('sumario.pdf')).not.toBeInTheDocument()

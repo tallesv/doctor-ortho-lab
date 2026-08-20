@@ -137,7 +137,9 @@ export default function RealServiceOrderDetailPage() {
         </div>
       </div>
 
-      {role === 'admin' && <AdminReportSection branchId={os.branchId} />}
+      {role === 'admin' && (
+        <AdminReportSection branchId={os.branchId} serviceOrderId={os.id} />
+      )}
     </div>
   )
 }

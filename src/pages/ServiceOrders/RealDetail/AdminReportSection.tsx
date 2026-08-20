@@ -6,9 +6,13 @@ import FileUpload from '@/components/Form/FileUpload'
 
 interface AdminReportSectionProps {
   branchId: string
+  serviceOrderId: string
 }
 
-export default function AdminReportSection({ branchId }: AdminReportSectionProps) {
+export default function AdminReportSection({
+  branchId,
+  serviceOrderId,
+}: AdminReportSectionProps) {
   const [summaryReport, setSummaryReport] = useState<File | null>(null)
   const [treatmentPlanAlternative, setTreatmentPlanAlternative] = useState<File | null>(null)
   const [uploadError, setUploadError] = useState(false)
@@ -31,11 +35,11 @@ export default function AdminReportSection({ branchId }: AdminReportSectionProps
       await Promise.all([
         summaryUpload.mutateAsync({
           file: summaryReport,
-          path: `service-orders/${branchId}/reports/${crypto.randomUUID()}-${summaryReport.name}`,
+          path: `service-orders/${branchId}/${serviceOrderId}/reports/${crypto.randomUUID()}-${summaryReport.name}`,
         }),
         treatmentPlanUpload.mutateAsync({
           file: treatmentPlanAlternative,
-          path: `service-orders/${branchId}/reports/${crypto.randomUUID()}-${treatmentPlanAlternative.name}`,
+          path: `service-orders/${branchId}/${serviceOrderId}/reports/${crypto.randomUUID()}-${treatmentPlanAlternative.name}`,
         }),
       ])
     } catch {
