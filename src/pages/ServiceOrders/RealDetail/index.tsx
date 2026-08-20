@@ -4,6 +4,7 @@ import { realServiceOrdersByBranchHooks } from '@/shared/api/RealServiceOrders'
 import { getRealStatusLabel } from '@/utils/realServiceOrderStatus'
 import { formatDateOnly } from '@/utils/formatDateOnly'
 import type { RealDentition, RealPlanningOpinion } from '@/@types'
+import AdminReportSection from './AdminReportSection'
 
 const DENTITION_LABEL: Record<RealDentition, string> = {
   permanent: 'Permanente',
@@ -135,6 +136,8 @@ export default function RealServiceOrderDetailPage() {
           )}
         </div>
       </div>
+
+      {role === 'admin' && <AdminReportSection branchId={os.branchId} />}
     </div>
   )
 }

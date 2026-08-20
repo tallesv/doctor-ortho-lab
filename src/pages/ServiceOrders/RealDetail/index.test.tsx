@@ -190,4 +190,28 @@ describe('RealServiceOrderDetailPage', () => {
       await screen.findByRole('heading', { name: 'Assistente Automático - Filial Paulista' }),
     ).toBeInTheDocument()
   })
+
+  it('shows the admin report upload section only when viewed by admin', async () => {
+    mockedUseAuth.mockReturnValue({
+      user: { uid: 'firebase_admin_1' } as never,
+      role: 'admin',
+      loading: false,
+      signIn: vi.fn(),
+      signOut: vi.fn(),
+    })
+    renderDetail('3')
+
+    expect(
+      await screen.findByRole('heading', { name: 'Relatório de Programação' }),
+    ).toBeInTheDocument()
+  })
+
+  it('does not show the admin report upload section for a documentation_center viewer', async () => {
+    renderDetail('3')
+
+    await screen.findByRole('heading', { name: 'Assistente Automático - Filial Paulista' })
+    expect(
+      screen.queryByRole('heading', { name: 'Relatório de Programação' }),
+    ).not.toBeInTheDocument()
+  })
 })
