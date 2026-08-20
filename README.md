@@ -146,14 +146,15 @@ fetch, that's the signal to teach the factory about it and fold `Users/` back in
 2. Create `src/shared/api/<Domain>/index.ts` with a single factory instantiation:
 
    ```ts
-   export const serviceOrderHooks = createResourceHooks<ServiceOrder, CreateServiceOrderInput>(
-     'service-orders',
-     { entityLabel: 'Ordem de serviço' },
-   )
+   export const branchHooks = createResourceHooks<Branch, CreateBranchInput>('branches', {
+     entityLabel: 'Filial',
+   })
    ```
 
-   The first argument is the API path segment (`/service-orders`); `entityLabel` is the
-   pt-BR singular used in toast messages.
+   The first argument is the API path segment (`/branches`); `entityLabel` is the pt-BR
+   singular used in toast messages. (This is the actual call in
+   `src/shared/api/Branches/index.ts` — see that file for the reference example in full,
+   including where it deviates from the plain factory call.)
 3. Until the Rails backend exists, add `src/mocks/handlers/<domain>.ts` with MSW handlers
    for the routes you call, seeded from a fixture in `src/mocks/data/<domain>.ts`, and
    register the exported handler array in `src/mocks/handlers/index.ts`. Without this the
