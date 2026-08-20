@@ -110,7 +110,7 @@ export default function Table<T>({
           <div className="flex items-center gap-3">
             <Button
               type="button"
-              onClick={() => setPage((p) => Math.max(p - 1, 1))}
+              onClick={() => setPage(Math.max(currentPage - 1, 1))}
               disabled={currentPage <= 1}
             >
               Anterior
@@ -120,7 +120,7 @@ export default function Table<T>({
             </span>
             <Button
               type="button"
-              onClick={() => setPage((p) => Math.min(p + 1, totalPages))}
+              onClick={() => setPage(Math.min(currentPage + 1, totalPages))}
               disabled={currentPage >= totalPages}
             >
               Próxima

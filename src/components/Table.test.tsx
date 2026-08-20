@@ -192,4 +192,48 @@ describe('Table', () => {
 
     expect(screen.getByText('Vazio').closest('td')).toHaveAttribute('colspan', '3')
   })
+
+  it('does not require an extra click after data shrinks while the user is on a later page', async () => {
+    const user = userEvent.setup()
+    const { rerender } = render(
+      <Table
+        columns={columns}
+        data={makeRows(25)}
+        getRowKey={(row: Row) => row.id}
+        errorText="Erro"
+        emptyText="Vazio"
+        pageSize={10}
+      />,
+    )
+
+    // Navigate to page 3 by clicking Próxima twice
+    await user.click(screen.getByRole('button', { name: 'Próxima' }))
+    await user.click(screen.getByRole('button', { name: 'Próxima' }))
+
+    expect(screen.getByText('Página 3 de 3')).toBeInTheDocument()
+    expect(screen.getByText('Item 21')).toBeInTheDocument()
+
+    // Shrink data to 15 rows (2 pages) while on page 3
+    rerender(
+      <Table
+        columns={columns}
+        data={makeRows(15)}
+        getRowKey={(row: Row) => row.id}
+        errorText="Erro"
+        emptyText="Vazio"
+        pageSize={10}
+      />,
+    )
+
+    // UI should now show page 2 of 2 (clamped), with Anterior enabled
+    expect(screen.getByText('Página 2 de 2')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Anterior' })).toBeEnabled()
+
+    // Clicking Anterior once should take us to page 1 (not require a second click)
+    await user.click(screen.getByRole('button', { name: 'Anterior' }))
+
+    expect(screen.getByText('Mostrando 1–10 de 15')).toBeInTheDocument()
+    expect(screen.getByText('Página 1 de 2')).toBeInTheDocument()
+    expect(screen.getByText('Item 1')).toBeInTheDocument()
+  })
 })
