@@ -2,7 +2,9 @@ import { useState } from 'react'
 import { useAuth } from '@/hooks/auth'
 import { branchHooks } from '@/shared/api/Branches'
 import Button from '@/components/Button'
+import Table from '@/components/Table'
 import NewBranchModal from './NewBranchModal'
+import type { Branch } from '@/@types'
 
 export default function CentroBranchesPage() {
   const { user } = useAuth()
@@ -22,45 +24,21 @@ export default function CentroBranchesPage() {
         </Button>
       </div>
 
-      <div className="overflow-hidden rounded-lg border border-gray-200 dark:border-gray-700">
-        <table className="w-full text-left text-sm">
-          <thead className="bg-gray-50 dark:bg-gray-800">
-            <tr>
-              <th scope="col" className="px-4 py-2 font-medium text-gray-600 dark:text-gray-300">
-                Nome
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {isLoading && (
-              <tr>
-                <td colSpan={1} className="px-4 py-6 text-center text-gray-500 dark:text-gray-400">
-                  Carregando...
-                </td>
-              </tr>
-            )}
-            {!isLoading && isError && (
-              <tr>
-                <td colSpan={1} className="px-4 py-6 text-center text-red-600 dark:text-red-400">
-                  Não foi possível carregar as filiais.
-                </td>
-              </tr>
-            )}
-            {!isLoading && !isError && branches?.length === 0 && (
-              <tr>
-                <td colSpan={1} className="px-4 py-6 text-center text-gray-500 dark:text-gray-400">
-                  Nenhuma filial cadastrada.
-                </td>
-              </tr>
-            )}
-            {branches?.map((branch) => (
-              <tr key={branch.id} className="border-t border-gray-200 dark:border-gray-700">
-                <td className="px-4 py-2 text-gray-900 dark:text-gray-100">{branch.name}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <Table<Branch>
+        columns={[
+          {
+            header: 'Nome',
+            cell: (branch) => branch.name,
+            cellClassName: 'text-gray-900 dark:text-gray-100',
+          },
+        ]}
+        data={branches}
+        getRowKey={(branch) => branch.id}
+        isLoading={isLoading}
+        isError={isError}
+        errorText="Não foi possível carregar as filiais."
+        emptyText="Nenhuma filial cadastrada."
+      />
 
       <NewBranchModal open={isModalOpen} onClose={() => setModalOpen(false)} />
     </div>
