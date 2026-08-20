@@ -1,0 +1,133 @@
+import { useState, type ReactNode } from 'react'
+import Button from '@/components/Button'
+import { cn } from '@/utils/cn'
+
+export interface TableColumn<T> {
+  header: string
+  cell: (row: T) => ReactNode
+  cellClassName?: string
+}
+
+interface TableProps<T> {
+  columns: TableColumn<T>[]
+  data: T[] | undefined
+  getRowKey: (row: T) => string
+  isLoading?: boolean
+  isError?: boolean
+  loadingText?: string
+  errorText: string
+  emptyText: string
+  pageSize?: number
+}
+
+export default function Table<T>({
+  columns,
+  data,
+  getRowKey,
+  isLoading,
+  isError,
+  loadingText = 'Carregando...',
+  errorText,
+  emptyText,
+  pageSize = 10,
+}: TableProps<T>) {
+  const [page, setPage] = useState(1)
+
+  const totalRows = data?.length ?? 0
+  const totalPages = Math.max(1, Math.ceil(totalRows / pageSize))
+  const currentPage = Math.min(Math.max(page, 1), totalPages)
+  const startIndex = (currentPage - 1) * pageSize
+  const pageRows = data ? data.slice(startIndex, startIndex + pageSize) : []
+  const rangeStart = totalRows === 0 ? 0 : startIndex + 1
+  const rangeEnd = Math.min(startIndex + pageSize, totalRows)
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="overflow-hidden rounded-lg border border-gray-200 dark:border-gray-700">
+        <table className="w-full text-left text-sm">
+          <thead className="bg-gray-50 dark:bg-gray-800">
+            <tr>
+              {columns.map((column, index) => (
+                <th
+                  key={index}
+                  scope="col"
+                  className="px-4 py-2 font-medium text-gray-600 dark:text-gray-300"
+                >
+                  {column.header}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {isLoading && (
+              <tr>
+                <td
+                  colSpan={columns.length}
+                  className="px-4 py-6 text-center text-gray-500 dark:text-gray-400"
+                >
+                  {loadingText}
+                </td>
+              </tr>
+            )}
+            {!isLoading && isError && (
+              <tr>
+                <td
+                  colSpan={columns.length}
+                  className="px-4 py-6 text-center text-red-600 dark:text-red-400"
+                >
+                  {errorText}
+                </td>
+              </tr>
+            )}
+            {!isLoading && !isError && totalRows === 0 && (
+              <tr>
+                <td
+                  colSpan={columns.length}
+                  className="px-4 py-6 text-center text-gray-500 dark:text-gray-400"
+                >
+                  {emptyText}
+                </td>
+              </tr>
+            )}
+            {pageRows.map((row) => (
+              <tr key={getRowKey(row)} className="border-t border-gray-200 dark:border-gray-700">
+                {columns.map((column, index) => (
+                  <td key={index} className={cn('px-4 py-2', column.cellClassName)}>
+                    {column.cell(row)}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {totalPages > 1 && (
+        <div className="flex items-center justify-between gap-4 text-sm text-gray-600 dark:text-gray-400">
+          <span>
+            Mostrando {rangeStart}–{rangeEnd} de {totalRows}
+          </span>
+          <div className="flex items-center gap-3">
+            <Button
+              type="button"
+              onClick={() => setPage((p) => Math.max(p - 1, 1))}
+              disabled={currentPage <= 1}
+            >
+              Anterior
+            </Button>
+            <span>
+              Página {currentPage} de {totalPages}
+            </span>
+            <Button
+              type="button"
+              onClick={() => setPage((p) => Math.min(p + 1, totalPages))}
+              disabled={currentPage >= totalPages}
+            >
+              Próxima
+            </Button>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
