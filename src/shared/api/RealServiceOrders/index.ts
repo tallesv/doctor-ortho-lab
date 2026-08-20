@@ -31,6 +31,17 @@ export const realServiceOrdersByUserHooks = createResourceHooks<RealServiceOrder
   },
 )
 
+// Admin-only: the real backend also exposes a flat, unscoped list — every
+// service order across every branch and center. Unlike the two sets above,
+// no `collectionPath` override is passed, so `useList()` falls back to
+// createResourceHooks' default flat path (`/service_orders`), matching the
+// already-flat path every hook set's `useGet` resolves to. Centro/Orto never
+// use this hook set — the Admin queue page is its only consumer.
+export const realServiceOrdersHooks = createResourceHooks<RealServiceOrder>('service_orders', {
+  entityLabel: 'Ordem de Serviço',
+  paramKey: 'service_order',
+})
+
 // Centro's creation flow identifies the orthodontist by their real
 // firebaseId at the root of the body, alongside the wrapped `service_order`
 // object — a shape createResourceHooks' generic useCreate can't express (it
