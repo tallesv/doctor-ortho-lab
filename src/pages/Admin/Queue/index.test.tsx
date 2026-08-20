@@ -1,21 +1,74 @@
-import { describe, it, expect, beforeAll, afterEach, afterAll, vi } from 'vitest'
+import { describe, it, expect, vi, beforeAll, afterEach, afterAll } from 'vitest'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter, Routes, Route } from 'react-router'
 import { setupServer } from 'msw/node'
+import { http, HttpResponse } from 'msw'
 import AdminQueuePage from './index'
-import { serviceOrdersHandlers } from '@/mocks/handlers/serviceOrders'
-import { serviceOrdersFixture, resetServiceOrdersFixture } from '@/mocks/data/serviceOrders'
 
 vi.mock('@/config/firebase', () => ({ auth: { currentUser: null } }))
 
-const server = setupServer(...serviceOrdersHandlers)
+const RAW_SERVICE_ORDERS = [
+  {
+    id: 3,
+    branch_id: 3,
+    orthodontist_id: 1,
+    order_number: 'OS-2026-001',
+    status: 'sent',
+    request_date: '2026-08-08',
+    response_date: null,
+    patient_name: 'Maria Silva',
+    age: 14,
+    dentition: 'mixed',
+    opinion: 'ortho_surgical',
+    upper_arch: null,
+    lower_arch: null,
+    profile_teleradiography: null,
+    created_at: '2026-08-08T10:00:00.000Z',
+    updated_at: '2026-08-08T10:00:00.000Z',
+    branch: { id: 3, documentation_center_id: 4, name: 'Filial Paulista' },
+    orthodontist: {
+      id: 1,
+      name: 'Dr. Exemplo',
+      email: 'exemplo@clinicabr.com',
+      phone_number: '(11) 99999-9999',
+      specialty: 'Ortodontia',
+      firebase_id: 'firebase_123456',
+    },
+  },
+  {
+    id: 7,
+    branch_id: 5,
+    orthodontist_id: 2,
+    order_number: 'OS-2026-007',
+    status: 'answered',
+    request_date: '2026-08-10',
+    response_date: '2026-08-12',
+    patient_name: 'João Souza',
+    age: 22,
+    dentition: 'permanent',
+    opinion: 'orthodontic',
+    upper_arch: null,
+    lower_arch: null,
+    profile_teleradiography: null,
+    created_at: '2026-08-10T10:00:00.000Z',
+    updated_at: '2026-08-12T10:00:00.000Z',
+    branch: { id: 5, documentation_center_id: 4, name: 'Filial Vila Mariana' },
+    orthodontist: {
+      id: 2,
+      name: 'Dra. Ana Paula',
+      email: 'ana.paula@clinicabr.com',
+      phone_number: '(11) 98888-8888',
+      specialty: 'Ortodontia',
+      firebase_id: 'firebase_789',
+    },
+  },
+]
+
+const server = setupServer(http.get('*/service_orders', () => HttpResponse.json(RAW_SERVICE_ORDERS)))
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }))
-afterEach(() => {
-  server.resetHandlers()
-  resetServiceOrdersFixture()
-})
+afterEach(() => server.resetHandlers())
 afterAll(() => server.close())
 
 function renderPage() {
@@ -32,46 +85,73 @@ function renderPage() {
 }
 
 describe('AdminQueuePage', () => {
-  it('lists service orders across every branch and center, unfiltered', async () => {
+  it('shows a loading state before the orders arrive', () => {
+    renderPage()
+    expect(screen.getByText('Carregando...')).toBeInTheDocument()
+  })
+
+  it('lists every order across every branch, unfiltered', async () => {
     renderPage()
 
-    for (const os of serviceOrdersFixture) {
-      await waitFor(() => expect(screen.getByText(os.number)).toBeInTheDocument())
+    for (const os of RAW_SERVICE_ORDERS) {
+      await waitFor(() => expect(screen.getByText(os.order_number)).toBeInTheDocument())
     }
   })
 
-  it('shows the Center and Filial columns for each order', async () => {
+  it('shows Filial and Ortodontista for each order, and no Centro column', async () => {
     renderPage()
 
-    const target = serviceOrdersFixture[0]
-    await waitFor(() => expect(screen.getByText(target.number)).toBeInTheDocument())
+    const target = RAW_SERVICE_ORDERS[0]
+    await waitFor(() => expect(screen.getByText(target.order_number)).toBeInTheDocument())
 
-    const row = screen.getByText(target.number).closest('tr')!
-    expect(within(row).getByText(target.documentationCenterName)).toBeInTheDocument()
-    expect(within(row).getByText(target.branchName)).toBeInTheDocument()
+    const row = screen.getByText(target.order_number).closest('tr')!
+    expect(within(row).getByText(target.branch.name)).toBeInTheDocument()
+    expect(within(row).getByText(target.orthodontist.name)).toBeInTheDocument()
+    expect(screen.queryByText('Centro')).not.toBeInTheDocument()
   })
 
-  it('shows the real 3-state admin status label, not the Center-facing simplification', async () => {
+  it('shows the real 2-state status label for sent and answered orders', async () => {
     renderPage()
 
-    const emAnalise = serviceOrdersFixture.find((os) => os.status === 'em_analise')!
-    await waitFor(() => expect(screen.getByText(emAnalise.number)).toBeInTheDocument())
+    const sent = RAW_SERVICE_ORDERS[0]
+    const answered = RAW_SERVICE_ORDERS[1]
+    await waitFor(() => expect(screen.getByText(sent.order_number)).toBeInTheDocument())
 
-    const row = screen.getByText(emAnalise.number).closest('tr')!
-    expect(within(row).getByText('Em análise')).toBeInTheDocument()
-    expect(within(row).queryByText('Enviado')).not.toBeInTheDocument()
+    const sentRow = screen.getByText(sent.order_number).closest('tr')!
+    expect(within(sentRow).getByText('Enviado')).toBeInTheDocument()
+
+    const answeredRow = screen.getByText(answered.order_number).closest('tr')!
+    expect(within(answeredRow).getByText('Respondido')).toBeInTheDocument()
   })
 
-  it('links "Ver" to the Admin OS detail route', async () => {
+  it('links "Ver" to the Admin OS detail route using the real id', async () => {
     renderPage()
 
-    const target = serviceOrdersFixture[0]
-    await waitFor(() => expect(screen.getByText(target.number)).toBeInTheDocument())
+    const target = RAW_SERVICE_ORDERS[0]
+    await waitFor(() => expect(screen.getByText(target.order_number)).toBeInTheDocument())
 
-    const row = screen.getByText(target.number).closest('tr')!
+    const row = screen.getByText(target.order_number).closest('tr')!
     expect(within(row).getByRole('link', { name: 'Ver' })).toHaveAttribute(
       'href',
       `/admin/relatorios/${target.id}`,
     )
+  })
+
+  it('shows an error message when the request fails', async () => {
+    server.use(http.get('*/service_orders', () => new HttpResponse(null, { status: 500 })))
+    renderPage()
+
+    expect(
+      await screen.findByText('Não foi possível carregar as ordens de serviço.'),
+    ).toBeInTheDocument()
+  })
+
+  it('shows an empty state when there are no orders', async () => {
+    server.use(http.get('*/service_orders', () => HttpResponse.json([])))
+    renderPage()
+
+    expect(
+      await screen.findByText('Nenhuma ordem de serviço encontrada.'),
+    ).toBeInTheDocument()
   })
 })

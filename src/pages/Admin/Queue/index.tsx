@@ -1,9 +1,9 @@
 import { Link } from 'react-router'
-import { serviceOrderHooks } from '@/shared/api/ServiceOrders'
-import { getAdminStatusLabel } from '@/utils/serviceOrderStatus'
+import { realServiceOrdersHooks } from '@/shared/api/RealServiceOrders'
+import { getRealStatusLabel } from '@/utils/realServiceOrderStatus'
 
 export default function AdminQueuePage() {
-  const { data: serviceOrders, isLoading, isError } = serviceOrderHooks.useList()
+  const { data: serviceOrders, isLoading, isError } = realServiceOrdersHooks.useList()
 
   return (
     <div className="flex flex-col gap-4">
@@ -17,9 +17,6 @@ export default function AdminQueuePage() {
         <table className="w-full text-left text-sm">
           <thead className="bg-gray-50 dark:bg-gray-800">
             <tr>
-              <th scope="col" className="px-4 py-2 font-medium text-gray-600 dark:text-gray-300">
-                Centro
-              </th>
               <th scope="col" className="px-4 py-2 font-medium text-gray-600 dark:text-gray-300">
                 Filial
               </th>
@@ -38,40 +35,37 @@ export default function AdminQueuePage() {
           <tbody>
             {isLoading && (
               <tr>
-                <td colSpan={6} className="px-4 py-6 text-center text-gray-500 dark:text-gray-400">
+                <td colSpan={5} className="px-4 py-6 text-center text-gray-500 dark:text-gray-400">
                   Carregando...
                 </td>
               </tr>
             )}
             {!isLoading && isError && (
               <tr>
-                <td colSpan={6} className="px-4 py-6 text-center text-red-600 dark:text-red-400">
+                <td colSpan={5} className="px-4 py-6 text-center text-red-600 dark:text-red-400">
                   Não foi possível carregar as ordens de serviço.
                 </td>
               </tr>
             )}
             {!isLoading && !isError && serviceOrders?.length === 0 && (
               <tr>
-                <td colSpan={6} className="px-4 py-6 text-center text-gray-500 dark:text-gray-400">
+                <td colSpan={5} className="px-4 py-6 text-center text-gray-500 dark:text-gray-400">
                   Nenhuma ordem de serviço encontrada.
                 </td>
               </tr>
             )}
             {serviceOrders?.map((os) => (
               <tr key={os.id} className="border-t border-gray-200 dark:border-gray-700">
+                <td className="px-4 py-2 text-gray-900 dark:text-gray-100">{os.branch.name}</td>
                 <td className="px-4 py-2 text-gray-900 dark:text-gray-100">
-                  {os.documentationCenterName}
-                </td>
-                <td className="px-4 py-2 text-gray-900 dark:text-gray-100">{os.branchName}</td>
-                <td className="px-4 py-2 text-gray-900 dark:text-gray-100">
-                  {os.orthodontistName}
+                  {os.orthodontist.name}
                 </td>
                 <td className="px-4 py-2 font-mono text-gray-900 dark:text-gray-100">
-                  {os.number}
+                  {os.orderNumber}
                 </td>
                 <td className="px-4 py-2">
                   <span className="rounded-full bg-gray-100 px-2 py-1 text-xs font-medium text-gray-700 dark:bg-gray-700 dark:text-gray-200">
-                    {getAdminStatusLabel(os.status)}
+                    {getRealStatusLabel(os.status)}
                   </span>
                 </td>
                 <td className="px-4 py-2">
