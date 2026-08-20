@@ -15,6 +15,7 @@
  */
 import { Navigate, Outlet } from 'react-router'
 import { useAuth } from '@/hooks/auth'
+import FullPageLoader from '@/components/FullPageLoader'
 import type { Role } from '@/@types'
 
 // eslint-disable-next-line react-refresh/only-export-components -- ROLE_HOME_PATH is reused by routes/index.tsx (Task 13) alongside this guard component
@@ -32,7 +33,7 @@ export function ProtectedRoute({ allowedRoles }: ProtectedRouteProps) {
   const { user, role, loading } = useAuth()
 
   if (loading) {
-    return null
+    return <FullPageLoader />
   }
 
   if (!user) {

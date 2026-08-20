@@ -91,6 +91,19 @@ describe('AppRoutes', () => {
     expect(screen.getByRole('heading', { name: 'Visão Geral' })).toBeInTheDocument()
   })
 
+  it('shows a loading state at the root path while auth is still resolving', () => {
+    mockedUseAuth.mockReturnValue({
+      user: null,
+      role: null,
+      loading: true,
+      signIn: vi.fn(),
+      signOut: vi.fn(),
+    })
+    renderAt('/')
+
+    expect(screen.getByRole('status', { name: 'Carregando' })).toBeInTheDocument()
+  })
+
   it('matches /centro/ordens-de-servico/nova to the New OS page, not the :id detail route', async () => {
     mockAuth('documentation_center')
     renderAt('/centro/ordens-de-servico/nova')

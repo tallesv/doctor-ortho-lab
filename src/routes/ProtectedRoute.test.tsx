@@ -31,10 +31,11 @@ describe('ProtectedRoute', () => {
     mockedUseAuth.mockReset()
   })
 
-  it('renders no protected content while auth is resolving', () => {
+  it('renders a loading state, not protected content, while auth is resolving', () => {
     mockedUseAuth.mockReturnValue({ user: null, role: null, loading: true, signIn: vi.fn(), signOut: vi.fn() })
     renderProtected(['admin'])
     expect(screen.queryByText('Protected content')).not.toBeInTheDocument()
+    expect(screen.getByRole('status', { name: 'Carregando' })).toBeInTheDocument()
   })
 
   it('redirects to /login when unauthenticated', () => {

@@ -28,7 +28,7 @@ describe('GuestRoute', () => {
     mockedUseAuth.mockReset()
   })
 
-  it('renders no nested content while auth is resolving', () => {
+  it('renders a loading state, not nested content, while auth is resolving', () => {
     mockedUseAuth.mockReturnValue({
       user: null,
       role: null,
@@ -38,6 +38,7 @@ describe('GuestRoute', () => {
     })
     renderGuest()
     expect(screen.queryByText('Login page')).not.toBeInTheDocument()
+    expect(screen.getByRole('status', { name: 'Carregando' })).toBeInTheDocument()
   })
 
   it('redirects to / when already authenticated', () => {

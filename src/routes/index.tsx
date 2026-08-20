@@ -1,5 +1,6 @@
 import { Routes, Route, Navigate } from 'react-router'
 import { useAuth } from '@/hooks/auth'
+import FullPageLoader from '@/components/FullPageLoader'
 import { ProtectedRoute, ROLE_HOME_PATH } from './ProtectedRoute'
 import { GuestRoute } from './GuestRoute'
 import DefaultLayout from '@/layout/DefaultLayout'
@@ -23,7 +24,7 @@ import RealServiceOrderDetailPage from '@/pages/ServiceOrders/RealDetail'
 
 function RootRedirect() {
   const { role, loading } = useAuth()
-  if (loading) return null
+  if (loading) return <FullPageLoader />
   return <Navigate to={role ? ROLE_HOME_PATH[role] : '/login'} replace />
 }
 
