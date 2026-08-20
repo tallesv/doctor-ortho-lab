@@ -90,6 +90,22 @@ describe('Table', () => {
     expect(screen.getByText('Nada aqui.')).toBeInTheDocument()
   })
 
+  it('does not show the empty state while data is undefined and not loading (e.g. a disabled query)', () => {
+    render(
+      <Table
+        columns={columns}
+        data={undefined}
+        getRowKey={(row: Row) => row.id}
+        isLoading={false}
+        isError={false}
+        errorText="Erro"
+        emptyText="Vazio"
+      />,
+    )
+
+    expect(screen.queryByText('Vazio')).not.toBeInTheDocument()
+  })
+
   it("renders row cells via each column's cell function", () => {
     render(
       <Table

@@ -155,4 +155,45 @@ describe('CentroServiceOrdersPage', () => {
     await waitFor(() => expect(screen.getByText('OS-2026-011')).toBeInTheDocument())
     expect(screen.getByText('Respondido')).toBeInTheDocument()
   })
+
+  it('shows the empty message when the selected branch has no service orders', async () => {
+    server.use(http.get('*/branches/:branchId/service_orders', () => HttpResponse.json([])))
+    renderPage()
+
+    expect(
+      await screen.findByText('Nenhuma ordem de serviço enviada para esta filial.'),
+    ).toBeInTheDocument()
+  })
+
+  it('does not claim there are no service orders while the branch list is still loading', async () => {
+    let resolveBranches: () => void = () => {}
+    // Signals once the handler is actually in flight and has captured the
+    // real `resolveBranches` above — without it, calling `resolveBranches()`
+    // right after `renderPage` races the async handler and can resolve a
+    // stale no-op, leaving the query (and the test) hanging forever.
+    const handlerReady = new Promise<void>((markReady) => {
+      server.use(
+        http.get('*/users/:firebaseId/branches', async () => {
+          markReady()
+          await new Promise<void>((resolve) => {
+            resolveBranches = resolve
+          })
+          return HttpResponse.json(LOCAL_BRANCHES)
+        }),
+      )
+    })
+    renderPage()
+
+    expect(
+      screen.queryByText('Nenhuma ordem de serviço enviada para esta filial.'),
+    ).not.toBeInTheDocument()
+
+    await handlerReady
+    resolveBranches()
+
+    await waitFor(() => expect(screen.getByText('OS-2026-010')).toBeInTheDocument())
+    expect(
+      screen.queryByText('Nenhuma ordem de serviço enviada para esta filial.'),
+    ).not.toBeInTheDocument()
+  })
 })

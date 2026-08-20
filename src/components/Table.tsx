@@ -79,7 +79,7 @@ export default function Table<T>({
                 </td>
               </tr>
             )}
-            {!isLoading && !isError && totalRows === 0 && (
+            {!isLoading && !isError && data && totalRows === 0 && (
               <tr>
                 <td
                   colSpan={columns.length}
