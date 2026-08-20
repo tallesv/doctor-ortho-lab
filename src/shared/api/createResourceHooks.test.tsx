@@ -6,7 +6,6 @@ import { http, HttpResponse } from 'msw'
 import { setupServer } from 'msw/node'
 import { toast } from 'sonner'
 import { createResourceHooks } from './createResourceHooks'
-import type { ServiceOrder } from '@/@types'
 
 vi.mock('@/config/firebase', () => ({ auth: { currentUser: null } }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
@@ -21,39 +20,35 @@ const widgetsFixture: Widget[] = [
   { id: 'w2', name: 'Widget Two' },
 ]
 
+interface Ticket {
+  id: string
+  title: string
+  assignee: string
+  status: 'open' | 'closed'
+  createdAt: string
+}
+
 const server = setupServer(
   http.get('*/widgets', () => HttpResponse.json(widgetsFixture)),
   http.post('*/widgets', async ({ request }) => {
     const input = (await request.json()) as { name: string }
     return HttpResponse.json({ id: 'w3', ...input }, { status: 201 })
   }),
-  http.get('*/service-orders', () =>
-    HttpResponse.json<ServiceOrder[]>([
+  http.get('*/tickets', () =>
+    HttpResponse.json<Ticket[]>([
       {
-        id: 'os-1',
-        number: 'OS-0001',
-        branchId: 'branch-1',
-        branchName: 'Unidade Matriz',
-        documentationCenterName: 'OrtoDoc Imagem',
-        orthodontistName: 'Dra. Beatriz Nogueira',
-        orthodontistEmail: 'beatriz.nogueira@clinica.com.br',
-        dentition: 'permanente',
-        planningOpinion: 'ortodontico',
-        status: 'aguardando_analise',
-        adminChanged: false,
-        files: {
-          upperArchScan: 'arco_superior.stl',
-          lowerArchScan: 'arco_inferior.stl',
-          cephalometric: 'telerradiografia.jpg',
-        },
+        id: 'ticket-1',
+        title: 'Broken login button',
+        assignee: 'Dra. Beatriz Nogueira',
+        status: 'open',
         createdAt: '2026-01-01T00:00:00.000Z',
       },
     ]),
   ),
-  http.post('*/service-orders', async ({ request }) => {
+  http.post('*/tickets', async ({ request }) => {
     const input = (await request.json()) as object
     return HttpResponse.json(
-      { id: 'os-2', createdAt: '2026-01-02T00:00:00.000Z', ...input },
+      { id: 'ticket-2', createdAt: '2026-01-02T00:00:00.000Z', ...input },
       { status: 201 },
     )
   }),
@@ -105,45 +100,32 @@ describe('createResourceHooks', () => {
   })
 })
 
-describe('createResourceHooks — generalizes to a Service Orders-shaped resource', () => {
-  type CreateServiceOrderInput = Omit<ServiceOrder, 'id' | 'createdAt'>
+describe('createResourceHooks — generalizes to a multi-field resource with an enum status', () => {
+  type CreateTicketInput = Omit<Ticket, 'id' | 'createdAt'>
 
-  const serviceOrderHooks = createResourceHooks<ServiceOrder, CreateServiceOrderInput>(
-    'service-orders',
-    { entityLabel: 'Ordem de Serviço' },
-  )
+  const ticketHooks = createResourceHooks<Ticket, CreateTicketInput>('tickets', {
+    entityLabel: 'Ticket',
+  })
 
-  it('useList resolves the real ServiceOrder type, including its status field', async () => {
-    const { result } = renderHook(() => serviceOrderHooks.useList(), { wrapper: createWrapper() })
+  it('useList resolves the resource type, including its status field', async () => {
+    const { result } = renderHook(() => ticketHooks.useList(), { wrapper: createWrapper() })
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
 
-    expect(result.current.data?.[0].status).toBe('aguardando_analise')
+    expect(result.current.data?.[0].status).toBe('open')
   })
 
-  it('useCreate accepts a ServiceOrder-shaped input and posts it', async () => {
-    const { result } = renderHook(() => serviceOrderHooks.useCreate(), { wrapper: createWrapper() })
+  it('useCreate accepts a resource-shaped input and posts it', async () => {
+    const { result } = renderHook(() => ticketHooks.useCreate(), { wrapper: createWrapper() })
 
     result.current.mutate({
-      number: 'OS-0002',
-      branchId: 'branch-1',
-      branchName: 'Unidade Matriz',
-      documentationCenterName: 'OrtoDoc Imagem',
-      orthodontistName: 'Dr. Rafael Tomizawa',
-      orthodontistEmail: 'rafael.tomizawa@clinica.com.br',
-      dentition: 'permanente',
-      planningOpinion: 'ortodontico',
-      status: 'aguardando_analise',
-      adminChanged: false,
-      files: {
-        upperArchScan: 'arco_superior.stl',
-        lowerArchScan: 'arco_inferior.stl',
-        cephalometric: 'telerradiografia.jpg',
-      },
+      title: 'Broken signup form',
+      assignee: 'Dr. Rafael Tomizawa',
+      status: 'open',
     })
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
-    expect(result.current.data?.number).toBe('OS-0002')
+    expect(result.current.data?.title).toBe('Broken signup form')
   })
 })
 

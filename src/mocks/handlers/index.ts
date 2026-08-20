@@ -1,3 +1,1 @@
-import { serviceOrdersHandlers } from './serviceOrders'
-
-export const handlers = [...serviceOrdersHandlers]
+export const handlers = []
