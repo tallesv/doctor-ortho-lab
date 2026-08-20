@@ -89,4 +89,42 @@ describe('FileUpload', () => {
     const errorMessage = screen.getByText('Envie o relatório do sumário.')
     expect(dropzone).toHaveAttribute('aria-describedby', errorMessage.id)
   })
+
+  it('provides distinct per-field accessible names for multiple FileUpload instances', () => {
+    render(
+      <>
+        <FileUpload label="Relatório do Sumário" value={null} onChange={vi.fn()} />
+        <FileUpload label="Anexo Importante" value={null} onChange={vi.fn()} />
+      </>,
+    )
+
+    const dropzone1 = screen.getByRole('button', { name: 'Selecionar arquivo: Relatório do Sumário' })
+    const dropzone2 = screen.getByRole('button', { name: 'Selecionar arquivo: Anexo Importante' })
+
+    expect(dropzone1).toBeInTheDocument()
+    expect(dropzone2).toBeInTheDocument()
+    expect(dropzone1).not.toBe(dropzone2)
+  })
+
+  it('allows reselecting the same file after removal', async () => {
+    const user = userEvent.setup()
+    const handleChange = vi.fn()
+    const file = makeFile('sumario.pdf')
+    const { rerender } = render(
+      <FileUpload label="Relatório do Sumário" value={file} onChange={handleChange} />,
+    )
+
+    const removeButton = screen.getByRole('button', { name: 'Remover sumario.pdf' })
+    await user.click(removeButton)
+
+    expect(handleChange).toHaveBeenCalledWith(null)
+    expect(screen.getByLabelText('Relatório do Sumário')).toHaveValue('')
+
+    handleChange.mockClear()
+    rerender(<FileUpload label="Relatório do Sumário" value={null} onChange={handleChange} />)
+
+    await user.upload(screen.getByLabelText('Relatório do Sumário'), file)
+
+    expect(handleChange).toHaveBeenCalledWith(file)
+  })
 })

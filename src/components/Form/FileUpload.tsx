@@ -35,6 +35,7 @@ export default function FileUpload({ label, value, onChange, error, accept }: Fi
 
   function handleRemove(event: MouseEvent) {
     event.stopPropagation()
+    if (inputRef.current) inputRef.current.value = ''
     onChange(null)
   }
 
@@ -46,6 +47,7 @@ export default function FileUpload({ label, value, onChange, error, accept }: Fi
       <div
         role="button"
         tabIndex={0}
+        aria-label={`Selecionar arquivo: ${label}`}
         aria-describedby={error ? errorId : undefined}
         onClick={openPicker}
         onKeyDown={handleKeyDown}
