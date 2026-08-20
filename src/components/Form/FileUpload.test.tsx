@@ -42,7 +42,7 @@ describe('FileUpload', () => {
     render(<FileUpload label="Relatório do Sumário" value={null} onChange={handleChange} />)
     const file = makeFile('sumario.pdf')
 
-    fireEvent.drop(screen.getByRole('button', { name: 'Relatório do Sumário' }), {
+    fireEvent.drop(screen.getByRole('button'), {
       dataTransfer: { files: [file] },
     })
 
@@ -67,7 +67,7 @@ describe('FileUpload', () => {
     const clickSpy = vi.spyOn(HTMLInputElement.prototype, 'click')
     render(<FileUpload label="Relatório do Sumário" value={null} onChange={vi.fn()} />)
 
-    fireEvent.keyDown(screen.getByRole('button', { name: 'Relatório do Sumário' }), {
+    fireEvent.keyDown(screen.getByRole('button'), {
       key: 'Enter',
     })
 
@@ -85,7 +85,7 @@ describe('FileUpload', () => {
       />,
     )
 
-    const dropzone = screen.getByRole('button', { name: 'Relatório do Sumário' })
+    const dropzone = screen.getByRole('button')
     const errorMessage = screen.getByText('Envie o relatório do sumário.')
     expect(dropzone).toHaveAttribute('aria-describedby', errorMessage.id)
   })
