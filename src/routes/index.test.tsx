@@ -7,7 +7,6 @@ import { http, HttpResponse } from 'msw'
 import AppRoutes from './index'
 import { useAuth } from '@/hooks/auth'
 import { handlers } from '@/mocks/handlers'
-import { serviceOrdersFixture, resetServiceOrdersFixture } from '@/mocks/data/serviceOrders'
 import type { Role } from '@/@types'
 
 // Required stub — see the "Why test files mock @/config/firebase" note in src/test/setup.ts.
@@ -16,22 +15,20 @@ vi.mock('@/hooks/auth')
 
 const mockedUseAuth = vi.mocked(useAuth)
 
-// The OS routes below render pages that fetch on mount; the shared mock
-// handlers back them so the route assertions see real page content. Branches
-// now hits the real backend (no longer MSW-backed by `handlers`), so a local
-// handler is added here too — without it, `onUnhandledRequest: 'error'` below
-// would fire on every branches request and this safety net would go unused.
+// The OS/branches routes below render pages that fetch on mount; these
+// local handlers back them with empty collections so the route assertions
+// see real page content without needing to fixture full lists. `handlers`
+// (from src/mocks/handlers) is spread in for any domain still on MSW —
+// currently none, so it's an empty array.
 const server = setupServer(
   http.get('*/users/:firebaseId/branches', () => HttpResponse.json([])),
   http.get('*/users/:firebaseId/service_orders', () => HttpResponse.json([])),
+  http.get('*/service_orders', () => HttpResponse.json([])),
   ...handlers,
 )
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }))
-afterEach(() => {
-  server.resetHandlers()
-  resetServiceOrdersFixture()
-})
+afterEach(() => server.resetHandlers())
 afterAll(() => server.close())
 
 function mockAuth(role: Role | null, uid = '1') {
@@ -155,12 +152,42 @@ describe('AppRoutes', () => {
 
   it('renders the OS detail page at /admin/relatorios/:id for an admin', async () => {
     mockAuth('admin')
-    const target = serviceOrdersFixture[0]
-    renderAt(`/admin/relatorios/${target.id}`)
+    server.use(
+      http.get('*/service_orders/:id', () =>
+        HttpResponse.json({
+          id: 9,
+          branch_id: 5,
+          orthodontist_id: 2,
+          order_number: 'OS-2026-009',
+          status: 'answered',
+          request_date: '2026-08-11',
+          response_date: '2026-08-13',
+          patient_name: 'Paciente Nove',
+          age: 30,
+          dentition: 'permanent',
+          opinion: 'orthopedic',
+          upper_arch: null,
+          lower_arch: null,
+          profile_teleradiography: null,
+          created_at: '2026-08-11T10:00:00.000Z',
+          updated_at: '2026-08-13T10:00:00.000Z',
+          branch: { id: 5, documentation_center_id: 4, name: 'Filial Vila Mariana' },
+          orthodontist: {
+            id: 2,
+            name: 'Dra. Ana Paula',
+            email: 'ana.paula@clinicabr.com',
+            phone_number: '(11) 98888-8888',
+            specialty: 'Ortodontia',
+            firebase_id: 'firebase_789',
+          },
+        }),
+      ),
+    )
+    renderAt('/admin/relatorios/9')
 
     expect(
       await screen.findByRole('heading', {
-        name: `Assistente Automático - ${target.branchName}`,
+        name: 'Assistente Automático - Filial Vila Mariana',
       }),
     ).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Dados da requisição' })).toBeInTheDocument()

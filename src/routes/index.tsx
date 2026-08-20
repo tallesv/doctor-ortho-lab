@@ -20,7 +20,6 @@ import AdminReportsPage from '@/pages/Admin/Reports'
 import AdminSettingsPage from '@/pages/Admin/Settings'
 import NewServiceOrderPage from '@/pages/Centro/ServiceOrders/Nova'
 import RealServiceOrderDetailPage from '@/pages/ServiceOrders/RealDetail'
-import ServiceOrderDetailPage from '@/pages/ServiceOrders/Detail'
 
 function RootRedirect() {
   const { role, loading } = useAuth()
@@ -66,7 +65,7 @@ export default function AppRoutes() {
           <Route path="/admin/centros-de-documentacao" element={<AdminDocumentationCentersPage />} />
           <Route path="/admin/ortodontistas" element={<AdminOrthodontistsPage />} />
           <Route path="/admin/relatorios" element={<AdminReportsPage />} />
-          <Route path="/admin/relatorios/:id" element={<ServiceOrderDetailPage />} />
+          <Route path="/admin/relatorios/:id" element={<RealServiceOrderDetailPage />} />
           <Route path="/admin/configuracoes" element={<AdminSettingsPage />} />
         </Route>
       </Route>
