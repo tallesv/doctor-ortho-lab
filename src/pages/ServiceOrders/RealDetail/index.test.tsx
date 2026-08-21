@@ -27,6 +27,8 @@ const RAW_SERVICE_ORDER = {
   upper_arch: 'https://firebasestorage.googleapis.com/arco-superior.jpg',
   lower_arch: 'https://firebasestorage.googleapis.com/arco-inferior.jpg',
   profile_teleradiography: 'https://firebasestorage.googleapis.com/telerradiografia.jpg',
+  report_url: null,
+  report_summary_url: null,
   created_at: '2026-08-08T10:00:00.000Z',
   updated_at: '2026-08-08T10:00:00.000Z',
   branch: { id: 3, documentation_center_id: 4, name: 'Filial Paulista' },
@@ -206,12 +208,31 @@ describe('RealServiceOrderDetailPage', () => {
     ).toBeInTheDocument()
   })
 
-  it('does not show the admin report upload section for a documentation_center viewer', async () => {
+  it('shows the read-only report section instead of the admin upload UI for a documentation_center viewer', async () => {
     renderDetail('3')
 
     await screen.findByRole('heading', { name: 'Assistente Automático - Filial Paulista' })
     expect(
-      screen.queryByRole('heading', { name: 'Relatório de Programação' }),
-    ).not.toBeInTheDocument()
+      screen.getByRole('heading', { name: 'Relatório de Programação' }),
+    ).toBeInTheDocument()
+    expect(screen.getAllByText('Aguardando envio')).toHaveLength(2)
+    expect(screen.queryByLabelText('Relatório do Sumário')).not.toBeInTheDocument()
+  })
+
+  it('shows the read-only report section for the orthodontist who owns the order', async () => {
+    mockedUseAuth.mockReturnValue({
+      user: { uid: 'firebase_123456' } as never,
+      role: 'orthodontist',
+      loading: false,
+      signIn: vi.fn(),
+      signOut: vi.fn(),
+    })
+    renderDetail('3')
+
+    await screen.findByRole('heading', { name: 'Assistente Automático - Filial Paulista' })
+    expect(
+      screen.getByRole('heading', { name: 'Relatório de Programação' }),
+    ).toBeInTheDocument()
+    expect(screen.queryByLabelText('Relatório do Sumário')).not.toBeInTheDocument()
   })
 })
