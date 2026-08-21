@@ -19,7 +19,8 @@ vi.mock('firebase/app', () => ({
   },
 }))
 vi.mock('firebase/auth', () => ({
-  getAuth: vi.fn(),
+  initializeAuth: vi.fn(),
+  inMemoryPersistence: {},
   createUserWithEmailAndPassword: vi.fn(),
   sendPasswordResetEmail: vi.fn(),
 }))

@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { toast } from 'sonner'
 import { initializeApp, deleteApp, FirebaseError } from 'firebase/app'
-import { getAuth, createUserWithEmailAndPassword, sendPasswordResetEmail } from 'firebase/auth'
+import { initializeAuth, createUserWithEmailAndPassword, sendPasswordResetEmail } from 'firebase/auth'
 import {
   useCreateOrthodontistAccountMutation,
   EmailAlreadyInUseError,
@@ -32,7 +32,8 @@ vi.mock('firebase/app', () => ({
   },
 }))
 vi.mock('firebase/auth', () => ({
-  getAuth: vi.fn(),
+  initializeAuth: vi.fn(),
+  inMemoryPersistence: {},
   createUserWithEmailAndPassword: vi.fn(),
   sendPasswordResetEmail: vi.fn(),
 }))
@@ -42,7 +43,7 @@ const mockedCreateUser = vi.mocked(createUserWithEmailAndPassword)
 const mockedSendReset = vi.mocked(sendPasswordResetEmail)
 const mockedDeleteApp = vi.mocked(deleteApp)
 const mockedInitializeApp = vi.mocked(initializeApp)
-const mockedGetAuth = vi.mocked(getAuth)
+const mockedInitializeAuth = vi.mocked(initializeAuth)
 
 const INPUT = { name: 'Ana Souza', email: 'ana@example.com', cpf: '111.444.777-35' }
 
@@ -66,7 +67,7 @@ describe('useCreateOrthodontistAccountMutation', () => {
     mockedSendReset.mockReset()
     mockedDeleteApp.mockReset().mockResolvedValue(undefined)
     mockedInitializeApp.mockReset().mockReturnValue({ options: {} } as never)
-    mockedGetAuth.mockReset().mockReturnValue({} as never)
+    mockedInitializeAuth.mockReset().mockReturnValue({} as never)
     vi.mocked(toast.success).mockReset()
     vi.mocked(toast.error).mockReset()
     vi.mocked(toast.warning).mockReset()
@@ -74,7 +75,7 @@ describe('useCreateOrthodontistAccountMutation', () => {
 
   it('creates the Firebase user, posts to /users, sends the reset email, invalidates users, and shows success', async () => {
     const deleteUser = deleteUserMock()
-    mockedCreateUser.mockResolvedValue({ user: { delete: deleteUser } } as never)
+    mockedCreateUser.mockResolvedValue({ user: { delete: deleteUser, uid: 'firebase-uid-123' } } as never)
     mockedApi.mockResolvedValue(undefined)
     mockedSendReset.mockResolvedValue(undefined)
     const { Wrapper, invalidateSpy } = createWrapper()
@@ -88,7 +89,12 @@ describe('useCreateOrthodontistAccountMutation', () => {
 
     expect(mockedApi).toHaveBeenCalledWith('/users', {
       method: 'POST',
-      body: JSON.stringify({ name: 'Ana Souza', email: 'ana@example.com', cpf: '11144477735' }),
+      body: JSON.stringify({
+        name: 'Ana Souza',
+        email: 'ana@example.com',
+        cpf: '11144477735',
+        firebase_id: 'firebase-uid-123',
+      }),
     })
     expect(mockedSendReset).toHaveBeenCalledWith(expect.anything(), 'ana@example.com')
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['users'] })
@@ -132,7 +138,7 @@ describe('useCreateOrthodontistAccountMutation', () => {
 
   it('rolls back the Firebase user when POST /users fails', async () => {
     const deleteUser = deleteUserMock()
-    mockedCreateUser.mockResolvedValue({ user: { delete: deleteUser } } as never)
+    mockedCreateUser.mockResolvedValue({ user: { delete: deleteUser, uid: 'firebase-uid-123' } } as never)
     mockedApi.mockRejectedValue(new Error('validation failed'))
     const { Wrapper } = createWrapper()
 
@@ -150,7 +156,7 @@ describe('useCreateOrthodontistAccountMutation', () => {
 
   it('does not roll back and shows a warning toast when the reset email fails to send', async () => {
     const deleteUser = deleteUserMock()
-    mockedCreateUser.mockResolvedValue({ user: { delete: deleteUser } } as never)
+    mockedCreateUser.mockResolvedValue({ user: { delete: deleteUser, uid: 'firebase-uid-123' } } as never)
     mockedApi.mockResolvedValue(undefined)
     mockedSendReset.mockRejectedValue(new Error('email service down'))
     const { Wrapper, invalidateSpy } = createWrapper()

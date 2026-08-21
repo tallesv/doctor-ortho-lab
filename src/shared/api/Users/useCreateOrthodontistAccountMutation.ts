@@ -1,6 +1,11 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { initializeApp, deleteApp, FirebaseError } from 'firebase/app'
-import { getAuth, createUserWithEmailAndPassword, sendPasswordResetEmail } from 'firebase/auth'
+import {
+  initializeAuth,
+  inMemoryPersistence,
+  createUserWithEmailAndPassword,
+  sendPasswordResetEmail,
+} from 'firebase/auth'
 import { toast } from 'sonner'
 import { api } from '@/client/api'
 import { app } from '@/config/firebase'
@@ -29,11 +34,17 @@ export function useCreateOrthodontistAccountMutation() {
       // the primary `auth` export would sign the current admin/center out
       // of their own session, since createUserWithEmailAndPassword signs in
       // as the newly created user on whichever app instance it's called on.
-      const secondaryApp = initializeApp(app.options, `secondary-${Date.now()}`)
-      const secondaryAuth = getAuth(secondaryApp)
+      let secondaryApp: ReturnType<typeof initializeApp> | undefined
 
       try {
-        let credentialUser: { delete: () => Promise<void> }
+        secondaryApp = initializeApp(app.options, `secondary-${Date.now()}`)
+        // In-memory persistence only — the default IndexedDB persistence
+        // would leave the newly created user's session (refresh token
+        // included) sitting in the admin's/center's browser storage
+        // indefinitely, since deleteApp() below does not clean it up.
+        const secondaryAuth = initializeAuth(secondaryApp, { persistence: inMemoryPersistence })
+
+        let credentialUser: { delete: () => Promise<void>; uid: string }
         try {
           const credential = await createUserWithEmailAndPassword(
             secondaryAuth,
@@ -51,12 +62,20 @@ export function useCreateOrthodontistAccountMutation() {
         try {
           await api('/users', {
             method: 'POST',
-            body: JSON.stringify({ name, email, cpf: cpf.replace(/\D/g, '') }),
+            body: JSON.stringify({
+              name,
+              email,
+              cpf: cpf.replace(/\D/g, ''),
+              firebase_id: credentialUser.uid,
+            }),
           })
         } catch (error) {
           // Roll back so a retry doesn't immediately fail Step 1 with
           // auth/email-already-in-use for an account with no Rails record.
-          await credentialUser.delete()
+          // Guarded: if the delete itself fails, the original `error` above
+          // (the real cause) must still be what gets thrown below — not a
+          // rejection from this cleanup call.
+          await credentialUser.delete().catch(() => {})
           throw error
         }
 
@@ -71,7 +90,9 @@ export function useCreateOrthodontistAccountMutation() {
 
         return { emailSent: true }
       } finally {
-        await deleteApp(secondaryApp)
+        // Guarded: a cleanup failure here must never override whatever the
+        // try block was about to return or throw.
+        if (secondaryApp) await deleteApp(secondaryApp).catch(() => {})
       }
     },
     onSuccess: (result) => {

@@ -8,14 +8,13 @@ This feature: a Center or Admin user fills in an orthodontist's **Name**, **Emai
 
 ## A. Backend contract
 
-`POST /users` with body `{ name, email, cpf }` (CPF sent as digits-only, e.g. `"12345678900"`). This is a **new, unconfirmed contract** — the exact field names were confirmed by Talles, but the following are assumptions, not confirmed against a live backend (the real Rails backend is not reachable from this development environment):
+`POST /users` with body `{ name, email, cpf, firebase_id }` (CPF sent as digits-only, e.g. `"12345678900"`; `firebase_id` is the UID of the Firebase Auth account the frontend just created in Step 1 below, snake_case per this backend's convention — see `orthodontist_firebase_id` in `useCreateBranchServiceOrder`, `src/shared/api/RealServiceOrders/index.ts`, for the same pattern). **Confirmed** by Talles, 2026-08-21:
 
+- The request body includes `firebase_id` so the backend can link the Rails record to the Firebase Auth account — not resolved by email server-side as previously assumed.
+- This endpoint has **no invite-email side effect** — unlike the older, unused pre-register flow (`useUserPreRegisterMutation`, see Context above), calling this endpoint does not trigger the backend to send its own account-creation email, so there's no risk of it conflicting with or duplicating this feature's own `sendPasswordResetEmail` call.
 - The endpoint sets `user_type: 'dentist'` server-side automatically, without the client sending it explicitly.
 - CPF is expected digits-only rather than formatted (`000.000.000-00`).
-- The endpoint does not need a `firebaseId` in the request body to link the Rails record to the Firebase Auth account created by the frontend (see Section B) — presumably resolved by email server-side when needed, matching the pattern already used elsewhere in this codebase (e.g. `POST /branches/:branchId/service_orders` resolving an orthodontist by email at the request root).
-- The response shape is not relied upon by this feature beyond a 2xx/4xx status — no data from the response is read.
-
-These should be verified against the real backend before merge; if any assumption is wrong, only `useCreateOrthodontistAccountMutation`'s request-building needs to change.
+- The response shape is not relied upon by this feature beyond a 2xx/4xx status — no data from the response is read. (This one remains a design choice, not something requiring backend confirmation.)
 
 ## B. Account creation flow
 
@@ -43,7 +42,7 @@ Using a *secondary* app instance (rather than the module-level `auth` from `src/
 - Fails (most likely `auth/email-already-in-use`) → inline error under the Email field, stop. Steps 2 and 3 don't run.
 - Any other Firebase Auth error → generic error toast, stop.
 
-**2. `POST /users`** with `{ name, email, cpf }` (Section A).
+**2. `POST /users`** with `{ name, email, cpf, firebase_id }` (Section A).
 
 - Fails → **roll back**: `await credential.user.delete()` on the secondary auth instance (permitted without re-authentication since the account was created seconds earlier in the same session), then show a generic error toast. This keeps a retry clean — without the rollback, a second attempt would immediately fail Step 1 with `auth/email-already-in-use` for an account that has no corresponding Rails record and can never be completed.
 

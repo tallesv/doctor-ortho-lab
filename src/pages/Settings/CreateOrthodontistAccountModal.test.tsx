@@ -3,7 +3,7 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { initializeApp, deleteApp } from 'firebase/app'
-import { getAuth, createUserWithEmailAndPassword, sendPasswordResetEmail } from 'firebase/auth'
+import { initializeAuth, createUserWithEmailAndPassword, sendPasswordResetEmail } from 'firebase/auth'
 import CreateOrthodontistAccountModal from './CreateOrthodontistAccountModal'
 
 // Required stub — see the "Why test files mock @/config/firebase" note in src/test/setup.ts.
@@ -26,7 +26,8 @@ vi.mock('firebase/app', () => ({
   },
 }))
 vi.mock('firebase/auth', () => ({
-  getAuth: vi.fn(),
+  initializeAuth: vi.fn(),
+  inMemoryPersistence: {},
   createUserWithEmailAndPassword: vi.fn(),
   sendPasswordResetEmail: vi.fn(),
 }))
@@ -34,7 +35,7 @@ vi.mock('firebase/auth', () => ({
 const mockedCreateUser = vi.mocked(createUserWithEmailAndPassword)
 const mockedSendReset = vi.mocked(sendPasswordResetEmail)
 const mockedInitializeApp = vi.mocked(initializeApp)
-const mockedGetAuth = vi.mocked(getAuth)
+const mockedInitializeAuth = vi.mocked(initializeAuth)
 const mockedDeleteApp = vi.mocked(deleteApp)
 
 function renderModal(onClose = vi.fn()) {
@@ -53,7 +54,7 @@ describe('CreateOrthodontistAccountModal', () => {
     mockedCreateUser.mockReset()
     mockedSendReset.mockReset()
     mockedInitializeApp.mockReset().mockReturnValue({ options: {} } as never)
-    mockedGetAuth.mockReset().mockReturnValue({} as never)
+    mockedInitializeAuth.mockReset().mockReturnValue({} as never)
     mockedDeleteApp.mockReset().mockResolvedValue(undefined)
   })
 
@@ -100,7 +101,9 @@ describe('CreateOrthodontistAccountModal', () => {
 
   it('creates the account and closes the modal on success', async () => {
     const user = userEvent.setup()
-    mockedCreateUser.mockResolvedValue({ user: { delete: vi.fn() } } as never)
+    mockedCreateUser.mockResolvedValue({
+      user: { delete: vi.fn(), uid: 'firebase-uid-123' },
+    } as never)
     vi.mocked(fetch).mockResolvedValue(
       new Response(JSON.stringify({}), {
         status: 201,
