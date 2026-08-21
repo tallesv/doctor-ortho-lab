@@ -156,4 +156,56 @@ describe('CentroBranchesPage', () => {
     expect(createCall?.[0]).toContain('/users/firebase_doccenter_1/branches')
     expect(JSON.parse(createCall![1]!.body as string)).toEqual({ branch: { name: 'Unidade Leste' } })
   })
+
+  it('shows the created date for each branch', async () => {
+    vi.mocked(fetch).mockResolvedValue(jsonResponse(RAW_BRANCHES))
+    renderPage()
+
+    await waitFor(() => expect(screen.getByText('Filial Paulista')).toBeInTheDocument())
+    // Derived from the fixture rather than a hardcoded string: created_at is a
+    // full timestamp (not a date-only field), so which calendar date it
+    // renders as depends on the machine's local timezone — computing the
+    // expectation the same way the component does keeps this test passing
+    // regardless of the timezone it runs in.
+    expect(
+      screen.getByText(new Date(RAW_BRANCHES[0].created_at).toLocaleDateString('pt-BR')),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText(new Date(RAW_BRANCHES[1].created_at).toLocaleDateString('pt-BR')),
+    ).toBeInTheDocument()
+  })
+
+  it('opens the edit modal prefilled with the row branch, and updates it on submit', async () => {
+    const user = userEvent.setup()
+    vi.mocked(fetch).mockResolvedValue(jsonResponse(RAW_BRANCHES))
+    renderPage()
+
+    await waitFor(() => expect(screen.getByText('Filial Paulista')).toBeInTheDocument())
+
+    await user.click(screen.getByRole('button', { name: 'Editar Filial Paulista' }))
+    expect(screen.getByRole('dialog', { name: 'Editar Filial' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Nome da filial')).toHaveValue('Filial Paulista')
+
+    const updatedBranch = {
+      id: 3,
+      documentation_center_id: 4,
+      name: 'Filial Paulista Renomeada',
+      created_at: '2026-01-01T00:00:00.000Z',
+      updated_at: '2026-01-03T00:00:00.000Z',
+    }
+    vi.mocked(fetch).mockResolvedValueOnce(jsonResponse(updatedBranch))
+    vi.mocked(fetch).mockResolvedValueOnce(
+      jsonResponse([updatedBranch, RAW_BRANCHES[1]]),
+    )
+
+    await user.clear(screen.getByLabelText('Nome da filial'))
+    await user.type(screen.getByLabelText('Nome da filial'), 'Filial Paulista Renomeada')
+    await user.click(screen.getByRole('button', { name: 'Salvar' }))
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(await screen.findByText('Filial Paulista Renomeada')).toBeInTheDocument()
+
+    const patchCall = vi.mocked(fetch).mock.calls.find(([, init]) => init?.method === 'PATCH')
+    expect(patchCall?.[0]).toContain('/branches/3')
+  })
 })
