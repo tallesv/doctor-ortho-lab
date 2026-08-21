@@ -110,6 +110,7 @@ describe('AdminReportSection', () => {
     await user.click(screen.getByRole('button', { name: 'Enviar Relatório do Sumário' }))
 
     await waitFor(() => expect(fetch).toHaveBeenCalled())
+    expect(fetch).toHaveBeenCalledTimes(1)
 
     expect(mockedRef).toHaveBeenCalledWith(
       expect.anything(),
@@ -130,6 +131,19 @@ describe('AdminReportSection', () => {
 
   it('marks the order answered when the second report is persisted', async () => {
     const user = userEvent.setup()
+    vi.mocked(fetch).mockImplementation(async (_url, init) => {
+      const body = JSON.parse((init as RequestInit).body as string)
+      if (body.service_order.report_url) {
+        return jsonResponse({
+          id: 'os-1',
+          status: 'sent',
+          report_summary_url: 'https://storage.test/existing-sumario.pdf',
+          report_url: body.service_order.report_url,
+        })
+      }
+      return jsonResponse({ id: 'os-1', status: 'answered' })
+    })
+
     renderSection(
       makeServiceOrder({ reportSummaryUrl: 'https://storage.test/existing-sumario.pdf' }),
     )
@@ -142,14 +156,17 @@ describe('AdminReportSection', () => {
       screen.getByRole('button', { name: 'Enviar Alternativa do Plano de Tratamento' }),
     )
 
-    await waitFor(() => expect(fetch).toHaveBeenCalled())
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2))
 
-    const patchCall = vi.mocked(fetch).mock.calls.find(([, init]) => init?.method === 'PATCH')
-    const body = JSON.parse(patchCall![1]!.body as string)
-    expect(body.service_order.status).toBe('answered')
-    expect(body.service_order.report_url).toMatch(
+    const patchCalls = vi.mocked(fetch).mock.calls.filter(([, init]) => init?.method === 'PATCH')
+    const firstBody = JSON.parse(patchCalls[0][1]!.body as string)
+    const secondBody = JSON.parse(patchCalls[1][1]!.body as string)
+
+    expect(firstBody.service_order.status).toBeUndefined()
+    expect(firstBody.service_order.report_url).toMatch(
       /^https:\/\/storage\.test\/service-orders\/branch-1\/os-1\/reports\/[0-9a-f-]{36}-alternativa\.pdf$/,
     )
+    expect(secondBody.service_order.status).toBe('answered')
   })
 
   it('deletes the previous file after replacing an already-sent report', async () => {
@@ -168,6 +185,27 @@ describe('AdminReportSection', () => {
     await waitFor(() => expect(mockedDeleteObject).toHaveBeenCalled())
 
     expect(mockedRef).toHaveBeenCalledWith(expect.anything(), oldUrl)
+  })
+
+  it('does not surface an error when deleting the old file after a successful replace fails', async () => {
+    const user = userEvent.setup()
+    const oldUrl = 'https://storage.test/service-orders/branch-1/os-1/reports/OLD-sumario.pdf'
+    mockedDeleteObject.mockRejectedValue(new Error('not-found'))
+    renderSection(makeServiceOrder({ reportSummaryUrl: oldUrl }))
+
+    await user.click(screen.getByRole('button', { name: 'Substituir Relatório do Sumário' }))
+    await user.upload(screen.getByLabelText('Relatório do Sumário'), makeFile('novo-sumario.pdf'))
+    await user.click(screen.getByRole('button', { name: 'Substituir Relatório do Sumário' }))
+
+    await waitFor(() => expect(fetch).toHaveBeenCalled())
+    await waitFor(() => expect(mockedDeleteObject).toHaveBeenCalled())
+
+    expect(
+      screen.queryByText('Não foi possível enviar o arquivo. Tente novamente.'),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.getByRole('link', { name: 'Ver arquivo: Relatório do Sumário' }),
+    ).toBeInTheDocument()
   })
 
   it('keeps the selected file and does not delete anything when persisting fails', async () => {

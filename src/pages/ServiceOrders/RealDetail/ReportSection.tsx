@@ -11,7 +11,7 @@ export default function ReportSection({ os }: ReportSectionProps) {
       <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
         Relatório de Programação
       </h2>
-      <div className="mt-4 grid gap-4 sm:grid-cols-2">
+      <dl className="mt-4 grid gap-4 sm:grid-cols-2">
         {REPORT_FIELDS.map(({ field, label }) => (
           <div key={field}>
             <dt className="text-xs font-medium uppercase text-gray-500 dark:text-gray-400">
@@ -34,7 +34,7 @@ export default function ReportSection({ os }: ReportSectionProps) {
             </dd>
           </div>
         ))}
-      </div>
+      </dl>
     </div>
   )
 }
