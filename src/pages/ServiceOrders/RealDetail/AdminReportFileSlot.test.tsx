@@ -88,4 +88,30 @@ describe('AdminReportFileSlot', () => {
     ).toBeInTheDocument()
     expect(screen.getByText('sumario.pdf')).toBeInTheDocument()
   })
+
+  it('disables Cancelar while a send is in-flight', async () => {
+    const user = userEvent.setup()
+    let rejectOnSend: (err: Error) => void
+    const deferredPromise = new Promise<void>((_, reject) => {
+      rejectOnSend = reject
+    })
+    const onSend = vi.fn().mockReturnValue(deferredPromise)
+    render(
+      <AdminReportFileSlot
+        label="Relatório do Sumário"
+        url="https://storage.test/sumario.pdf"
+        onSend={onSend}
+      />,
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Substituir Relatório do Sumário' }))
+    await user.upload(screen.getByLabelText('Relatório do Sumário'), makeFile('sumario.pdf'))
+    await user.click(screen.getByRole('button', { name: 'Substituir Relatório do Sumário' }))
+
+    const cancelButton = screen.getByRole('button', { name: 'Cancelar substituição de Relatório do Sumário' })
+    expect(cancelButton).toBeDisabled()
+
+    rejectOnSend!(new Error('network error'))
+    await waitFor(() => expect(cancelButton).toBeEnabled())
+  })
 })

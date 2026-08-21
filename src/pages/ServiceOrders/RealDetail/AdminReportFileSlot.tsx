@@ -87,6 +87,7 @@ export default function AdminReportFileSlot({ label, url, onSend }: AdminReportF
           <Button
             type="button"
             variant="secondary"
+            disabled={isSending}
             aria-label={`Cancelar substituição de ${label}`}
             onClick={handleCancel}
           >
