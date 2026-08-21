@@ -46,29 +46,23 @@ export default function CadastrarOrtodontistaPage() {
       </h1>
 
       <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
-        <div className="flex flex-row gap-4">
-          <div className="flex-1">
-            <Input label="Nome" {...register('name')} error={errors.name?.message} />
-          </div>
-          <div className="flex-1">
-            <Input
-              label="E-mail"
-              type="email"
-              {...register('email')}
-              error={errors.email?.message}
-            />
-          </div>
-          <div className="flex-1">
-            <Input
-              label="CPF"
-              {...register('cpf', {
-                onChange: (event: ChangeEvent<HTMLInputElement>) => {
-                  event.target.value = formatCpf(event.target.value)
-                },
-              })}
-              error={errors.cpf?.message}
-            />
-          </div>
+        <div className="grid gap-4 sm:grid-cols-3">
+          <Input label="Nome" {...register('name')} error={errors.name?.message} />
+          <Input
+            label="E-mail"
+            type="email"
+            {...register('email')}
+            error={errors.email?.message}
+          />
+          <Input
+            label="CPF"
+            {...register('cpf', {
+              onChange: (event: ChangeEvent<HTMLInputElement>) => {
+                event.target.value = formatCpf(event.target.value)
+              },
+            })}
+            error={errors.cpf?.message}
+          />
         </div>
 
         <div className="flex gap-4">
