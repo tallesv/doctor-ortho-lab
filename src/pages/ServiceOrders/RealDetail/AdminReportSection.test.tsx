@@ -25,7 +25,7 @@ function makeFile(name: string) {
   return new File(['conteudo'], name, { type: 'application/pdf' })
 }
 
-function jsonResponse(body: unknown, status = 200) {
+function jsonResponse(body: object, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
     headers: { 'Content-Type': 'application/json' },
