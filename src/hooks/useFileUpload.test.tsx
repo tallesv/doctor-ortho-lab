@@ -2,8 +2,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { renderHook, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
-import { ref, uploadBytes, getDownloadURL, type UploadResult } from 'firebase/storage'
-import { useFileUpload } from './useFileUpload'
+import { ref, uploadBytes, getDownloadURL, deleteObject, type UploadResult } from 'firebase/storage'
+import { useFileUpload, useFileDelete } from './useFileUpload'
 
 // Required stub — see the "Why test files mock @/config/firebase" note in src/test/setup.ts.
 vi.mock('@/config/firebase', () => ({ auth: {}, storage: {} }))
@@ -11,11 +11,13 @@ vi.mock('firebase/storage', () => ({
   ref: vi.fn(),
   uploadBytes: vi.fn(),
   getDownloadURL: vi.fn(),
+  deleteObject: vi.fn(),
 }))
 
 const mockedRef = vi.mocked(ref)
 const mockedUploadBytes = vi.mocked(uploadBytes)
 const mockedGetDownloadURL = vi.mocked(getDownloadURL)
+const mockedDeleteObject = vi.mocked(deleteObject)
 
 function createWrapper() {
   const queryClient = new QueryClient({ defaultOptions: { mutations: { retry: false } } })
@@ -29,6 +31,7 @@ describe('useFileUpload', () => {
     mockedRef.mockReset()
     mockedUploadBytes.mockReset()
     mockedGetDownloadURL.mockReset()
+    mockedDeleteObject.mockReset()
   })
 
   it('uploads the file and resolves with the download URL', async () => {
@@ -85,5 +88,34 @@ describe('useFileUpload', () => {
 
     expect(mockedGetDownloadURL).not.toHaveBeenCalled()
     await waitFor(() => expect(result.current.isError).toBe(true))
+  })
+})
+
+describe('useFileDelete', () => {
+  it('deletes the file at the given download URL', async () => {
+    const fakeRef = { fullPath: 'service-orders/branch-1/reports/old-sumario.pdf' } as never
+    mockedRef.mockReturnValue(fakeRef)
+    mockedDeleteObject.mockResolvedValue(undefined as never)
+
+    const { result } = renderHook(() => useFileDelete(), { wrapper: createWrapper() })
+
+    await result.current.mutateAsync('https://firebasestorage.googleapis.com/old-sumario.pdf')
+
+    expect(mockedRef).toHaveBeenCalledWith(
+      expect.anything(),
+      'https://firebasestorage.googleapis.com/old-sumario.pdf',
+    )
+    expect(mockedDeleteObject).toHaveBeenCalledWith(fakeRef)
+  })
+
+  it('surfaces an error when deleteObject rejects', async () => {
+    mockedRef.mockReturnValue({} as never)
+    mockedDeleteObject.mockRejectedValue(new Error('not-found'))
+
+    const { result } = renderHook(() => useFileDelete(), { wrapper: createWrapper() })
+
+    await expect(
+      result.current.mutateAsync('https://example.com/gone.pdf'),
+    ).rejects.toThrow('not-found')
   })
 })

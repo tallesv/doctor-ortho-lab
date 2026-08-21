@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query'
-import { ref, uploadBytes, getDownloadURL } from 'firebase/storage'
+import { ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage'
 import { storage } from '@/config/firebase'
 
 interface UploadFileInput {
@@ -13,6 +13,14 @@ export function useFileUpload() {
       const fileRef = ref(storage, path)
       await uploadBytes(fileRef, file)
       return getDownloadURL(fileRef)
+    },
+  })
+}
+
+export function useFileDelete() {
+  return useMutation({
+    mutationFn: async (url: string) => {
+      await deleteObject(ref(storage, url))
     },
   })
 }
