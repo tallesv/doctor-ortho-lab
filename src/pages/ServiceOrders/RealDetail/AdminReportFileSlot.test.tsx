@@ -1,0 +1,91 @@
+import { describe, it, expect, vi } from 'vitest'
+import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import AdminReportFileSlot from './AdminReportFileSlot'
+
+function makeFile(name: string) {
+  return new File(['conteudo'], name, { type: 'application/pdf' })
+}
+
+describe('AdminReportFileSlot', () => {
+  it('shows a file picker and disabled send button when there is no url yet', () => {
+    render(<AdminReportFileSlot label="Relatório do Sumário" url={null} onSend={vi.fn()} />)
+
+    expect(screen.getByLabelText('Relatório do Sumário')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Enviar Relatório do Sumário' })).toBeDisabled()
+    expect(
+      screen.queryByRole('button', { name: 'Cancelar substituição de Relatório do Sumário' }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('enables the send button once a file is selected and calls onSend with it', async () => {
+    const user = userEvent.setup()
+    const onSend = vi.fn().mockResolvedValue(undefined)
+    render(<AdminReportFileSlot label="Relatório do Sumário" url={null} onSend={onSend} />)
+
+    await user.upload(screen.getByLabelText('Relatório do Sumário'), makeFile('sumario.pdf'))
+    const sendButton = screen.getByRole('button', { name: 'Enviar Relatório do Sumário' })
+    expect(sendButton).toBeEnabled()
+
+    await user.click(sendButton)
+
+    await waitFor(() =>
+      expect(onSend).toHaveBeenCalledWith(expect.objectContaining({ name: 'sumario.pdf' })),
+    )
+  })
+
+  it('shows a view link and a Substituir button when a url is already set', () => {
+    render(
+      <AdminReportFileSlot
+        label="Relatório do Sumário"
+        url="https://storage.test/sumario.pdf"
+        onSend={vi.fn()}
+      />,
+    )
+
+    expect(
+      screen.getByRole('link', { name: 'Ver arquivo: Relatório do Sumário' }),
+    ).toHaveAttribute('href', 'https://storage.test/sumario.pdf')
+    expect(
+      screen.getByRole('button', { name: 'Substituir Relatório do Sumário' }),
+    ).toBeInTheDocument()
+    expect(screen.queryByLabelText('Relatório do Sumário')).not.toBeInTheDocument()
+  })
+
+  it('switches to the file picker when Substituir is clicked, and back to the link when Cancelar is clicked', async () => {
+    const user = userEvent.setup()
+    render(
+      <AdminReportFileSlot
+        label="Relatório do Sumário"
+        url="https://storage.test/sumario.pdf"
+        onSend={vi.fn()}
+      />,
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Substituir Relatório do Sumário' }))
+    expect(screen.getByLabelText('Relatório do Sumário')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Substituir Relatório do Sumário' })).toBeDisabled()
+
+    await user.click(
+      screen.getByRole('button', { name: 'Cancelar substituição de Relatório do Sumário' }),
+    )
+    expect(
+      screen.getByRole('link', { name: 'Ver arquivo: Relatório do Sumário' }),
+    ).toBeInTheDocument()
+    expect(screen.queryByLabelText('Relatório do Sumário')).not.toBeInTheDocument()
+  })
+
+  it('shows an inline error and keeps the selected file when onSend rejects', async () => {
+    const user = userEvent.setup()
+    const onSend = vi.fn().mockRejectedValue(new Error('network error'))
+    render(<AdminReportFileSlot label="Relatório do Sumário" url={null} onSend={onSend} />)
+
+    await user.upload(screen.getByLabelText('Relatório do Sumário'), makeFile('sumario.pdf'))
+    await user.click(screen.getByRole('button', { name: 'Enviar Relatório do Sumário' }))
+
+    expect(
+      await screen.findByText('Não foi possível enviar o arquivo. Tente novamente.'),
+    ).toBeInTheDocument()
+    expect(screen.getByText('sumario.pdf')).toBeInTheDocument()
+  })
+})
