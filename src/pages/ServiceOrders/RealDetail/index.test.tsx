@@ -206,6 +206,7 @@ describe('RealServiceOrderDetailPage', () => {
     expect(
       await screen.findByRole('heading', { name: 'Relatório de Programação' }),
     ).toBeInTheDocument()
+    expect(screen.getByLabelText('Relatório do Sumário')).toBeInTheDocument()
   })
 
   it('shows the read-only report section instead of the admin upload UI for a documentation_center viewer', async () => {
