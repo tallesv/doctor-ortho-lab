@@ -2,9 +2,9 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { ref, uploadBytes, getDownloadURL } from 'firebase/storage'
-import { toast } from 'sonner'
+import { ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage'
 import AdminReportSection from './AdminReportSection'
+import type { RealServiceOrder } from '@/@types'
 
 // Required stub — see the "Why test files mock @/config/firebase" note in src/test/setup.ts.
 vi.mock('@/config/firebase', () => ({ auth: { currentUser: null }, storage: {} }))
@@ -13,21 +13,65 @@ vi.mock('firebase/storage', () => ({
   ref: vi.fn(),
   uploadBytes: vi.fn(),
   getDownloadURL: vi.fn(),
+  deleteObject: vi.fn(),
 }))
 
 const mockedRef = vi.mocked(ref)
 const mockedUploadBytes = vi.mocked(uploadBytes)
 const mockedGetDownloadURL = vi.mocked(getDownloadURL)
+const mockedDeleteObject = vi.mocked(deleteObject)
 
 function makeFile(name: string) {
   return new File(['conteudo'], name, { type: 'application/pdf' })
 }
 
-function renderSection(branchId = 'branch-1', serviceOrderId = 'os-1') {
-  const queryClient = new QueryClient({ defaultOptions: { mutations: { retry: false } } })
+function jsonResponse(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  })
+}
+
+function makeServiceOrder(overrides: Partial<RealServiceOrder> = {}): RealServiceOrder {
+  return {
+    id: 'os-1',
+    branchId: 'branch-1',
+    orthodontistId: 'orth-1',
+    orderNumber: 'OS-2026-001',
+    status: 'sent',
+    requestDate: '2026-08-08',
+    responseDate: null,
+    patientName: 'Maria Silva',
+    age: 14,
+    dentition: 'mixed',
+    opinion: 'ortho_surgical',
+    upperArch: null,
+    lowerArch: null,
+    profileTeleradiography: null,
+    reportUrl: null,
+    reportSummaryUrl: null,
+    createdAt: '2026-08-08T10:00:00.000Z',
+    updatedAt: '2026-08-08T10:00:00.000Z',
+    branch: { id: 'branch-1', documentationCenterId: 'dc-1', name: 'Filial Paulista' },
+    orthodontist: {
+      id: 'orth-1',
+      name: 'Dr. Exemplo',
+      email: 'exemplo@clinicabr.com',
+      phoneNumber: '(11) 99999-9999',
+      specialty: 'Ortodontia',
+      firebaseId: 'firebase_123456',
+    },
+    ...overrides,
+  }
+}
+
+function renderSection(os: RealServiceOrder) {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  })
   return render(
     <QueryClientProvider client={queryClient}>
-      <AdminReportSection branchId={branchId} serviceOrderId={serviceOrderId} />
+      <AdminReportSection os={os} />
     </QueryClientProvider>,
   )
 }
@@ -36,18 +80,20 @@ beforeEach(() => {
   mockedRef.mockReset()
   mockedUploadBytes.mockReset()
   mockedGetDownloadURL.mockReset()
+  mockedDeleteObject.mockReset()
   mockedRef.mockImplementation((_storage, path) => ({ fullPath: path }) as never)
   mockedUploadBytes.mockResolvedValue({} as never)
   mockedGetDownloadURL.mockImplementation(
     async (fileRef) => `https://storage.test/${(fileRef as { fullPath: string }).fullPath}`,
   )
-  vi.mocked(toast.success).mockClear()
-  vi.mocked(toast.error).mockClear()
+  mockedDeleteObject.mockResolvedValue(undefined as never)
+  vi.stubGlobal('fetch', vi.fn())
+  vi.mocked(fetch).mockResolvedValue(jsonResponse({ id: 'os-1' }))
 })
 
 describe('AdminReportSection', () => {
-  it('renders the section heading and both file fields', () => {
-    renderSection()
+  it('renders the section heading and both file slots', () => {
+    renderSection(makeServiceOrder())
 
     expect(
       screen.getByRole('heading', { name: 'Relatório de Programação' }),
@@ -56,70 +102,86 @@ describe('AdminReportSection', () => {
     expect(screen.getByLabelText('Alternativa do Plano de Tratamento')).toBeInTheDocument()
   })
 
-  it('disables the send button until both files are selected', async () => {
+  it('uploads and persists a single report without a status change when the other report is still missing', async () => {
     const user = userEvent.setup()
-    renderSection()
-
-    expect(screen.getByRole('button', { name: 'Enviar Relatórios' })).toBeDisabled()
+    renderSection(makeServiceOrder())
 
     await user.upload(screen.getByLabelText('Relatório do Sumário'), makeFile('sumario.pdf'))
-    expect(screen.getByRole('button', { name: 'Enviar Relatórios' })).toBeDisabled()
+    await user.click(screen.getByRole('button', { name: 'Enviar Relatório do Sumário' }))
 
-    await user.upload(
-      screen.getByLabelText('Alternativa do Plano de Tratamento'),
-      makeFile('alternativa.pdf'),
-    )
-    expect(screen.getByRole('button', { name: 'Enviar Relatórios' })).toBeEnabled()
-  })
+    await waitFor(() => expect(fetch).toHaveBeenCalled())
 
-  it('uploads both files to Firebase Storage under the branch, shows a success toast, and clears the fields', async () => {
-    const user = userEvent.setup()
-    renderSection('branch-1')
-
-    await user.upload(screen.getByLabelText('Relatório do Sumário'), makeFile('sumario.pdf'))
-    await user.upload(
-      screen.getByLabelText('Alternativa do Plano de Tratamento'),
-      makeFile('alternativa.pdf'),
-    )
-    await user.click(screen.getByRole('button', { name: 'Enviar Relatórios' }))
-
-    await waitFor(() =>
-      expect(toast.success).toHaveBeenCalledWith('Relatórios enviados com sucesso.'),
-    )
-
-    expect(mockedUploadBytes).toHaveBeenCalledTimes(2)
     expect(mockedRef).toHaveBeenCalledWith(
       expect.anything(),
       expect.stringMatching(
         /^service-orders\/branch-1\/os-1\/reports\/[0-9a-f-]{36}-sumario\.pdf$/,
       ),
     )
-    expect(mockedRef).toHaveBeenCalledWith(
-      expect.anything(),
-      expect.stringMatching(
-        /^service-orders\/branch-1\/os-1\/reports\/[0-9a-f-]{36}-alternativa\.pdf$/,
-      ),
+
+    const patchCall = vi.mocked(fetch).mock.calls.find(([, init]) => init?.method === 'PATCH')
+    const body = JSON.parse(patchCall![1]!.body as string)
+    expect(patchCall?.[0]).toContain('/service_orders/os-1')
+    expect(body.service_order.report_summary_url).toMatch(
+      /^https:\/\/storage\.test\/service-orders\/branch-1\/os-1\/reports\/[0-9a-f-]{36}-sumario\.pdf$/,
     )
-    expect(screen.queryByText('sumario.pdf')).not.toBeInTheDocument()
-    expect(screen.queryByText('alternativa.pdf')).not.toBeInTheDocument()
+    expect(body.service_order.status).toBeUndefined()
+    expect(mockedDeleteObject).not.toHaveBeenCalled()
   })
 
-  it('shows an inline error and keeps the selected files when a file upload fails', async () => {
+  it('marks the order answered when the second report is persisted', async () => {
     const user = userEvent.setup()
-    mockedUploadBytes.mockRejectedValueOnce(new Error('network error'))
-    renderSection()
+    renderSection(
+      makeServiceOrder({ reportSummaryUrl: 'https://storage.test/existing-sumario.pdf' }),
+    )
 
-    await user.upload(screen.getByLabelText('Relatório do Sumário'), makeFile('sumario.pdf'))
     await user.upload(
       screen.getByLabelText('Alternativa do Plano de Tratamento'),
       makeFile('alternativa.pdf'),
     )
-    await user.click(screen.getByRole('button', { name: 'Enviar Relatórios' }))
+    await user.click(
+      screen.getByRole('button', { name: 'Enviar Alternativa do Plano de Tratamento' }),
+    )
+
+    await waitFor(() => expect(fetch).toHaveBeenCalled())
+
+    const patchCall = vi.mocked(fetch).mock.calls.find(([, init]) => init?.method === 'PATCH')
+    const body = JSON.parse(patchCall![1]!.body as string)
+    expect(body.service_order.status).toBe('answered')
+    expect(body.service_order.report_url).toMatch(
+      /^https:\/\/storage\.test\/service-orders\/branch-1\/os-1\/reports\/[0-9a-f-]{36}-alternativa\.pdf$/,
+    )
+  })
+
+  it('deletes the previous file after replacing an already-sent report', async () => {
+    const user = userEvent.setup()
+    const oldUrl = 'https://storage.test/service-orders/branch-1/os-1/reports/OLD-sumario.pdf'
+    renderSection(makeServiceOrder({ reportSummaryUrl: oldUrl }))
+
+    await user.click(screen.getByRole('button', { name: 'Substituir Relatório do Sumário' }))
+    await user.upload(
+      screen.getByLabelText('Relatório do Sumário'),
+      makeFile('novo-sumario.pdf'),
+    )
+    await user.click(screen.getByRole('button', { name: 'Substituir Relatório do Sumário' }))
+
+    await waitFor(() => expect(fetch).toHaveBeenCalled())
+    await waitFor(() => expect(mockedDeleteObject).toHaveBeenCalled())
+
+    expect(mockedRef).toHaveBeenCalledWith(expect.anything(), oldUrl)
+  })
+
+  it('keeps the selected file and does not delete anything when persisting fails', async () => {
+    const user = userEvent.setup()
+    vi.mocked(fetch).mockResolvedValue(jsonResponse({ error: 'server error' }, 500))
+    renderSection(makeServiceOrder())
+
+    await user.upload(screen.getByLabelText('Relatório do Sumário'), makeFile('sumario.pdf'))
+    await user.click(screen.getByRole('button', { name: 'Enviar Relatório do Sumário' }))
 
     expect(
-      await screen.findByText('Não foi possível enviar os relatórios. Tente novamente.'),
+      await screen.findByText('Não foi possível enviar o arquivo. Tente novamente.'),
     ).toBeInTheDocument()
     expect(screen.getByText('sumario.pdf')).toBeInTheDocument()
-    expect(toast.success).not.toHaveBeenCalled()
+    expect(mockedDeleteObject).not.toHaveBeenCalled()
   })
 })
