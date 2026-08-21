@@ -205,4 +205,16 @@ describe('AppRoutes', () => {
     ).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Dados da requisição' })).toBeInTheDocument()
   })
+
+  it('renders the Cadastrar Ortodontista page at /centro/ortodontistas for a documentation center', () => {
+    mockAuth('documentation_center')
+    renderAt('/centro/ortodontistas')
+    expect(screen.getByRole('heading', { name: 'Cadastrar Ortodontista' })).toBeInTheDocument()
+  })
+
+  it('renders the Cadastrar Ortodontista page at /admin/ortodontistas for an admin', () => {
+    mockAuth('admin')
+    renderAt('/admin/ortodontistas')
+    expect(screen.getByRole('heading', { name: 'Cadastrar Ortodontista' })).toBeInTheDocument()
+  })
 })

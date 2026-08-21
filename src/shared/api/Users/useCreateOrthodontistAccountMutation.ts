@@ -20,7 +20,7 @@ interface MutationResult {
   emailSent: boolean
 }
 
-// Thrown specifically so the calling form (CreateOrthodontistAccountModal)
+// Thrown specifically so the calling form (CadastrarOrtodontistaPage)
 // can show an inline error under the Email field instead of the generic
 // toast this hook shows for every other failure.
 export class EmailAlreadyInUseError extends Error {}
@@ -109,7 +109,7 @@ export function useCreateOrthodontistAccountMutation() {
     },
     onError: (error) => {
       // EmailAlreadyInUseError is handled inline by the caller (see
-      // CreateOrthodontistAccountModal) — no generic toast for it.
+      // CadastrarOrtodontistaPage) — no generic toast for it.
       if (error instanceof EmailAlreadyInUseError) return
       toast.error('Não foi possível criar a conta.')
     },

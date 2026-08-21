@@ -7,15 +7,14 @@ describe('getAccessiblePaths', () => {
     expect(items.map((item) => item.label)).toEqual([
       'Visão Geral',
       'Ordens de Serviço',
-      'Ortodontistas',
+      'Cadastrar Ortodontista',
       'Filiais',
-      'Configurações',
     ])
   })
 
   it('returns only items accessible to the orthodontist role', () => {
     const items = getAccessiblePaths('orthodontist')
-    expect(items.map((item) => item.label)).toEqual(['Meus Relatórios', 'Configurações'])
+    expect(items.map((item) => item.label)).toEqual(['Meus Relatórios'])
   })
 
   it('returns an empty array when role is null', () => {
