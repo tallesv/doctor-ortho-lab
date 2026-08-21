@@ -23,9 +23,14 @@ Because the *frontend* now creates the Firebase Auth account (unlike the old pre
 **1. Create the Firebase Auth user**, via a throwaway secondary Firebase App instance:
 
 ```ts
-const secondaryApp = initializeApp(firebaseConfig, `secondary-${Date.now()}`)
-const secondaryAuth = getAuth(secondaryApp)
+let secondaryApp: ReturnType<typeof initializeApp> | undefined
 try {
+  secondaryApp = initializeApp(app.options, `secondary-${Date.now()}`)
+  // In-memory persistence only — the default IndexedDB persistence would
+  // leave the newly created user's session (refresh token included)
+  // sitting in the admin's/center's browser storage indefinitely, since
+  // deleteApp() below does not clean it up.
+  const secondaryAuth = initializeAuth(secondaryApp, { persistence: inMemoryPersistence })
   const credential = await createUserWithEmailAndPassword(
     secondaryAuth,
     email,
@@ -33,11 +38,13 @@ try {
   )
   // ...steps 2 and 3 below...
 } finally {
-  await deleteApp(secondaryApp)
+  // Guarded: a cleanup failure here must never override whatever the try
+  // block was about to return or throw.
+  if (secondaryApp) await deleteApp(secondaryApp).catch(() => {})
 }
 ```
 
-Using a *secondary* app instance (rather than the module-level `auth` from `src/config/firebase.ts`) is required: `createUserWithEmailAndPassword` signs in as the newly created user on whichever app instance it's called against. Calling it on the primary `auth` would sign the admin/center out of their own session mid-action. The secondary instance is discarded (`deleteApp`) once the mutation settles, success or failure.
+Using a *secondary* app instance (rather than the module-level `auth` from `src/config/firebase.ts`) is required: `createUserWithEmailAndPassword` signs in as the newly created user on whichever app instance it's called against. Calling it on the primary `auth` would sign the admin/center out of their own session mid-action. The secondary instance is discarded (`deleteApp`) once the mutation settles, success or failure. `initializeApp` and `initializeAuth` both run inside the `try` so a throw in either is still covered by the `finally`'s cleanup; `secondaryApp` stays `undefined` only when `initializeApp` itself never ran, in which case there's genuinely nothing to delete.
 
 - Fails (most likely `auth/email-already-in-use`) → inline error under the Email field, stop. Steps 2 and 3 don't run.
 - Any other Firebase Auth error → generic error toast, stop.
