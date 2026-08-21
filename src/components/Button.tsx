@@ -4,10 +4,17 @@ import { cn } from '@/utils/cn'
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   isLoading?: boolean
+  variant?: 'primary' | 'secondary'
+}
+
+const VARIANT_CLASSES: Record<NonNullable<ButtonProps['variant']>, string> = {
+  primary: 'bg-sky-500 text-white hover:bg-sky-600',
+  secondary:
+    'border border-gray-300 bg-transparent text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-800',
 }
 
 const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
-  { isLoading, disabled, className, children, ...props },
+  { isLoading, disabled, className, children, variant = 'primary', ...props },
   ref,
 ) {
   return (
@@ -15,7 +22,8 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
       ref={ref}
       disabled={isLoading || disabled}
       className={cn(
-        'inline-flex items-center justify-center gap-2 rounded-lg bg-sky-500 px-4 py-2 text-sm font-semibold text-white cursor-pointer hover:bg-sky-600 disabled:cursor-not-allowed disabled:opacity-50',
+        'inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold cursor-pointer disabled:cursor-not-allowed disabled:opacity-50',
+        VARIANT_CLASSES[variant],
         className,
       )}
       {...props}

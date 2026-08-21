@@ -38,4 +38,16 @@ describe('Button', () => {
     const button = screen.getByRole('button', { name: 'Salvar' })
     expect(button.querySelector('svg')).not.toBeInTheDocument()
   })
+
+  it('applies the primary variant styles by default', () => {
+    render(<Button>Salvar</Button>)
+    expect(screen.getByRole('button', { name: 'Salvar' })).toHaveClass('bg-sky-500')
+  })
+
+  it('applies the secondary variant styles when variant="secondary"', () => {
+    render(<Button variant="secondary">Limpar</Button>)
+    const button = screen.getByRole('button', { name: 'Limpar' })
+    expect(button).toHaveClass('border')
+    expect(button).not.toHaveClass('bg-sky-500')
+  })
 })
