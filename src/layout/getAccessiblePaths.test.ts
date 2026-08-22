@@ -7,8 +7,8 @@ describe('getAccessiblePaths', () => {
     expect(items.map((item) => item.label)).toEqual([
       'Visão Geral',
       'Ordens de Serviço',
-      'Cadastrar Ortodontista',
       'Filiais',
+      'Cadastrar Ortodontista',
     ])
   })
 
