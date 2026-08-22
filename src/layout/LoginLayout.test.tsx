@@ -15,8 +15,7 @@ describe('LoginLayout', () => {
       </MemoryRouter>,
     )
 
-    expect(screen.getByText('Doctor')).toBeInTheDocument()
-    expect(screen.getByText('Ortho')).toBeInTheDocument()
+    expect(screen.getByAltText('Doctor Ortho')).toBeInTheDocument()
     expect(screen.getByText('child content')).toBeInTheDocument()
   })
 })
