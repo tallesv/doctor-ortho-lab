@@ -11,8 +11,8 @@ export interface NavItem {
 export const NAV_ITEMS: NavItem[] = [
   { label: 'Visão Geral', path: '/centro', icon: LayoutDashboard, roles: ['documentation_center'] },
   { label: 'Ordens de Serviço', path: '/centro/ordens-de-servico', icon: FileText, roles: ['documentation_center'] },
-  { label: 'Cadastrar Ortodontista', path: '/centro/ortodontistas', icon: Users, roles: ['documentation_center'] },
   { label: 'Filiais', path: '/centro/filiais', icon: Building2, roles: ['documentation_center'] },
+  { label: 'Cadastrar Ortodontista', path: '/centro/ortodontistas', icon: Users, roles: ['documentation_center'] },
 
   { label: 'Meus Relatórios', path: '/orto', icon: FileText, roles: ['orthodontist'] },
 
