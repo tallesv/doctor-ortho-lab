@@ -14,7 +14,13 @@ const SIZES = { sm: 'h-8', lg: 'h-12' } as const
 export default function Wordmark({ size = 'sm', className }: WordmarkProps) {
   return (
     <div className={cn('flex items-center', className)}>
-      <img src={logo} alt="Doctor Ortho" className={cn('w-auto', SIZES[size])} />
+      <img
+        src={logo}
+        alt="Doctor Ortho"
+        width={811}
+        height={308}
+        className={cn('w-auto', SIZES[size])}
+      />
     </div>
   )
 }
