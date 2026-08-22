@@ -23,12 +23,12 @@ export default function AdminReportSection({ os }: AdminReportSectionProps) {
 
     const updated = await updateServiceOrder.mutateAsync({ id: os.id, input })
 
-    if (updated.reportUrl && updated.reportSummaryUrl && updated.status !== 'answered') {
-      await updateServiceOrder.mutateAsync({ id: os.id, input: { status: 'answered' } })
-    }
-
     if (oldUrl) {
       deleteFile.mutate(oldUrl)
+    }
+
+    if (updated.reportUrl && updated.reportSummaryUrl && updated.status !== 'answered') {
+      await updateServiceOrder.mutateAsync({ id: os.id, input: { status: 'answered' } })
     }
   }
 
