@@ -1,7 +1,7 @@
 import { Link } from 'react-router'
 import Table from '@/components/Table'
 import { realServiceOrdersHooks } from '@/shared/api/RealServiceOrders'
-import { getRealStatusLabel } from '@/utils/realServiceOrderStatus'
+import { ServiceOrderStatusBadge, ServiceOrderNumberBadge } from '@/components/ServiceOrderBadges'
 import type { RealServiceOrder } from '@/@types'
 
 export default function AdminQueuePage() {
@@ -29,16 +29,11 @@ export default function AdminQueuePage() {
           },
           {
             header: 'Ordem de Serviço',
-            cell: (os) => os.orderNumber,
-            cellClassName: 'font-mono text-gray-900 dark:text-gray-100',
+            cell: (os) => <ServiceOrderNumberBadge orderNumber={os.orderNumber} />,
           },
           {
             header: 'Status',
-            cell: (os) => (
-              <span className="rounded-full bg-gray-100 px-2 py-1 text-xs font-medium text-gray-700 dark:bg-gray-700 dark:text-gray-200">
-                {getRealStatusLabel(os.status)}
-              </span>
-            ),
+            cell: (os) => <ServiceOrderStatusBadge status={os.status} />,
           },
           {
             header: '',
