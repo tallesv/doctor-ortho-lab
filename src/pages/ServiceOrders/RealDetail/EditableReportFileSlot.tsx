@@ -2,13 +2,13 @@ import { useState } from 'react'
 import Button from '@/components/Button'
 import FileUpload from '@/components/Form/FileUpload'
 
-interface AdminReportFileSlotProps {
+interface EditableReportFileSlotProps {
   label: string
   url: string | null
   onSend: (file: File) => Promise<void>
 }
 
-export default function AdminReportFileSlot({ label, url, onSend }: AdminReportFileSlotProps) {
+export default function EditableReportFileSlot({ label, url, onSend }: EditableReportFileSlotProps) {
   const [file, setFile] = useState<File | null>(null)
   const [replacing, setReplacing] = useState(false)
   const [isSending, setIsSending] = useState(false)
