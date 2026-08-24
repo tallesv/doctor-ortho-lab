@@ -4,7 +4,7 @@ import { realServiceOrdersByBranchHooks } from '@/shared/api/RealServiceOrders'
 import { getRealStatusLabel } from '@/utils/realServiceOrderStatus'
 import { formatDateOnly } from '@/utils/formatDateOnly'
 import type { RealDentition, RealPlanningOpinion } from '@/@types'
-import AdminReportSection from './AdminReportSection'
+import EditableReportSection from './EditableReportSection'
 import ReportSection from './ReportSection'
 
 const DENTITION_LABEL: Record<RealDentition, string> = {
@@ -138,7 +138,11 @@ export default function RealServiceOrderDetailPage() {
         </div>
       </div>
 
-      {role === 'admin' ? <AdminReportSection os={os} /> : <ReportSection os={os} />}
+      {role === 'admin' || role === 'orthodontist' ? (
+        <EditableReportSection os={os} />
+      ) : (
+        <ReportSection os={os} />
+      )}
     </div>
   )
 }

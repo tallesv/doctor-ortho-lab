@@ -220,7 +220,7 @@ describe('RealServiceOrderDetailPage', () => {
     expect(screen.queryByLabelText('Relatório do Sumário')).not.toBeInTheDocument()
   })
 
-  it('shows the read-only report section for the orthodontist who owns the order', async () => {
+  it('shows the editable report upload section for the orthodontist who owns the order', async () => {
     mockedUseAuth.mockReturnValue({
       user: { uid: 'firebase_123456' } as never,
       role: 'orthodontist',
@@ -230,10 +230,9 @@ describe('RealServiceOrderDetailPage', () => {
     })
     renderDetail('3')
 
-    await screen.findByRole('heading', { name: 'Assistente Automático - Filial Paulista' })
     expect(
-      screen.getByRole('heading', { name: 'Relatório de Programação' }),
+      await screen.findByRole('heading', { name: 'Relatório de Programação' }),
     ).toBeInTheDocument()
-    expect(screen.queryByLabelText('Relatório do Sumário')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Relatório do Sumário')).toBeInTheDocument()
   })
 })
