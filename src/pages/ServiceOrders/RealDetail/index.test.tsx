@@ -193,7 +193,7 @@ describe('RealServiceOrderDetailPage', () => {
     ).toBeInTheDocument()
   })
 
-  it('shows the admin report upload section only when viewed by admin', async () => {
+  it('shows the editable report upload section for admin', async () => {
     mockedUseAuth.mockReturnValue({
       user: { uid: 'firebase_admin_1' } as never,
       role: 'admin',
@@ -209,7 +209,7 @@ describe('RealServiceOrderDetailPage', () => {
     expect(screen.getByLabelText('Relatório do Sumário')).toBeInTheDocument()
   })
 
-  it('shows the read-only report section instead of the admin upload UI for a documentation_center viewer', async () => {
+  it('shows the read-only report section instead of the editable upload UI for a documentation_center viewer', async () => {
     renderDetail('3')
 
     await screen.findByRole('heading', { name: 'Assistente Automático - Filial Paulista' })
