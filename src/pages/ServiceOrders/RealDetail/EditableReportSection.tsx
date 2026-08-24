@@ -2,13 +2,13 @@ import { useFileDelete, useFileUpload } from '@/hooks/useFileUpload'
 import { realServiceOrdersByBranchHooks } from '@/shared/api/RealServiceOrders'
 import type { RealServiceOrder } from '@/@types'
 import { REPORT_FIELDS } from './reportFields'
-import AdminReportFileSlot from './AdminReportFileSlot'
+import EditableReportFileSlot from './EditableReportFileSlot'
 
-interface AdminReportSectionProps {
+interface EditableReportSectionProps {
   os: RealServiceOrder
 }
 
-export default function AdminReportSection({ os }: AdminReportSectionProps) {
+export default function EditableReportSection({ os }: EditableReportSectionProps) {
   const uploadFile = useFileUpload()
   const deleteFile = useFileDelete()
   const updateServiceOrder = realServiceOrdersByBranchHooks.useUpdate()
@@ -39,7 +39,7 @@ export default function AdminReportSection({ os }: AdminReportSectionProps) {
       </h2>
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
         {REPORT_FIELDS.map(({ field, label }) => (
-          <AdminReportFileSlot
+          <EditableReportFileSlot
             key={field}
             label={label}
             url={os[field]}

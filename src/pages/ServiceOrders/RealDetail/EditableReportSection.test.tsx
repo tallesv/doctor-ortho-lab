@@ -3,7 +3,7 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage'
-import AdminReportSection from './AdminReportSection'
+import EditableReportSection from './EditableReportSection'
 import type { RealServiceOrder } from '@/@types'
 
 // Required stub — see the "Why test files mock @/config/firebase" note in src/test/setup.ts.
@@ -71,7 +71,7 @@ function renderSection(os: RealServiceOrder) {
   })
   return render(
     <QueryClientProvider client={queryClient}>
-      <AdminReportSection os={os} />
+      <EditableReportSection os={os} />
     </QueryClientProvider>,
   )
 }
@@ -91,7 +91,7 @@ beforeEach(() => {
   vi.mocked(fetch).mockResolvedValue(jsonResponse({ id: 'os-1' }))
 })
 
-describe('AdminReportSection', () => {
+describe('EditableReportSection', () => {
   it('renders the section heading and both file slots', () => {
     renderSection(makeServiceOrder())
 
