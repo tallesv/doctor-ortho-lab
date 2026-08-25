@@ -193,7 +193,7 @@ describe('RealServiceOrderDetailPage', () => {
     ).toBeInTheDocument()
   })
 
-  it('shows the editable report upload section for admin', async () => {
+  it('shows the editable report and images upload sections for admin', async () => {
     mockedUseAuth.mockReturnValue({
       user: { uid: 'firebase_admin_1' } as never,
       role: 'admin',
@@ -207,20 +207,24 @@ describe('RealServiceOrderDetailPage', () => {
       await screen.findByRole('heading', { name: 'Relatório de Programação' }),
     ).toBeInTheDocument()
     expect(screen.getByLabelText('Relatório do Sumário')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Imagens' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Imagem 01')).toBeInTheDocument()
   })
 
-  it('shows the read-only report section instead of the editable upload UI for a documentation_center viewer', async () => {
+  it('shows the read-only report and images sections instead of the editable upload UI for a documentation_center viewer', async () => {
     renderDetail('3')
 
     await screen.findByRole('heading', { name: 'Assistente Automático - Filial Paulista' })
     expect(
       screen.getByRole('heading', { name: 'Relatório de Programação' }),
     ).toBeInTheDocument()
-    expect(screen.getAllByText('Aguardando envio')).toHaveLength(2)
+    expect(screen.getByRole('heading', { name: 'Imagens' })).toBeInTheDocument()
+    expect(screen.getAllByText('Aguardando envio')).toHaveLength(5)
     expect(screen.queryByLabelText('Relatório do Sumário')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Imagem 01')).not.toBeInTheDocument()
   })
 
-  it('shows the editable report upload section for the orthodontist who owns the order', async () => {
+  it('shows the editable report and images upload sections for the orthodontist who owns the order', async () => {
     mockedUseAuth.mockReturnValue({
       user: { uid: 'firebase_123456' } as never,
       role: 'orthodontist',
@@ -234,5 +238,7 @@ describe('RealServiceOrderDetailPage', () => {
       await screen.findByRole('heading', { name: 'Relatório de Programação' }),
     ).toBeInTheDocument()
     expect(screen.getByLabelText('Relatório do Sumário')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Imagens' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Imagem 01')).toBeInTheDocument()
   })
 })
