@@ -61,12 +61,11 @@ describe('CadastrarOrtodontistaPage', () => {
     mockedDeleteApp.mockReset().mockResolvedValue(undefined)
   })
 
-  it('renders the page heading and the three fields', () => {
+  it('renders the page heading and the two fields', () => {
     renderPage()
     expect(screen.getByRole('heading', { name: 'Cadastrar Ortodontista' })).toBeInTheDocument()
     expect(screen.getByLabelText('Nome')).toBeInTheDocument()
     expect(screen.getByLabelText('E-mail')).toBeInTheDocument()
-    expect(screen.getByLabelText('CPF')).toBeInTheDocument()
   })
 
   it('shows required-field validation errors on empty submit', async () => {
@@ -77,29 +76,6 @@ describe('CadastrarOrtodontistaPage', () => {
 
     expect(await screen.findByText('Informe o nome.')).toBeInTheDocument()
     expect(screen.getByText('Informe o e-mail.')).toBeInTheDocument()
-    expect(screen.getByText('CPF inválido.')).toBeInTheDocument()
-  })
-
-  it('blocks submission on an invalid CPF checksum', async () => {
-    const user = userEvent.setup()
-    renderPage()
-
-    await user.type(screen.getByLabelText('Nome'), 'Ana Souza')
-    await user.type(screen.getByLabelText('E-mail'), 'ana@example.com')
-    await user.type(screen.getByLabelText('CPF'), '11144477736')
-    await user.click(screen.getByRole('button', { name: 'Criar Conta' }))
-
-    expect(await screen.findByText('CPF inválido.')).toBeInTheDocument()
-    expect(mockedCreateUser).not.toHaveBeenCalled()
-  })
-
-  it('formats the CPF field as the user types', async () => {
-    const user = userEvent.setup()
-    renderPage()
-
-    await user.type(screen.getByLabelText('CPF'), '11144477735')
-
-    expect(screen.getByLabelText('CPF')).toHaveValue('111.444.777-35')
   })
 
   it('clears all fields when Limpar is clicked', async () => {
@@ -108,13 +84,11 @@ describe('CadastrarOrtodontistaPage', () => {
 
     await user.type(screen.getByLabelText('Nome'), 'Ana Souza')
     await user.type(screen.getByLabelText('E-mail'), 'ana@example.com')
-    await user.type(screen.getByLabelText('CPF'), '11144477735')
 
     await user.click(screen.getByRole('button', { name: 'Limpar' }))
 
     expect(screen.getByLabelText('Nome')).toHaveValue('')
     expect(screen.getByLabelText('E-mail')).toHaveValue('')
-    expect(screen.getByLabelText('CPF')).toHaveValue('')
   })
 
   it('creates the account and resets the form on success', async () => {
@@ -133,12 +107,10 @@ describe('CadastrarOrtodontistaPage', () => {
 
     await user.type(screen.getByLabelText('Nome'), 'Ana Souza')
     await user.type(screen.getByLabelText('E-mail'), 'ana@example.com')
-    await user.type(screen.getByLabelText('CPF'), '11144477735')
     await user.click(screen.getByRole('button', { name: 'Criar Conta' }))
 
     await waitFor(() => expect(screen.getByLabelText('Nome')).toHaveValue(''))
     expect(screen.getByLabelText('E-mail')).toHaveValue('')
-    expect(screen.getByLabelText('CPF')).toHaveValue('')
   })
 
   it('shows an inline email error when Firebase reports the email is already in use', async () => {
@@ -151,7 +123,6 @@ describe('CadastrarOrtodontistaPage', () => {
 
     await user.type(screen.getByLabelText('Nome'), 'Ana Souza')
     await user.type(screen.getByLabelText('E-mail'), 'ana@example.com')
-    await user.type(screen.getByLabelText('CPF'), '11144477735')
     await user.click(screen.getByRole('button', { name: 'Criar Conta' }))
 
     expect(await screen.findByText('Este e-mail já possui uma conta.')).toBeInTheDocument()

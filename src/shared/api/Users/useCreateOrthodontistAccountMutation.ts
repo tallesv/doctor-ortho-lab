@@ -13,7 +13,6 @@ import { app } from '@/config/firebase'
 export interface CreateOrthodontistAccountInput {
   name: string
   email: string
-  cpf: string
 }
 
 interface MutationResult {
@@ -29,7 +28,7 @@ export function useCreateOrthodontistAccountMutation() {
   const queryClient = useQueryClient()
 
   return useMutation<MutationResult, Error, CreateOrthodontistAccountInput>({
-    mutationFn: async ({ name, email, cpf }) => {
+    mutationFn: async ({ name, email }) => {
       // A secondary, throwaway Firebase App instance — creating a user via
       // the primary `auth` export would sign the current admin/center out
       // of their own session, since createUserWithEmailAndPassword signs in
@@ -65,7 +64,6 @@ export function useCreateOrthodontistAccountMutation() {
             body: JSON.stringify({
               name,
               email,
-              cpf: cpf.replace(/\D/g, ''),
               firebase_id: credentialUser.uid,
             }),
           })

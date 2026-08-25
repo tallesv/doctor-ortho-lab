@@ -45,7 +45,7 @@ const mockedDeleteApp = vi.mocked(deleteApp)
 const mockedInitializeApp = vi.mocked(initializeApp)
 const mockedInitializeAuth = vi.mocked(initializeAuth)
 
-const INPUT = { name: 'Ana Souza', email: 'ana@example.com', cpf: '111.444.777-35' }
+const INPUT = { name: 'Ana Souza', email: 'ana@example.com' }
 
 function createWrapper() {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -92,7 +92,6 @@ describe('useCreateOrthodontistAccountMutation', () => {
       body: JSON.stringify({
         name: 'Ana Souza',
         email: 'ana@example.com',
-        cpf: '11144477735',
         firebase_id: 'firebase-uid-123',
       }),
     })

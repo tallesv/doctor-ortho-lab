@@ -1,10 +1,8 @@
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import type { ChangeEvent } from 'react'
 import Input from '@/components/Form/Input'
 import Button from '@/components/Button'
-import { formatCpf, isValidCpf } from '@/utils/cpf'
 import {
   useCreateOrthodontistAccountMutation,
   EmailAlreadyInUseError,
@@ -13,7 +11,6 @@ import {
 const schema = z.object({
   name: z.string().min(1, 'Informe o nome.'),
   email: z.string().min(1, 'Informe o e-mail.').email('E-mail inválido.'),
-  cpf: z.string().refine(isValidCpf, 'CPF inválido.'),
 })
 
 type FormValues = z.infer<typeof schema>
@@ -46,22 +43,13 @@ export default function CadastrarOrtodontistaPage() {
       </h1>
 
       <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2">
           <Input label="Nome" {...register('name')} error={errors.name?.message} />
           <Input
             label="E-mail"
             type="email"
             {...register('email')}
             error={errors.email?.message}
-          />
-          <Input
-            label="CPF"
-            {...register('cpf', {
-              onChange: (event: ChangeEvent<HTMLInputElement>) => {
-                event.target.value = formatCpf(event.target.value)
-              },
-            })}
-            error={errors.cpf?.message}
           />
         </div>
 
