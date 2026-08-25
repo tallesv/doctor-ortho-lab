@@ -1,6 +1,11 @@
+import type { RealServiceOrder } from '@/@types'
 import { IMAGE_FIELDS } from './imageFields'
 
-export default function ReadOnlyImagesSection() {
+interface ReadOnlyImagesSectionProps {
+  os: RealServiceOrder
+}
+
+export default function ReadOnlyImagesSection({ os }: ReadOnlyImagesSectionProps) {
   return (
     <div className="rounded-lg border border-gray-200 bg-white p-6 dark:border-gray-700 dark:bg-gray-800">
       <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Imagens</h2>
@@ -11,7 +16,19 @@ export default function ReadOnlyImagesSection() {
               {label}
             </dt>
             <dd className="mt-1 text-sm">
-              <span className="text-gray-500 dark:text-gray-400">Aguardando envio</span>
+              {os[field] ? (
+                <a
+                  href={os[field]!}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label={`Ver arquivo: ${label}`}
+                  className="text-sky-600 hover:underline dark:text-sky-400"
+                >
+                  Ver arquivo
+                </a>
+              ) : (
+                <span className="text-gray-500 dark:text-gray-400">Aguardando envio</span>
+              )}
             </dd>
           </div>
         ))}
