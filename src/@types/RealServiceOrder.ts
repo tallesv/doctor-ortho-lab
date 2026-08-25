@@ -40,6 +40,9 @@ export interface RealServiceOrder {
   profileTeleradiography: string | null
   reportUrl: string | null // Alternativa do Plano de Tratamento
   reportSummaryUrl: string | null // Relatório do Sumário
+  image1: string | null
+  image2: string | null
+  image3: string | null
   createdAt: string
   updatedAt: string
   branch: RealServiceOrderBranch

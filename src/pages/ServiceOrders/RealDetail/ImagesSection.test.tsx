@@ -8,6 +8,7 @@ import type { RealServiceOrder } from '@/@types'
 
 // Required stub — see the "Why test files mock @/config/firebase" note in src/test/setup.ts.
 vi.mock('@/config/firebase', () => ({ auth: { currentUser: null }, storage: {} }))
+vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 vi.mock('firebase/storage', () => ({
   ref: vi.fn(),
   uploadBytes: vi.fn(),
@@ -22,6 +23,13 @@ const mockedDeleteObject = vi.mocked(deleteObject)
 
 function makeFile(name: string) {
   return new File(['conteudo'], name, { type: 'image/jpeg' })
+}
+
+function jsonResponse(body: object, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  })
 }
 
 function makeServiceOrder(overrides: Partial<RealServiceOrder> = {}): RealServiceOrder {
@@ -42,6 +50,9 @@ function makeServiceOrder(overrides: Partial<RealServiceOrder> = {}): RealServic
     profileTeleradiography: null,
     reportUrl: null,
     reportSummaryUrl: null,
+    image1: null,
+    image2: null,
+    image3: null,
     createdAt: '2026-08-08T10:00:00.000Z',
     updatedAt: '2026-08-08T10:00:00.000Z',
     branch: { id: 'branch-1', documentationCenterId: 'dc-1', name: 'Filial Paulista' },
@@ -80,6 +91,7 @@ beforeEach(() => {
   )
   mockedDeleteObject.mockResolvedValue(undefined as never)
   vi.stubGlobal('fetch', vi.fn())
+  vi.mocked(fetch).mockResolvedValue(jsonResponse({ id: 'os-1' }))
 })
 
 describe('ImagesSection', () => {
@@ -92,14 +104,6 @@ describe('ImagesSection', () => {
     expect(screen.getByLabelText('Imagem 03')).toBeInTheDocument()
   })
 
-  it('shows a hint that uploads are not yet saved permanently', () => {
-    renderSection(makeServiceOrder())
-
-    expect(
-      screen.getByText('As imagens enviadas ainda não são salvas permanentemente.'),
-    ).toBeInTheDocument()
-  })
-
   it('restricts each slot to image files', () => {
     renderSection(makeServiceOrder())
 
@@ -108,56 +112,79 @@ describe('ImagesSection', () => {
     expect(screen.getByLabelText('Imagem 03')).toHaveAttribute('accept', 'image/*')
   })
 
-  it('uploads an image to Storage and shows it as sent, without calling the backend', async () => {
+  it('uploads and persists a single image, never touching status', async () => {
     const user = userEvent.setup()
     renderSection(makeServiceOrder())
 
     await user.upload(screen.getByLabelText('Imagem 01'), makeFile('imagem1.jpg'))
     await user.click(screen.getByRole('button', { name: 'Enviar Imagem 01' }))
 
-    const link = await screen.findByRole('link', { name: 'Ver arquivo: Imagem 01' })
-    expect(link.getAttribute('href')).toMatch(
-      /^https:\/\/storage\.test\/service-orders\/branch-1\/os-1\/images\/[0-9a-f-]{36}-imagem1\.jpg$/,
-    )
+    await waitFor(() => expect(fetch).toHaveBeenCalled())
+    expect(fetch).toHaveBeenCalledTimes(1)
+
     expect(mockedRef).toHaveBeenCalledWith(
       expect.anything(),
       expect.stringMatching(
         /^service-orders\/branch-1\/os-1\/images\/[0-9a-f-]{36}-imagem1\.jpg$/,
       ),
     )
-    expect(fetch).not.toHaveBeenCalled()
+
+    const patchCall = vi.mocked(fetch).mock.calls.find(([, init]) => init?.method === 'PATCH')
+    const body = JSON.parse(patchCall![1]!.body as string)
+    expect(patchCall?.[0]).toContain('/service_orders/os-1')
+    expect(body.service_order.image1).toMatch(
+      /^https:\/\/storage\.test\/service-orders\/branch-1\/os-1\/images\/[0-9a-f-]{36}-imagem1\.jpg$/,
+    )
+    expect(body.service_order.status).toBeUndefined()
+    expect(mockedDeleteObject).not.toHaveBeenCalled()
   })
 
   it('deletes the previous file after replacing an already-sent image', async () => {
     const user = userEvent.setup()
+    const oldUrl = 'https://storage.test/service-orders/branch-1/os-1/images/OLD-imagem1.jpg'
+    renderSection(makeServiceOrder({ image1: oldUrl }))
+
+    await user.click(screen.getByRole('button', { name: 'Substituir Imagem 01' }))
+    await user.upload(screen.getByLabelText('Imagem 01'), makeFile('novo-imagem1.jpg'))
+    await user.click(screen.getByRole('button', { name: 'Substituir Imagem 01' }))
+
+    await waitFor(() => expect(fetch).toHaveBeenCalled())
+    await waitFor(() => expect(mockedDeleteObject).toHaveBeenCalled())
+
+    expect(mockedRef).toHaveBeenCalledWith(expect.anything(), oldUrl)
+  })
+
+  it('does not surface an error when deleting the old file after a successful replace fails', async () => {
+    const user = userEvent.setup()
+    const oldUrl = 'https://storage.test/service-orders/branch-1/os-1/images/OLD-imagem1.jpg'
+    mockedDeleteObject.mockRejectedValue(new Error('not-found'))
+    renderSection(makeServiceOrder({ image1: oldUrl }))
+
+    await user.click(screen.getByRole('button', { name: 'Substituir Imagem 01' }))
+    await user.upload(screen.getByLabelText('Imagem 01'), makeFile('novo-imagem1.jpg'))
+    await user.click(screen.getByRole('button', { name: 'Substituir Imagem 01' }))
+
+    await waitFor(() => expect(fetch).toHaveBeenCalled())
+    await waitFor(() => expect(mockedDeleteObject).toHaveBeenCalled())
+
+    expect(
+      screen.queryByText('Não foi possível enviar o arquivo. Tente novamente.'),
+    ).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Ver arquivo: Imagem 01' })).toBeInTheDocument()
+  })
+
+  it('keeps the selected file and does not delete anything when persisting fails', async () => {
+    const user = userEvent.setup()
+    vi.mocked(fetch).mockResolvedValue(jsonResponse({ error: 'server error' }, 500))
     renderSection(makeServiceOrder())
 
     await user.upload(screen.getByLabelText('Imagem 01'), makeFile('imagem1.jpg'))
     await user.click(screen.getByRole('button', { name: 'Enviar Imagem 01' }))
-    const firstUrl = (
-      await screen.findByRole('link', { name: 'Ver arquivo: Imagem 01' })
-    ).getAttribute('href')
-
-    await user.click(screen.getByRole('button', { name: 'Substituir Imagem 01' }))
-    await user.upload(screen.getByLabelText('Imagem 01'), makeFile('imagem1-nova.jpg'))
-    await user.click(screen.getByRole('button', { name: 'Substituir Imagem 01' }))
-
-    await waitFor(() => expect(mockedDeleteObject).toHaveBeenCalled())
-    expect(mockedRef).toHaveBeenCalledWith(expect.anything(), firstUrl)
-  })
-
-  it('shows an inline error and keeps the selected file when the upload fails', async () => {
-    const user = userEvent.setup()
-    mockedUploadBytes.mockRejectedValue(new Error('network error'))
-    renderSection(makeServiceOrder())
-
-    await user.upload(screen.getByLabelText('Imagem 02'), makeFile('imagem2.jpg'))
-    await user.click(screen.getByRole('button', { name: 'Enviar Imagem 02' }))
 
     expect(
       await screen.findByText('Não foi possível enviar o arquivo. Tente novamente.'),
     ).toBeInTheDocument()
-    expect(screen.getByText('imagem2.jpg')).toBeInTheDocument()
+    expect(screen.getByText('imagem1.jpg')).toBeInTheDocument()
     expect(mockedDeleteObject).not.toHaveBeenCalled()
   })
 })
