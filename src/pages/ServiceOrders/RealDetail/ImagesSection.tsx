@@ -32,6 +32,9 @@ export default function ImagesSection({ os }: ImagesSectionProps) {
   return (
     <div className="rounded-lg border border-gray-200 bg-white p-6 dark:border-gray-700 dark:bg-gray-800">
       <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Imagens</h2>
+      <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+        As imagens enviadas ainda não são salvas permanentemente.
+      </p>
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
         {IMAGE_FIELDS.map(({ field, label }) => (
           <EditableFileSlot

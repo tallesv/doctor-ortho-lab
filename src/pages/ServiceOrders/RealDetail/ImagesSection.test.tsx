@@ -92,6 +92,14 @@ describe('ImagesSection', () => {
     expect(screen.getByLabelText('Imagem 03')).toBeInTheDocument()
   })
 
+  it('shows a hint that uploads are not yet saved permanently', () => {
+    renderSection(makeServiceOrder())
+
+    expect(
+      screen.getByText('As imagens enviadas ainda não são salvas permanentemente.'),
+    ).toBeInTheDocument()
+  })
+
   it('restricts each slot to image files', () => {
     renderSection(makeServiceOrder())
 
