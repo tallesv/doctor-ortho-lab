@@ -1,15 +1,15 @@
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import EditableReportFileSlot from './EditableReportFileSlot'
+import EditableFileSlot from './EditableFileSlot'
 
 function makeFile(name: string) {
   return new File(['conteudo'], name, { type: 'application/pdf' })
 }
 
-describe('EditableReportFileSlot', () => {
+describe('EditableFileSlot', () => {
   it('shows a file picker and disabled send button when there is no url yet', () => {
-    render(<EditableReportFileSlot label="Relatório do Sumário" url={null} onSend={vi.fn()} />)
+    render(<EditableFileSlot label="Relatório do Sumário" url={null} onSend={vi.fn()} />)
 
     expect(screen.getByLabelText('Relatório do Sumário')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Enviar Relatório do Sumário' })).toBeDisabled()
@@ -21,7 +21,7 @@ describe('EditableReportFileSlot', () => {
   it('enables the send button once a file is selected and calls onSend with it', async () => {
     const user = userEvent.setup()
     const onSend = vi.fn().mockResolvedValue(undefined)
-    render(<EditableReportFileSlot label="Relatório do Sumário" url={null} onSend={onSend} />)
+    render(<EditableFileSlot label="Relatório do Sumário" url={null} onSend={onSend} />)
 
     await user.upload(screen.getByLabelText('Relatório do Sumário'), makeFile('sumario.pdf'))
     const sendButton = screen.getByRole('button', { name: 'Enviar Relatório do Sumário' })
@@ -36,7 +36,7 @@ describe('EditableReportFileSlot', () => {
 
   it('shows a view link and a Substituir button when a url is already set', () => {
     render(
-      <EditableReportFileSlot
+      <EditableFileSlot
         label="Relatório do Sumário"
         url="https://storage.test/sumario.pdf"
         onSend={vi.fn()}
@@ -55,7 +55,7 @@ describe('EditableReportFileSlot', () => {
   it('switches to the file picker when Substituir is clicked, and back to the link when Cancelar is clicked', async () => {
     const user = userEvent.setup()
     render(
-      <EditableReportFileSlot
+      <EditableFileSlot
         label="Relatório do Sumário"
         url="https://storage.test/sumario.pdf"
         onSend={vi.fn()}
@@ -78,7 +78,7 @@ describe('EditableReportFileSlot', () => {
   it('shows an inline error and keeps the selected file when onSend rejects', async () => {
     const user = userEvent.setup()
     const onSend = vi.fn().mockRejectedValue(new Error('network error'))
-    render(<EditableReportFileSlot label="Relatório do Sumário" url={null} onSend={onSend} />)
+    render(<EditableFileSlot label="Relatório do Sumário" url={null} onSend={onSend} />)
 
     await user.upload(screen.getByLabelText('Relatório do Sumário'), makeFile('sumario.pdf'))
     await user.click(screen.getByRole('button', { name: 'Enviar Relatório do Sumário' }))
@@ -97,7 +97,7 @@ describe('EditableReportFileSlot', () => {
     })
     const onSend = vi.fn().mockReturnValue(deferredPromise)
     render(
-      <EditableReportFileSlot
+      <EditableFileSlot
         label="Relatório do Sumário"
         url="https://storage.test/sumario.pdf"
         onSend={onSend}
@@ -113,5 +113,19 @@ describe('EditableReportFileSlot', () => {
 
     rejectOnSend!(new Error('network error'))
     await waitFor(() => expect(cancelButton).toBeEnabled())
+  })
+
+  it('forwards the accept prop to the file input when provided', () => {
+    render(
+      <EditableFileSlot label="Imagem 01" url={null} onSend={vi.fn()} accept="image/*" />,
+    )
+
+    expect(screen.getByLabelText('Imagem 01')).toHaveAttribute('accept', 'image/*')
+  })
+
+  it('does not set an accept attribute when the prop is omitted', () => {
+    render(<EditableFileSlot label="Relatório do Sumário" url={null} onSend={vi.fn()} />)
+
+    expect(screen.getByLabelText('Relatório do Sumário')).not.toHaveAttribute('accept')
   })
 })

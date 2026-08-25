@@ -2,13 +2,14 @@ import { useState } from 'react'
 import Button from '@/components/Button'
 import FileUpload from '@/components/Form/FileUpload'
 
-interface EditableReportFileSlotProps {
+interface EditableFileSlotProps {
   label: string
   url: string | null
   onSend: (file: File) => Promise<void>
+  accept?: string
 }
 
-export default function EditableReportFileSlot({ label, url, onSend }: EditableReportFileSlotProps) {
+export default function EditableFileSlot({ label, url, onSend, accept }: EditableFileSlotProps) {
   const [file, setFile] = useState<File | null>(null)
   const [replacing, setReplacing] = useState(false)
   const [isSending, setIsSending] = useState(false)
@@ -67,7 +68,7 @@ export default function EditableReportFileSlot({ label, url, onSend }: EditableR
 
   return (
     <div className="flex flex-col gap-2">
-      <FileUpload label={label} value={file} onChange={setFile} />
+      <FileUpload label={label} value={file} onChange={setFile} accept={accept} />
       {error && (
         <p className="text-xs text-red-600 dark:text-red-400">
           Não foi possível enviar o arquivo. Tente novamente.

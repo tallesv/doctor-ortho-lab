@@ -2,7 +2,7 @@ import { useFileDelete, useFileUpload } from '@/hooks/useFileUpload'
 import { realServiceOrdersByBranchHooks } from '@/shared/api/RealServiceOrders'
 import type { RealServiceOrder } from '@/@types'
 import { REPORT_FIELDS } from './reportFields'
-import EditableReportFileSlot from './EditableReportFileSlot'
+import EditableFileSlot from './EditableFileSlot'
 
 interface EditableReportSectionProps {
   os: RealServiceOrder
@@ -39,7 +39,7 @@ export default function EditableReportSection({ os }: EditableReportSectionProps
       </h2>
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
         {REPORT_FIELDS.map(({ field, label }) => (
-          <EditableReportFileSlot
+          <EditableFileSlot
             key={field}
             label={label}
             url={os[field]}
