@@ -149,7 +149,7 @@ export default function RealServiceOrderDetailPage() {
       {role === 'admin' || role === 'orthodontist' ? (
         <ImagesSection os={os} />
       ) : (
-        <ReadOnlyImagesSection />
+        <ReadOnlyImagesSection os={os} />
       )}
     </div>
   )
