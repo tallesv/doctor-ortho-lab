@@ -85,38 +85,99 @@ function renderPage(initialPath = '/centro/ordens-de-servico') {
 }
 
 describe('CentroServiceOrdersPage', () => {
-  it('defaults to the first branch and lists only its service orders', async () => {
+  it('shows the branch cards but no default selection, table, or new-OS button on first render', async () => {
     renderPage()
+
+    expect(await screen.findByRole('button', { name: 'Unidade Matriz' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Unidade Sul' })).toBeInTheDocument()
+
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: '+ Nova Ordem de Serviço' })).not.toBeInTheDocument()
+    expect(screen.queryByText(String(STUB_CREDIT_BALANCE))).not.toBeInTheDocument()
+  })
+
+  it('shows a placeholder when no branch is selected, which clears once one is', async () => {
+    const user = userEvent.setup()
+    renderPage()
+
+    expect(await screen.findByText('Nenhuma filial selecionada')).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        'Escolha uma das filiais acima para visualizar as ordens de serviço enviadas e criar novas solicitações.',
+      ),
+    ).toBeInTheDocument()
+
+    await user.click(await screen.findByRole('button', { name: 'Unidade Matriz' }))
+
+    await waitFor(() => expect(screen.getByText('OS-2026-010')).toBeInTheDocument())
+    expect(screen.queryByText('Nenhuma filial selecionada')).not.toBeInTheDocument()
+  })
+
+  it('shows the FILIAIS label and helper text', async () => {
+    renderPage()
+
+    expect(await screen.findByText('FILIAIS')).toBeInTheDocument()
+    expect(
+      screen.getByText('Selecione uma filial para ver e criar suas ordens de serviço.'),
+    ).toBeInTheDocument()
+  })
+
+  it('selects a branch on card click and lists only its service orders', async () => {
+    const user = userEvent.setup()
+    renderPage()
+
+    await user.click(await screen.findByRole('button', { name: 'Unidade Matriz' }))
 
     await waitFor(() => expect(screen.getByText('OS-2026-010')).toBeInTheDocument())
     expect(screen.queryByText('OS-2026-020')).not.toBeInTheDocument()
   })
 
-  it('shows the credits available for the selected branch', async () => {
+  it('shows the credits available and the new-OS button once a branch is selected', async () => {
+    const user = userEvent.setup()
     renderPage()
+
+    await user.click(await screen.findByRole('button', { name: 'Unidade Matriz' }))
 
     await waitFor(() =>
       expect(screen.getByText(String(STUB_CREDIT_BALANCE))).toBeInTheDocument(),
     )
+    expect(screen.getByRole('link', { name: '+ Nova Ordem de Serviço' })).toHaveAttribute(
+      'href',
+      '/centro/ordens-de-servico/nova?branchId=branch-1',
+    )
   })
 
   it('does not show a "Não visualizado" badge (no such field on the real backend)', async () => {
+    const user = userEvent.setup()
     renderPage()
+
+    await user.click(await screen.findByRole('button', { name: 'Unidade Matriz' }))
 
     await waitFor(() => expect(screen.getByText('OS-2026-010')).toBeInTheDocument())
     expect(screen.queryByText('Não visualizado')).not.toBeInTheDocument()
   })
 
-  it('switches branches via the selector and reloads the list', async () => {
+  it('switches branches via the cards and reloads the list', async () => {
     const user = userEvent.setup()
     renderPage()
 
+    await user.click(await screen.findByRole('button', { name: 'Unidade Matriz' }))
     await waitFor(() => expect(screen.getByText('OS-2026-010')).toBeInTheDocument())
 
-    await user.selectOptions(screen.getByLabelText('Filial:'), 'branch-2')
+    await user.click(screen.getByRole('button', { name: 'Unidade Sul' }))
 
     await waitFor(() => expect(screen.getByText('OS-2026-020')).toBeInTheDocument())
     expect(screen.queryByText('OS-2026-010')).not.toBeInTheDocument()
+  })
+
+  it('preselects the branch from the URL and shows its orders', async () => {
+    renderPage('/centro/ordens-de-servico?branchId=branch-2')
+
+    await waitFor(() => expect(screen.getByText('OS-2026-020')).toBeInTheDocument())
+    expect(screen.getByRole('button', { name: 'Unidade Sul' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
   })
 
   it('shows an error message and does not fetch service orders unscoped when branches fail to load', async () => {
@@ -131,8 +192,10 @@ describe('CentroServiceOrdersPage', () => {
   })
 
   it('links "Ver" to the correct OS detail path', async () => {
+    const user = userEvent.setup()
     renderPage()
 
+    await user.click(await screen.findByRole('button', { name: 'Unidade Matriz' }))
     await waitFor(() => expect(screen.getByText('OS-2026-010')).toBeInTheDocument())
 
     const row = screen.getByText('OS-2026-010').closest('tr')!
@@ -143,6 +206,7 @@ describe('CentroServiceOrdersPage', () => {
   })
 
   it('shows the Enviado/Respondido status labels', async () => {
+    const user = userEvent.setup()
     server.use(
       http.get('*/branches/:branchId/service_orders', () =>
         HttpResponse.json([
@@ -152,13 +216,18 @@ describe('CentroServiceOrdersPage', () => {
     )
     renderPage()
 
+    await user.click(await screen.findByRole('button', { name: 'Unidade Matriz' }))
+
     await waitFor(() => expect(screen.getByText('OS-2026-011')).toBeInTheDocument())
     expect(screen.getByText('Respondido')).toBeInTheDocument()
   })
 
   it('shows the empty message when the selected branch has no service orders', async () => {
+    const user = userEvent.setup()
     server.use(http.get('*/branches/:branchId/service_orders', () => HttpResponse.json([])))
     renderPage()
+
+    await user.click(await screen.findByRole('button', { name: 'Unidade Matriz' }))
 
     expect(
       await screen.findByText('Nenhuma ordem de serviço enviada para esta filial.'),
@@ -182,14 +251,13 @@ describe('CentroServiceOrdersPage', () => {
         }),
       )
     })
+    const user = userEvent.setup()
     renderPage()
-
-    expect(
-      screen.queryByText('Nenhuma ordem de serviço enviada para esta filial.'),
-    ).not.toBeInTheDocument()
 
     await handlerReady
     resolveBranches()
+
+    await user.click(await screen.findByRole('button', { name: 'Unidade Matriz' }))
 
     await waitFor(() => expect(screen.getByText('OS-2026-010')).toBeInTheDocument())
     expect(
