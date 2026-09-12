@@ -69,7 +69,7 @@ export default function CentroServiceOrdersPage() {
                 aria-pressed={isSelected}
                 onClick={() => handleBranchSelect(branch.id)}
                 className={cn(
-                  'min-w-[180px] rounded-lg border px-5 py-4 text-left text-base font-semibold transition-colors',
+                  'min-w-[180px] cursor-pointer rounded-lg border px-5 py-4 text-left text-base font-semibold transition-colors',
                   isSelected
                     ? 'border-sky-500 bg-sky-50 text-sky-700 dark:bg-sky-950 dark:text-sky-300'
                     : 'border-gray-200 bg-white text-gray-900 hover:border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:hover:border-gray-600',

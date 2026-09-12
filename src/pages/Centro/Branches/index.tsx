@@ -46,7 +46,7 @@ export default function CentroBranchesPage() {
                 type="button"
                 onClick={() => setEditingBranch(branch)}
                 aria-label={`Editar ${branch.name}`}
-                className="rounded-md p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600 dark:hover:bg-gray-700 dark:hover:text-gray-300"
+                className="cursor-pointer rounded-md p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600 dark:hover:bg-gray-700 dark:hover:text-gray-300"
               >
                 <Pencil size={16} />
               </button>

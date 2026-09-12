@@ -72,7 +72,7 @@ export default function FileUpload({ label, value, onChange, error, accept }: Fi
               type="button"
               onClick={handleRemove}
               aria-label={`Remover ${value.name}`}
-              className="text-gray-500 hover:text-red-500 dark:text-gray-400"
+              className="cursor-pointer text-gray-500 hover:text-red-500 dark:text-gray-400"
             >
               ✕
             </button>

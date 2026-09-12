@@ -50,7 +50,7 @@ export default function Navbar({ onToggleSidebar }: NavbarProps) {
           type="button"
           onClick={onToggleSidebar}
           aria-label="Alternar menu lateral"
-          className="rounded-md p-2 text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-700"
+          className="cursor-pointer rounded-md p-2 text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-700"
         >
           <Menu size={20} />
         </button>
@@ -61,7 +61,7 @@ export default function Navbar({ onToggleSidebar }: NavbarProps) {
           type="button"
           onClick={toggleTheme}
           aria-label="Alternar tema"
-          className="rounded-md p-2 text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-700"
+          className="cursor-pointer rounded-md p-2 text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-700"
         >
           {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
         </button>
@@ -72,7 +72,7 @@ export default function Navbar({ onToggleSidebar }: NavbarProps) {
             aria-label="Menu do usuário"
             aria-expanded={menuOpen}
             aria-haspopup="menu"
-            className="flex h-8 w-8 items-center justify-center rounded-full bg-sky-500 text-sm font-semibold text-white"
+            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-sky-500 text-sm font-semibold text-white"
           >
             U
           </button>
@@ -92,7 +92,7 @@ export default function Navbar({ onToggleSidebar }: NavbarProps) {
                 role="menuitem"
                 onClick={handleSignOut}
                 disabled={isSigningOut}
-                className="w-full rounded-md px-2 py-1.5 text-left text-sm text-gray-700 hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-50 dark:text-gray-300 dark:hover:bg-gray-700"
+                className="w-full cursor-pointer rounded-md px-2 py-1.5 text-left text-sm text-gray-700 hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-50 dark:text-gray-300 dark:hover:bg-gray-700"
               >
                 🚪 {isSigningOut ? 'Saindo...' : 'Sair'}
               </button>
