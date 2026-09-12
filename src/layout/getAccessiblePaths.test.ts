@@ -17,6 +17,15 @@ describe('getAccessiblePaths', () => {
     expect(items.map((item) => item.label)).toEqual(['Meus Relatórios'])
   })
 
+  it('returns only items accessible to the admin role', () => {
+    const items = getAccessiblePaths('admin')
+    expect(items.map((item) => item.label)).toEqual([
+      'Fila de Solicitações',
+      'Centros de Documentação',
+      'Cadastrar Ortodontista',
+    ])
+  })
+
   it('returns an empty array when role is null', () => {
     expect(getAccessiblePaths(null)).toEqual([])
   })

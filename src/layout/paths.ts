@@ -19,5 +19,4 @@ export const NAV_ITEMS: NavItem[] = [
   { label: 'Fila de Solicitações', path: '/admin', icon: ListChecks, roles: ['admin'] },
   { label: 'Centros de Documentação', path: '/admin/centros-de-documentacao', icon: Building2, roles: ['admin'] },
   { label: 'Cadastrar Ortodontista', path: '/admin/ortodontistas', icon: Users, roles: ['admin'] },
-  { label: 'Relatórios', path: '/admin/relatorios', icon: FileText, roles: ['admin'] },
 ]
