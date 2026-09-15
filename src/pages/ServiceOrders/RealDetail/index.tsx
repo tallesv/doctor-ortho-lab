@@ -132,9 +132,9 @@ export default function RealServiceOrderDetailPage() {
         </div>
       </div>
 
-      {role === 'admin' ? <EditableReportSection os={os} /> : <ReportSection os={os} />}
-
       <ReadOnlyImagesSection os={os} />
+
+      {role === 'admin' ? <EditableReportSection os={os} /> : <ReportSection os={os} />}
     </div>
   )
 }

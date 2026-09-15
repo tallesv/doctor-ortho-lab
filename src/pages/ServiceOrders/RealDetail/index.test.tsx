@@ -211,4 +211,12 @@ describe('RealServiceOrderDetailPage', () => {
     expect(screen.queryByLabelText('Relatório do Sumário')).not.toBeInTheDocument()
     expect(screen.queryByLabelText('Imagem 01')).not.toBeInTheDocument()
   })
+
+  it('renders the Imagens section above Relatório de Programação', async () => {
+    renderDetail('3')
+
+    await screen.findByRole('heading', { name: 'Assistente Automático - Filial Paulista' })
+    const headings = screen.getAllByRole('heading').map((heading) => heading.textContent)
+    expect(headings.indexOf('Imagens')).toBeLessThan(headings.indexOf('Relatório de Programação'))
+  })
 })
