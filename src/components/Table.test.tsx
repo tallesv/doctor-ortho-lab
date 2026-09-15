@@ -1,4 +1,5 @@
-import { describe, it, expect } from 'vitest'
+import { useState } from 'react'
+import { describe, it, expect, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import Table from './Table'
@@ -258,32 +259,56 @@ describe('Table', () => {
     expect(screen.getByText('Item 1')).toBeInTheDocument()
   })
 
-  describe('sorting', () => {
+  describe('sorting (controlled via sort/onSortChange)', () => {
     const sortableColumns = [
       { header: 'Item', cell: (row: Row) => row.label },
-      { header: 'Valor', cell: (row: Row) => String(row.value), sortValue: (row: Row) => row.value },
+      {
+        header: 'Valor',
+        cell: (row: Row) => String(row.value),
+        sortKey: 'value',
+        sortValue: (row: Row) => row.value,
+      },
     ]
 
     function reversedRows(count: number): Row[] {
       return makeRows(count).reverse()
     }
 
-    it('renders a plain header (not a button) for columns without sortValue', () => {
-      render(
+    // Mirrors how a real consumer (e.g. a page backing sort with useSearchParams)
+    // wires the controlled sort/onSortChange pair, so the click-cycle tests below
+    // exercise the same round-trip Table relies on its caller to provide.
+    function ControlledTable({ data, pageSize }: { data: Row[]; pageSize?: number }) {
+      const [sort, setSort] = useState<{ key: string; direction: 'asc' | 'desc' } | null>(null)
+      return (
         <Table
           columns={sortableColumns}
-          data={makeRows(3)}
+          data={data}
           getRowKey={(row: Row) => row.id}
           errorText="Erro"
           emptyText="Vazio"
-        />,
+          pageSize={pageSize}
+          sort={sort}
+          onSortChange={setSort}
+        />
       )
+    }
+
+    it('renders a plain header (not a button) for columns without sortKey', () => {
+      render(<ControlledTable data={makeRows(3)} />)
 
       expect(screen.queryByRole('button', { name: 'Item' })).not.toBeInTheDocument()
       expect(screen.getByRole('columnheader', { name: 'Item' })).toBeInTheDocument()
     })
 
-    it('renders a clickable header for columns with sortValue', () => {
+    it('renders a clickable header for columns with sortKey', () => {
+      render(<ControlledTable data={makeRows(3)} />)
+
+      expect(screen.getByRole('button', { name: /Valor/ })).toBeInTheDocument()
+    })
+
+    it('calls onSortChange with the column key and ascending direction on first click', async () => {
+      const user = userEvent.setup()
+      const onSortChange = vi.fn()
       render(
         <Table
           columns={sortableColumns}
@@ -291,34 +316,19 @@ describe('Table', () => {
           getRowKey={(row: Row) => row.id}
           errorText="Erro"
           emptyText="Vazio"
-        />,
-      )
-
-      expect(screen.getByRole('button', { name: /Valor/ })).toBeInTheDocument()
-    })
-
-    it('sorts ascending on the first click of a sortable header', async () => {
-      const user = userEvent.setup()
-      render(
-        <Table
-          columns={sortableColumns}
-          data={reversedRows(3)}
-          getRowKey={(row: Row) => row.id}
-          errorText="Erro"
-          emptyText="Vazio"
+          sort={null}
+          onSortChange={onSortChange}
         />,
       )
 
       await user.click(screen.getByRole('button', { name: /Valor/ }))
 
-      const rows = screen.getAllByRole('row').slice(1)
-      expect(rows[0]).toHaveTextContent('Item 1')
-      expect(rows[1]).toHaveTextContent('Item 2')
-      expect(rows[2]).toHaveTextContent('Item 3')
+      expect(onSortChange).toHaveBeenCalledWith({ key: 'value', direction: 'asc' })
     })
 
-    it('sorts descending on the second click of the same header', async () => {
+    it('calls onSortChange with descending when the column is already sorted ascending', async () => {
       const user = userEvent.setup()
+      const onSortChange = vi.fn()
       render(
         <Table
           columns={sortableColumns}
@@ -326,21 +336,37 @@ describe('Table', () => {
           getRowKey={(row: Row) => row.id}
           errorText="Erro"
           emptyText="Vazio"
+          sort={{ key: 'value', direction: 'asc' }}
+          onSortChange={onSortChange}
         />,
       )
 
-      const sortButton = screen.getByRole('button', { name: /Valor/ })
-      await user.click(sortButton)
-      await user.click(sortButton)
+      await user.click(screen.getByRole('button', { name: /Valor/ }))
 
-      const rows = screen.getAllByRole('row').slice(1)
-      expect(rows[0]).toHaveTextContent('Item 3')
-      expect(rows[1]).toHaveTextContent('Item 2')
-      expect(rows[2]).toHaveTextContent('Item 1')
+      expect(onSortChange).toHaveBeenCalledWith({ key: 'value', direction: 'desc' })
     })
 
-    it('sorts ascending again on the third click of the same header', async () => {
+    it('calls onSortChange with ascending when the column is already sorted descending', async () => {
       const user = userEvent.setup()
+      const onSortChange = vi.fn()
+      render(
+        <Table
+          columns={sortableColumns}
+          data={makeRows(3)}
+          getRowKey={(row: Row) => row.id}
+          errorText="Erro"
+          emptyText="Vazio"
+          sort={{ key: 'value', direction: 'desc' }}
+          onSortChange={onSortChange}
+        />,
+      )
+
+      await user.click(screen.getByRole('button', { name: /Valor/ }))
+
+      expect(onSortChange).toHaveBeenCalledWith({ key: 'value', direction: 'asc' })
+    })
+
+    it('sorts rows according to the controlled sort prop without requiring a click', () => {
       render(
         <Table
           columns={sortableColumns}
@@ -348,13 +374,10 @@ describe('Table', () => {
           getRowKey={(row: Row) => row.id}
           errorText="Erro"
           emptyText="Vazio"
+          sort={{ key: 'value', direction: 'asc' }}
+          onSortChange={vi.fn()}
         />,
       )
-
-      const sortButton = screen.getByRole('button', { name: /Valor/ })
-      await user.click(sortButton)
-      await user.click(sortButton)
-      await user.click(sortButton)
 
       const rows = screen.getAllByRole('row').slice(1)
       expect(rows[0]).toHaveTextContent('Item 1')
@@ -362,18 +385,28 @@ describe('Table', () => {
       expect(rows[2]).toHaveTextContent('Item 3')
     })
 
-    it('resets to page 1 when sorting while on a later page', async () => {
+    it('cycles asc -> desc -> asc across repeated clicks on the same header', async () => {
       const user = userEvent.setup()
-      render(
-        <Table
-          columns={sortableColumns}
-          data={reversedRows(25)}
-          getRowKey={(row: Row) => row.id}
-          errorText="Erro"
-          emptyText="Vazio"
-          pageSize={10}
-        />,
-      )
+      render(<ControlledTable data={reversedRows(3)} />)
+
+      const sortButton = screen.getByRole('button', { name: /Valor/ })
+
+      await user.click(sortButton)
+      let rows = screen.getAllByRole('row').slice(1)
+      expect(rows[0]).toHaveTextContent('Item 1')
+
+      await user.click(sortButton)
+      rows = screen.getAllByRole('row').slice(1)
+      expect(rows[0]).toHaveTextContent('Item 3')
+
+      await user.click(sortButton)
+      rows = screen.getAllByRole('row').slice(1)
+      expect(rows[0]).toHaveTextContent('Item 1')
+    })
+
+    it('resets to page 1 when the sort prop changes while on a later page', async () => {
+      const user = userEvent.setup()
+      render(<ControlledTable data={reversedRows(25)} pageSize={10} />)
 
       await user.click(screen.getByRole('button', { name: 'Próxima' }))
       expect(screen.getByText('Página 2 de 3')).toBeInTheDocument()

@@ -1,12 +1,35 @@
-import { Link } from 'react-router'
-import Table from '@/components/Table'
+import { Link, useSearchParams } from 'react-router'
+import Table, { type TableSort } from '@/components/Table'
 import { realServiceOrdersHooks } from '@/shared/api/RealServiceOrders'
 import { ServiceOrderStatusBadge, ServiceOrderNumberBadge } from '@/components/ServiceOrderBadges'
 import { formatDateTime } from '@/utils/formatDateTime'
 import type { RealServiceOrder } from '@/@types'
 
+const SORT_KEYS = ['createdAt', 'updatedAt']
+const DEFAULT_SORT: TableSort = { key: 'updatedAt', direction: 'desc' }
+
+function parseSort(searchParams: URLSearchParams): TableSort {
+  const key = searchParams.get('sortBy')
+  const direction = searchParams.get('sortOrder')
+  if (!SORT_KEYS.includes(key ?? '') || (direction !== 'asc' && direction !== 'desc')) {
+    return DEFAULT_SORT
+  }
+  return { key: key as TableSort['key'], direction }
+}
+
 export default function AdminQueuePage() {
   const { data: serviceOrders, isLoading, isError } = realServiceOrdersHooks.useList()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const sort = parseSort(searchParams)
+
+  function handleSortChange(nextSort: TableSort) {
+    setSearchParams((current) => {
+      const next = new URLSearchParams(current)
+      next.set('sortBy', nextSort.key)
+      next.set('sortOrder', nextSort.direction)
+      return next
+    })
+  }
 
   return (
     <div className="flex flex-col gap-4">
@@ -40,12 +63,14 @@ export default function AdminQueuePage() {
             header: 'Criado em',
             cell: (os) => formatDateTime(os.createdAt),
             cellClassName: 'text-gray-900 dark:text-gray-100',
+            sortKey: 'createdAt',
             sortValue: (os) => new Date(os.createdAt),
           },
           {
             header: 'Atualizado em',
             cell: (os) => formatDateTime(os.updatedAt),
             cellClassName: 'text-gray-900 dark:text-gray-100',
+            sortKey: 'updatedAt',
             sortValue: (os) => new Date(os.updatedAt),
           },
           {
@@ -66,6 +91,8 @@ export default function AdminQueuePage() {
         isError={isError}
         errorText="Não foi possível carregar as ordens de serviço."
         emptyText="Nenhuma ordem de serviço encontrada."
+        sort={sort}
+        onSortChange={handleSortChange}
       />
     </div>
   )

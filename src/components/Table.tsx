@@ -3,10 +3,16 @@ import { ArrowUp, ArrowDown, ArrowUpDown } from 'lucide-react'
 import Button from '@/components/Button'
 import { cn } from '@/utils/cn'
 
+export interface TableSort {
+  key: string
+  direction: 'asc' | 'desc'
+}
+
 export interface TableColumn<T> {
   header: string
   cell: (row: T) => ReactNode
   cellClassName?: string
+  sortKey?: string
   sortValue?: (row: T) => string | number | Date
 }
 
@@ -20,6 +26,9 @@ interface TableProps<T> {
   errorText: string
   emptyText: string
   pageSize?: number
+  /** Omit for an unsorted table; when a sortable column is present, pass both this and onSortChange. */
+  sort?: TableSort | null
+  onSortChange?: (sort: TableSort) => void
 }
 
 export default function Table<T>({
@@ -32,21 +41,32 @@ export default function Table<T>({
   errorText,
   emptyText,
   pageSize = 10,
+  sort = null,
+  onSortChange,
 }: TableProps<T>) {
   const [page, setPage] = useState(1)
-  const [sort, setSort] = useState<{ columnIndex: number; direction: 'asc' | 'desc' } | null>(null)
-
-  function handleSort(columnIndex: number) {
-    setSort((current) => {
-      if (current?.columnIndex !== columnIndex) return { columnIndex, direction: 'asc' }
-      return { columnIndex, direction: current.direction === 'asc' ? 'desc' : 'asc' }
-    })
+  // Resetting page when `sort` changes during render (React's documented
+  // pattern for adjusting state from a prop change) instead of an effect,
+  // since setState-in-effect would cause an extra, avoidable render pass.
+  const sortIdentity = sort ? `${sort.key}:${sort.direction}` : null
+  const [prevSortIdentity, setPrevSortIdentity] = useState(sortIdentity)
+  if (sortIdentity !== prevSortIdentity) {
+    setPrevSortIdentity(sortIdentity)
     setPage(1)
+  }
+
+  function handleSort(column: TableColumn<T>) {
+    if (!column.sortKey || !onSortChange) return
+    if (sort?.key !== column.sortKey) {
+      onSortChange({ key: column.sortKey, direction: 'asc' })
+    } else {
+      onSortChange({ key: column.sortKey, direction: sort.direction === 'asc' ? 'desc' : 'asc' })
+    }
   }
 
   const sortedData = (() => {
     if (!data || !sort) return data
-    const sortColumn = columns[sort.columnIndex]
+    const sortColumn = columns.find((column) => column.sortKey === sort.key)
     if (!sortColumn?.sortValue) return data
     const { sortValue } = sortColumn
     const direction = sort.direction === 'asc' ? 1 : -1
@@ -79,14 +99,14 @@ export default function Table<T>({
                   scope="col"
                   className="px-4 py-2 font-medium text-gray-600 dark:text-gray-300"
                 >
-                  {column.sortValue ? (
+                  {column.sortKey ? (
                     <button
                       type="button"
-                      onClick={() => handleSort(index)}
+                      onClick={() => handleSort(column)}
                       className="inline-flex cursor-pointer items-center gap-1 hover:text-gray-900 dark:hover:text-gray-100"
                     >
                       {column.header}
-                      {sort?.columnIndex === index ? (
+                      {sort?.key === column.sortKey ? (
                         sort.direction === 'asc' ? (
                           <ArrowUp className="h-3.5 w-3.5" />
                         ) : (

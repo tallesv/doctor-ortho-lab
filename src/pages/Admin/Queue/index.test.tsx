@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeAll, afterEach, afterAll } from 'vitest
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { MemoryRouter, Routes, Route } from 'react-router'
+import { MemoryRouter, Routes, Route, useLocation } from 'react-router'
 import { setupServer } from 'msw/node'
 import { http, HttpResponse } from 'msw'
 import AdminQueuePage from './index'
@@ -72,14 +72,20 @@ beforeAll(() => server.listen({ onUnhandledRequest: 'error' }))
 afterEach(() => server.resetHandlers())
 afterAll(() => server.close())
 
-function renderPage() {
+function LocationDisplay() {
+  const location = useLocation()
+  return <div data-testid="location">{location.pathname + location.search}</div>
+}
+
+function renderPage(initialEntries = ['/admin']) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
     <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={['/admin']}>
+      <MemoryRouter initialEntries={initialEntries}>
         <Routes>
           <Route path="/admin" element={<AdminQueuePage />} />
         </Routes>
+        <LocationDisplay />
       </MemoryRouter>
     </QueryClientProvider>,
   )
@@ -183,5 +189,43 @@ describe('AdminQueuePage', () => {
     orderNumberCells = screen.getAllByText(/^OS-2026-/)
     expect(orderNumberCells[0]).toHaveTextContent('OS-2026-007')
     expect(orderNumberCells[1]).toHaveTextContent('OS-2026-001')
+  })
+
+  it('defaults to Atualizado em descending, listing the most recently updated order first', async () => {
+    renderPage()
+
+    await waitFor(() =>
+      expect(screen.getByText(RAW_SERVICE_ORDERS[0].order_number)).toBeInTheDocument(),
+    )
+
+    const orderNumberCells = screen.getAllByText(/^OS-2026-/)
+    expect(orderNumberCells[0]).toHaveTextContent('OS-2026-007')
+    expect(orderNumberCells[1]).toHaveTextContent('OS-2026-001')
+  })
+
+  it('reads the initial sort from sortBy/sortOrder query params', async () => {
+    renderPage(['/admin?sortBy=createdAt&sortOrder=asc'])
+
+    await waitFor(() =>
+      expect(screen.getByText(RAW_SERVICE_ORDERS[0].order_number)).toBeInTheDocument(),
+    )
+
+    const orderNumberCells = screen.getAllByText(/^OS-2026-/)
+    expect(orderNumberCells[0]).toHaveTextContent('OS-2026-001')
+    expect(orderNumberCells[1]).toHaveTextContent('OS-2026-007')
+  })
+
+  it('writes sortBy and sortOrder into the URL when a sortable header is clicked', async () => {
+    const user = userEvent.setup()
+    renderPage()
+
+    await waitFor(() =>
+      expect(screen.getByText(RAW_SERVICE_ORDERS[0].order_number)).toBeInTheDocument(),
+    )
+
+    await user.click(screen.getByRole('button', { name: /Criado em/ }))
+
+    expect(screen.getByTestId('location')).toHaveTextContent('sortBy=createdAt')
+    expect(screen.getByTestId('location')).toHaveTextContent('sortOrder=asc')
   })
 })
