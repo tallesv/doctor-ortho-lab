@@ -23,21 +23,14 @@ const OPINION_LABEL: Record<RealPlanningOpinion, string> = {
 
 export default function RealServiceOrderDetailPage() {
   const { id = '' } = useParams()
-  const { role, user } = useAuth()
+  const { role } = useAuth()
   const { data: os, isLoading, isError } = realServiceOrdersByBranchHooks.useGet(id)
 
   if (isLoading) {
     return <p className="text-sm text-gray-500 dark:text-gray-400">Carregando...</p>
   }
 
-  // The backend does no server-side auth — every endpoint trusts the client
-  // (see CLAUDE.md's "Auth & Roles" section). This is a frontend-only
-  // convenience check, not a real security boundary: it stops an
-  // orthodontist from viewing another orthodontist's order by editing the
-  // URL, but a determined client could still call the API directly.
-  const forbidden = Boolean(os) && role === 'orthodontist' && os!.orthodontist.firebaseId !== user?.uid
-
-  if (isError || !os || forbidden) {
+  if (isError || !os) {
     return (
       <p className="text-sm text-red-600 dark:text-red-400">
         Não foi possível carregar a ordem de serviço.
@@ -140,17 +133,9 @@ export default function RealServiceOrderDetailPage() {
         </div>
       </div>
 
-      {role === 'admin' || role === 'orthodontist' ? (
-        <EditableReportSection os={os} />
-      ) : (
-        <ReportSection os={os} />
-      )}
+      {role === 'admin' ? <EditableReportSection os={os} /> : <ReportSection os={os} />}
 
-      {role === 'admin' || role === 'orthodontist' ? (
-        <ImagesSection os={os} />
-      ) : (
-        <ReadOnlyImagesSection os={os} />
-      )}
+      {role === 'admin' ? <ImagesSection os={os} /> : <ReadOnlyImagesSection os={os} />}
     </div>
   )
 }

@@ -165,26 +165,10 @@ describe('RealServiceOrderDetailPage', () => {
     ).toBeInTheDocument()
   })
 
-  it('shows the error message instead of the data when a different orthodontist tries to view the order', async () => {
+  it('shows the data for a dentist-mapped admin viewing an order that is not their own', async () => {
     mockedUseAuth.mockReturnValue({
       user: { uid: 'firebase_some_other_orthodontist' } as never,
-      role: 'orthodontist',
-      loading: false,
-      signIn: vi.fn(),
-      signOut: vi.fn(),
-    })
-    renderDetail('3')
-
-    expect(
-      await screen.findByText('Não foi possível carregar a ordem de serviço.'),
-    ).toBeInTheDocument()
-    expect(screen.queryByRole('heading')).not.toBeInTheDocument()
-  })
-
-  it('shows the data when the signed-in orthodontist views their own order', async () => {
-    mockedUseAuth.mockReturnValue({
-      user: { uid: 'firebase_123456' } as never,
-      role: 'orthodontist',
+      role: 'admin',
       loading: false,
       signIn: vi.fn(),
       signOut: vi.fn(),
@@ -225,23 +209,5 @@ describe('RealServiceOrderDetailPage', () => {
     expect(screen.getAllByText('Aguardando envio')).toHaveLength(5)
     expect(screen.queryByLabelText('Relatório do Sumário')).not.toBeInTheDocument()
     expect(screen.queryByLabelText('Imagem 01')).not.toBeInTheDocument()
-  })
-
-  it('shows the editable report and images upload sections for the orthodontist who owns the order', async () => {
-    mockedUseAuth.mockReturnValue({
-      user: { uid: 'firebase_123456' } as never,
-      role: 'orthodontist',
-      loading: false,
-      signIn: vi.fn(),
-      signOut: vi.fn(),
-    })
-    renderDetail('3')
-
-    expect(
-      await screen.findByRole('heading', { name: 'Relatório de Programação' }),
-    ).toBeInTheDocument()
-    expect(screen.getByLabelText('Relatório do Sumário')).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Imagens' })).toBeInTheDocument()
-    expect(screen.getByLabelText('Imagem 01')).toBeInTheDocument()
   })
 })
