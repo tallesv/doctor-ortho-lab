@@ -79,12 +79,6 @@ describe('AppRoutes', () => {
     expect(screen.getByRole('link', { name: /Fila de Solicitações/ })).toBeInTheDocument()
   })
 
-  it("redirects an orthodontist away from an admin route to their own home", () => {
-    mockAuth('orthodontist')
-    renderAt('/admin')
-    expect(screen.getByRole('heading', { name: 'Meus Relatórios' })).toBeInTheDocument()
-  })
-
   it('redirects the root path to the role home', () => {
     mockAuth('documentation_center')
     renderAt('/')
@@ -115,52 +109,6 @@ describe('AppRoutes', () => {
     ).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Nova Solicitação' })).toBeInTheDocument()
     expect(screen.queryByText('Dados da requisição')).not.toBeInTheDocument()
-  })
-
-  it('renders the real OS detail page at /orto/:id for an orthodontist', async () => {
-    // uid matches the fixture's orthodontist.firebase_id below — this test
-    // exercises the "orthodontist viewing their own order" path, not the
-    // ownership guard itself (see RealDetail/index.test.tsx for that).
-    mockAuth('orthodontist', 'firebase_123456')
-    server.use(
-      http.get('*/service_orders/:id', () =>
-        HttpResponse.json({
-          id: 7,
-          branch_id: 3,
-          orthodontist_id: 1,
-          order_number: 'OS-2026-007',
-          status: 'sent',
-          request_date: '2026-08-08',
-          response_date: null,
-          patient_name: 'Paciente Exemplo',
-          age: 12,
-          dentition: 'permanent',
-          opinion: 'orthodontic',
-          upper_arch: null,
-          lower_arch: null,
-          profile_teleradiography: null,
-          created_at: '2026-08-08T10:00:00.000Z',
-          updated_at: '2026-08-08T10:00:00.000Z',
-          branch: { id: 3, documentation_center_id: 4, name: 'Filial Paulista' },
-          orthodontist: {
-            id: 1,
-            name: 'Dr. Exemplo',
-            email: 'exemplo@clinicabr.com',
-            phone_number: '(11) 99999-9999',
-            specialty: 'Ortodontia',
-            firebase_id: 'firebase_123456',
-          },
-        }),
-      ),
-    )
-    renderAt('/orto/7')
-
-    expect(
-      await screen.findByRole('heading', {
-        name: 'Assistente Automático - Filial Paulista',
-      }),
-    ).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Dados da requisição' })).toBeInTheDocument()
   })
 
   it('renders the OS detail page at /admin/relatorios/:id for an admin', async () => {

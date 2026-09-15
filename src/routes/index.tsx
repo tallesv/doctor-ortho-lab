@@ -10,7 +10,6 @@ import SignUpPage from '@/pages/SignUp'
 import CentroOverviewPage from '@/pages/Centro/Overview'
 import CentroServiceOrdersPage from '@/pages/Centro/ServiceOrders'
 import CentroBranchesPage from '@/pages/Centro/Branches'
-import OrtoReportsPage from '@/pages/Orto/Reports'
 import AdminQueuePage from '@/pages/Admin/Queue'
 import AdminDocumentationCentersPage from '@/pages/Admin/DocumentationCenters'
 import AdminReportsPage from '@/pages/Admin/Reports'
@@ -44,13 +43,6 @@ export default function AppRoutes() {
           <Route path="/centro/ordens-de-servico/:id" element={<RealServiceOrderDetailPage />} />
           <Route path="/centro/ortodontistas" element={<CadastrarOrtodontistaPage />} />
           <Route path="/centro/filiais" element={<CentroBranchesPage />} />
-        </Route>
-      </Route>
-
-      <Route element={<ProtectedRoute allowedRoles={['orthodontist']} />}>
-        <Route element={<DefaultLayout />}>
-          <Route path="/orto" element={<OrtoReportsPage />} />
-          <Route path="/orto/:id" element={<RealServiceOrderDetailPage />} />
         </Route>
       </Route>
 
