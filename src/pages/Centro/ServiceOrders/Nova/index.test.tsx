@@ -57,6 +57,18 @@ const RAW_USERS = [
   },
 ]
 
+const RAW_PATIENTS = [
+  {
+    id: 501,
+    name: 'Paciente Existente',
+    gender: 'Feminino',
+    age: 10,
+    user_id: 1,
+    created_at: '2026-08-01T00:00:00.000Z',
+    updated_at: '2026-08-01T00:00:00.000Z',
+  },
+]
+
 function rawServiceOrder(overrides: Record<string, unknown> = {}) {
   return {
     id: 99,
@@ -98,6 +110,7 @@ const server = setupServer(
       users: RAW_USERS,
     }),
   ),
+  http.get('*/users/:firebaseId/patients', () => HttpResponse.json(RAW_PATIENTS)),
 )
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }))
@@ -194,6 +207,52 @@ describe('NewServiceOrderPage', () => {
     expect(await screen.findByText('Dra. Ana Souza (ana.souza@clinica.com.br)')).toBeInTheDocument()
     expect(screen.getByText('Dr. Bruno Lima (bruno.lima@clinica.com.br)')).toBeInTheDocument()
     expect(screen.queryByText(/Centro Exemplo/)).not.toBeInTheDocument()
+  })
+
+  it('disables the Paciente search-select until an orthodontist is selected', () => {
+    renderPage(LOCAL_BRANCH.id)
+
+    expect(screen.getByLabelText('Paciente')).toBeDisabled()
+  })
+
+  it('enables the Paciente search-select once an orthodontist is selected, listing their patients', async () => {
+    const user = userEvent.setup()
+    renderPage(LOCAL_BRANCH.id)
+
+    await selectOrthodontist(user)
+    await waitFor(() => expect(screen.getByLabelText('Paciente')).not.toBeDisabled())
+
+    await user.click(screen.getByLabelText('Paciente'))
+    expect(await screen.findByText('Paciente Existente (10 anos)')).toBeInTheDocument()
+  })
+
+  it('clears the selected patient when the orthodontist changes', async () => {
+    const user = userEvent.setup()
+    renderPage(LOCAL_BRANCH.id)
+
+    await selectOrthodontist(user)
+    await waitFor(() => expect(screen.getByLabelText('Paciente')).not.toBeDisabled())
+    await user.click(screen.getByLabelText('Paciente'))
+    await user.click(await screen.findByText('Paciente Existente (10 anos)'))
+    expect(screen.getByLabelText('Paciente')).toHaveValue('Paciente Existente (10 anos)')
+
+    await user.click(screen.getByLabelText('Ortodontista'))
+    await user.click(await screen.findByText('Dr. Bruno Lima (bruno.lima@clinica.com.br)'))
+
+    expect(screen.getByLabelText('Paciente')).toHaveValue('')
+  })
+
+  it('shows an inline error but does not block submit when the patients list fails to load', async () => {
+    const user = userEvent.setup()
+    server.use(http.get('*/users/:firebaseId/patients', () => new HttpResponse(null, { status: 500 })))
+    renderPage(LOCAL_BRANCH.id)
+
+    await selectOrthodontist(user)
+
+    expect(
+      await screen.findByText('Não foi possível carregar a lista de pacientes.'),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Enviar' })).toBeEnabled()
   })
 
   it('shows a validation error when no orthodontist is selected on submit', async () => {

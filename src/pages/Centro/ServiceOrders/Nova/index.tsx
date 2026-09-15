@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { useForm, Controller } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -7,6 +7,7 @@ import { useAuth } from '@/hooks/auth'
 import { branchHooks } from '@/shared/api/Branches'
 import { useCreateBranchServiceOrder } from '@/shared/api/RealServiceOrders'
 import { useOrthodontistsQuery } from '@/shared/api/Users/useOrthodontistsQuery'
+import { usePatientsQuery } from '@/shared/api/Patients/usePatientsQuery'
 import { useFileUpload } from '@/hooks/useFileUpload'
 import { ApiError } from '@/client/api'
 import Button from '@/components/Button'
@@ -147,6 +148,20 @@ export default function NewServiceOrderPage() {
     resolver: zodResolver(newServiceOrderSchema),
     defaultValues: { planningOpinion: 'orthodontic', patientMode: 'existing' },
   })
+
+  const watchedOrthodontist = watch('orthodontist')
+
+  const {
+    data: patients,
+    isLoading: isLoadingPatients,
+    isError: isPatientsError,
+  } = usePatientsQuery(watchedOrthodontist?.firebaseId)
+
+  useEffect(() => {
+    setValue('patient', undefined)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only the orthodontist identity should trigger this, not setValue's identity
+  }, [watchedOrthodontist])
+
   const upperArchUpload = useFileUpload()
   const lowerArchUpload = useFileUpload()
   const teleRxUpload = useFileUpload()
@@ -307,7 +322,29 @@ export default function NewServiceOrderPage() {
             </button>
           </div>
 
-          {watchedPatientMode === 'new' && (
+          {watchedPatientMode === 'existing' ? (
+            <Controller
+              name="patient"
+              control={control}
+              render={({ field }) => (
+                <SearchSelect<RealPatient>
+                  label="Paciente"
+                  options={patients ?? []}
+                  isLoading={isLoadingPatients}
+                  disabled={!watchedOrthodontist}
+                  placeholder={
+                    !watchedOrthodontist ? 'Selecione um ortodontista primeiro' : undefined
+                  }
+                  getOptionKey={(p) => p.id}
+                  getOptionLabel={(p) => `${p.name} (${p.age} anos)`}
+                  getOptionSearchText={(p) => p.name}
+                  value={field.value ?? null}
+                  onChange={field.onChange}
+                  error={errors.patient?.message}
+                />
+              )}
+            />
+          ) : (
             <div className="flex flex-col gap-4">
               <div className="grid gap-4 sm:grid-cols-2">
                 <Input
@@ -344,11 +381,11 @@ export default function NewServiceOrderPage() {
               </fieldset>
             </div>
           )}
-          {/* Temporary/interim rendering for Stage A only — the full,
-              always-rendered patient error UI arrives inside the
-              SearchSelect in Stage B, which replaces this entire block. */}
-          {watchedPatientMode === 'existing' && errors.patient?.message && (
-            <p className="text-xs text-red-500">{errors.patient.message}</p>
+
+          {isPatientsError && (
+            <p className="text-sm text-red-600 dark:text-red-400">
+              Não foi possível carregar a lista de pacientes.
+            </p>
           )}
         </div>
 
