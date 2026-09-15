@@ -8,6 +8,7 @@ import { branchHooks } from '@/shared/api/Branches'
 import { useCreateBranchServiceOrder } from '@/shared/api/RealServiceOrders'
 import { useOrthodontistsQuery } from '@/shared/api/Users/useOrthodontistsQuery'
 import { usePatientsQuery } from '@/shared/api/Patients/usePatientsQuery'
+import { useCreatePatientMutation } from '@/shared/api/Patients/useCreatePatientMutation'
 import { useFileUpload } from '@/hooks/useFileUpload'
 import { ApiError } from '@/client/api'
 import Button from '@/components/Button'
@@ -149,6 +150,7 @@ export default function NewServiceOrderPage() {
     defaultValues: { planningOpinion: 'orthodontic', patientMode: 'existing' },
   })
 
+  // eslint-disable-next-line react-hooks/incompatible-library -- React Hook Form's watch() is inherently unmemoizable by the compiler; this is expected/safe here, same as elsewhere in this file
   const watchedOrthodontist = watch('orthodontist')
 
   const {
@@ -168,14 +170,17 @@ export default function NewServiceOrderPage() {
   const image1Upload = useFileUpload()
   const image2Upload = useFileUpload()
   const image3Upload = useFileUpload()
+  const createPatient = useCreatePatientMutation()
   const { mutate, isPending: isCreating, error: createError } = useCreateBranchServiceOrder()
   const [uploadError, setUploadError] = useState(false)
+  const [patientError, setPatientError] = useState(false)
 
   const orthodontistNotFound =
     createError instanceof ApiError && [404, 422].includes(createError.status)
 
   const isSubmitting =
     isCreating ||
+    createPatient.isPending ||
     upperArchUpload.isPending ||
     lowerArchUpload.isPending ||
     teleRxUpload.isPending ||
@@ -201,6 +206,32 @@ export default function NewServiceOrderPage() {
 
   async function onSubmit(values: NewServiceOrderFormValues) {
     setUploadError(false)
+    setPatientError(false)
+
+    let patientId: string
+    let resolvedPatientName: string
+    let resolvedAge: number
+
+    if (values.patientMode === 'existing') {
+      patientId = values.patient!.id
+      resolvedPatientName = values.patient!.name
+      resolvedAge = values.patient!.age
+    } else {
+      try {
+        const patient = await createPatient.mutateAsync({
+          firebaseId: values.orthodontist.firebaseId,
+          name: values.patientName!,
+          age: values.age!,
+          gender: values.patientGender!,
+        })
+        patientId = patient.id
+        resolvedPatientName = patient.name
+        resolvedAge = patient.age
+      } catch {
+        setPatientError(true)
+        return
+      }
+    }
 
     let upperArchScan: string
     let lowerArchScan: string
@@ -251,8 +282,9 @@ export default function NewServiceOrderPage() {
         branchId,
         orthodontistFirebaseId: values.orthodontist.firebaseId,
         orderNumber: values.number,
-        patientName: values.patientName,
-        age: values.age,
+        patientId,
+        patientName: resolvedPatientName,
+        age: resolvedAge,
         dentition: 'permanent',
         opinion: values.planningOpinion,
         upperArch: upperArchScan,
@@ -522,6 +554,11 @@ export default function NewServiceOrderPage() {
         {!isBranchesError && !isLoadingBranches && !hasCredits && (
           <p className="text-sm text-red-600 dark:text-red-400">
             Sem créditos disponíveis nesta filial.
+          </p>
+        )}
+        {patientError && (
+          <p className="text-sm text-red-600 dark:text-red-400">
+            Não foi possível cadastrar o paciente. Tente novamente.
           </p>
         )}
         {uploadError && (

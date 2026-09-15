@@ -111,6 +111,17 @@ const server = setupServer(
     }),
   ),
   http.get('*/users/:firebaseId/patients', () => HttpResponse.json(RAW_PATIENTS)),
+  http.post('*/users/:firebaseId/patients', () =>
+    HttpResponse.json({
+      id: 777,
+      name: 'Maria Silva',
+      gender: 'Feminino',
+      age: 14,
+      user_id: 1,
+      created_at: '2026-08-18T10:00:00.000Z',
+      updated_at: '2026-08-18T10:00:00.000Z',
+    }),
+  ),
 )
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }))
@@ -174,8 +185,10 @@ async function selectOrthodontist(user: ReturnType<typeof userEvent.setup>) {
 
 async function fillRequiredFields(user: ReturnType<typeof userEvent.setup>, orderNumber: string) {
   await selectOrthodontist(user)
+  await user.click(screen.getByRole('button', { name: '+ Cadastrar novo paciente' }))
   await user.type(screen.getByLabelText('Nome do Paciente'), 'Maria Silva')
   await user.type(screen.getByLabelText('Idade do Paciente'), '14')
+  await user.click(screen.getByRole('radio', { name: 'Feminino' }))
   await user.type(screen.getByLabelText('Ordem de Serviço / Número / Registro'), orderNumber)
   await user.upload(
     screen.getByLabelText('Envio do escaneamento do arco superior'),
@@ -401,6 +414,7 @@ describe('NewServiceOrderPage', () => {
       dentition: 'permanent',
       opinion: 'ortho_surgical',
     })
+    expect(capturedBody!.service_order!.patient_id).toBe('777')
     // Each field must be asserted against ITS OWN expected filename and the
     // shared branchId, so a field-swap or a missing branchId segment in the
     // storage path would make this test fail.
@@ -416,6 +430,76 @@ describe('NewServiceOrderPage', () => {
     expect(capturedBody!.service_order).not.toHaveProperty('image1')
     expect(capturedBody!.service_order).not.toHaveProperty('image2')
     expect(capturedBody!.service_order).not.toHaveProperty('image3')
+  })
+
+  it('submits with an existing patient, skipping patient creation entirely', async () => {
+    const user = userEvent.setup()
+    let patientCreateCalled = false
+    let capturedBody: { service_order?: Record<string, unknown> } | null = null
+    server.use(
+      http.post('*/users/:firebaseId/patients', () => {
+        patientCreateCalled = true
+        return HttpResponse.json({
+          id: 999,
+          name: 'Não deveria ser usado',
+          gender: 'Masculino',
+          age: 1,
+          user_id: 1,
+          created_at: '2026-08-18T10:00:00.000Z',
+          updated_at: '2026-08-18T10:00:00.000Z',
+        })
+      }),
+      http.post('*/branches/:branchId/service_orders', async ({ request }) => {
+        capturedBody = (await request.json()) as typeof capturedBody
+        return HttpResponse.json(rawServiceOrder())
+      }),
+    )
+    renderPage(LOCAL_BRANCH.id)
+
+    await selectOrthodontist(user)
+    await waitFor(() => expect(screen.getByLabelText('Paciente')).not.toBeDisabled())
+    await user.click(screen.getByLabelText('Paciente'))
+    await user.click(await screen.findByText('Paciente Existente (10 anos)'))
+    await user.type(screen.getByLabelText('Ordem de Serviço / Número / Registro'), 'OS-04444')
+    await user.upload(
+      screen.getByLabelText('Envio do escaneamento do arco superior'),
+      makeFile('superior.stl'),
+    )
+    await user.upload(
+      screen.getByLabelText('Envio do escaneamento do arco inferior'),
+      makeFile('inferior.stl'),
+    )
+    await user.upload(screen.getByLabelText('Envio telerradiografia de perfil'), makeFile('perfil.jpg'))
+
+    await user.click(screen.getByRole('button', { name: 'Enviar' }))
+
+    expect(await screen.findByText('lista de ordens')).toBeInTheDocument()
+    expect(patientCreateCalled).toBe(false)
+    expect(capturedBody!.service_order!.patient_id).toBe('501')
+    expect(capturedBody!.service_order!.patient_name).toBe('Paciente Existente')
+    expect(capturedBody!.service_order!.age).toBe(10)
+  })
+
+  it('shows an inline error and does not create the service order when patient creation fails', async () => {
+    const user = userEvent.setup()
+    let osCreateCalled = false
+    server.use(
+      http.post('*/users/:firebaseId/patients', () => new HttpResponse(null, { status: 500 })),
+      http.post('*/branches/:branchId/service_orders', () => {
+        osCreateCalled = true
+        return HttpResponse.json(rawServiceOrder())
+      }),
+    )
+    renderPage(LOCAL_BRANCH.id)
+
+    await fillRequiredFields(user, 'OS-03333')
+    await user.click(screen.getByRole('button', { name: 'Enviar' }))
+
+    expect(
+      await screen.findByText('Não foi possível cadastrar o paciente. Tente novamente.'),
+    ).toBeInTheDocument()
+    expect(screen.queryByText('lista de ordens')).not.toBeInTheDocument()
+    expect(osCreateCalled).toBe(false)
   })
 
   it('creates the service order without requiring any of the three optional images', async () => {
