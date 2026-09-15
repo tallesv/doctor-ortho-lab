@@ -21,7 +21,6 @@ import type { Role } from '@/@types'
 // eslint-disable-next-line react-refresh/only-export-components -- ROLE_HOME_PATH is reused by routes/index.tsx (Task 13) alongside this guard component
 export const ROLE_HOME_PATH: Record<Role, string> = {
   documentation_center: '/centro',
-  orthodontist: '/orto',
   admin: '/admin',
 }
 

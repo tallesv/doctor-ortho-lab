@@ -20,7 +20,6 @@ function renderProtected(allowedRoles: Role[], initialPath = '/protected') {
         </Route>
         <Route path="/login" element={<div>Login page</div>} />
         <Route path="/centro" element={<div>Centro home</div>} />
-        <Route path="/orto" element={<div>Orto home</div>} />
       </Routes>
     </MemoryRouter>,
   )
@@ -47,13 +46,13 @@ describe('ProtectedRoute', () => {
   it("redirects to the user's home when authenticated with the wrong role", () => {
     mockedUseAuth.mockReturnValue({
       user: { uid: '1' } as never,
-      role: 'orthodontist',
+      role: 'documentation_center',
       loading: false,
       signIn: vi.fn(),
       signOut: vi.fn(),
     })
     renderProtected(['admin'])
-    expect(screen.getByText('Orto home')).toBeInTheDocument()
+    expect(screen.getByText('Centro home')).toBeInTheDocument()
   })
 
   it('renders the protected content when the role matches', () => {
