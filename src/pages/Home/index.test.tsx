@@ -38,7 +38,6 @@ describe('HomePage', () => {
   it('lists every page accessible to the documentation_center role, linking to each', () => {
     renderHome('documentation_center')
 
-    expect(screen.getByRole('link', { name: /Visão Geral/ })).toHaveAttribute('href', '/centro')
     expect(screen.getByRole('link', { name: /Ordens de Serviço/ })).toHaveAttribute(
       'href',
       '/centro/ordens-de-servico',

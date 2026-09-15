@@ -62,7 +62,7 @@ describe('AppRoutes', () => {
 
   it('redirects unauthenticated visitors from a protected route to /login', () => {
     mockAuth(null)
-    renderAt('/centro')
+    renderAt('/centro/filiais')
     expect(screen.getByRole('heading', { name: 'Entrar' })).toBeInTheDocument()
   })
 
@@ -97,7 +97,7 @@ describe('AppRoutes', () => {
     mockAuth('documentation_center')
     renderAt('/home')
     expect(
-      within(screen.getByRole('main')).getByRole('link', { name: /Visão Geral/ }),
+      within(screen.getByRole('main')).getByRole('link', { name: /Ordens de Serviço/ }),
     ).toBeInTheDocument()
   })
 

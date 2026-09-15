@@ -11,7 +11,10 @@ describe('Sidebar', () => {
       </MemoryRouter>,
     )
 
-    expect(screen.getByRole('link', { name: /Visão Geral/ })).toHaveAttribute('href', '/centro')
+    expect(screen.getByRole('link', { name: /Ordens de Serviço/ })).toHaveAttribute(
+      'href',
+      '/centro/ordens-de-servico',
+    )
     expect(screen.getByRole('link', { name: /Filiais/ })).toHaveAttribute('href', '/centro/filiais')
     expect(screen.queryByText('Fila de Solicitações')).not.toBeInTheDocument()
   })
@@ -24,9 +27,12 @@ describe('Sidebar', () => {
     )
 
     // The visible <span> label is gone...
-    expect(screen.queryByText('Visão Geral')).not.toBeInTheDocument()
+    expect(screen.queryByText('Ordens de Serviço')).not.toBeInTheDocument()
     // ...but the icon-only link is still named for screen readers.
-    expect(screen.getByRole('link', { name: 'Visão Geral' })).toHaveAttribute('href', '/centro')
+    expect(screen.getByRole('link', { name: 'Ordens de Serviço' })).toHaveAttribute(
+      'href',
+      '/centro/ordens-de-servico',
+    )
   })
 
   it('renders nothing when role is null', () => {

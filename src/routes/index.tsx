@@ -7,7 +7,6 @@ import DefaultLayout from '@/layout/DefaultLayout'
 import LoginLayout from '@/layout/LoginLayout'
 import LoginPage from '@/pages/Login'
 import SignUpPage from '@/pages/SignUp'
-import CentroOverviewPage from '@/pages/Centro/Overview'
 import CentroServiceOrdersPage from '@/pages/Centro/ServiceOrders'
 import CentroBranchesPage from '@/pages/Centro/Branches'
 import AdminQueuePage from '@/pages/Admin/Queue'
@@ -44,7 +43,6 @@ export default function AppRoutes() {
 
       <Route element={<ProtectedRoute allowedRoles={['documentation_center']} />}>
         <Route element={<DefaultLayout />}>
-          <Route path="/centro" element={<CentroOverviewPage />} />
           <Route path="/centro/ordens-de-servico" element={<CentroServiceOrdersPage />} />
           <Route path="/centro/ordens-de-servico/nova" element={<NewServiceOrderPage />} />
           <Route path="/centro/ordens-de-servico/:id" element={<RealServiceOrderDetailPage />} />
