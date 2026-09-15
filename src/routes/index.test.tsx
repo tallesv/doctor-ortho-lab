@@ -165,4 +165,16 @@ describe('AppRoutes', () => {
     renderAt('/admin/ortodontistas')
     expect(screen.getByRole('heading', { name: 'Cadastrar Ortodontista' })).toBeInTheDocument()
   })
+
+  it('redirects an authenticated user hitting the removed /orto path to their role home', () => {
+    mockAuth('admin')
+    renderAt('/orto')
+    expect(screen.getByRole('heading', { name: 'Fila de Solicitações' })).toBeInTheDocument()
+  })
+
+  it('redirects an unauthenticated visitor hitting an unmatched path to /login', () => {
+    mockAuth(null)
+    renderAt('/some-removed-path')
+    expect(screen.getByRole('heading', { name: 'Entrar' })).toBeInTheDocument()
+  })
 })

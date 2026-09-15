@@ -55,6 +55,8 @@ export default function AppRoutes() {
           <Route path="/admin/relatorios/:id" element={<RealServiceOrderDetailPage />} />
         </Route>
       </Route>
+
+      <Route path="*" element={<RootRedirect />} />
     </Routes>
   )
 }

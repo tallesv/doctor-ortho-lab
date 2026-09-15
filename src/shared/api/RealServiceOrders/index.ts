@@ -5,14 +5,10 @@ import { keysToCamelCase, keysToSnakeCase } from '@/shared/api/caseTransform'
 import { createResourceHooks } from '@/shared/api/createResourceHooks'
 import type { RealServiceOrder, CreateBranchServiceOrderInput } from '@/@types'
 
-// Two hook sets share the same flat resource — useGet always resolves
-// `/service_orders/{id}` regardless of which one is used — but differ in
-// their list path. The real backend exposes two different collection
-// routes for the same resource: one branch-scoped (Centro's list) and one
-// user-scoped (Orto's list, and also usable for a Centro-wide view). Only
-// useList and useGet are exercised by this plan; useCreate/useUpdate/
-// useDelete exist because createResourceHooks always returns them, but
-// creation lands in a later sub-project.
+// useGet always resolves `/service_orders/{id}`. Only useList and useGet
+// are exercised by this plan; useCreate/useUpdate/useDelete exist because
+// createResourceHooks always returns them, but creation lands in a later
+// sub-project.
 export const realServiceOrdersByBranchHooks = createResourceHooks<RealServiceOrder>(
   'service_orders',
   {
@@ -22,21 +18,12 @@ export const realServiceOrdersByBranchHooks = createResourceHooks<RealServiceOrd
   },
 )
 
-export const realServiceOrdersByUserHooks = createResourceHooks<RealServiceOrder>(
-  'service_orders',
-  {
-    entityLabel: 'Ordem de Serviço',
-    paramKey: 'service_order',
-    collectionPath: '/users/{firebaseId}/service_orders',
-  },
-)
-
 // Admin-only: the real backend also exposes a flat, unscoped list — every
-// service order across every branch and center. Unlike the two sets above,
-// no `collectionPath` override is passed, so `useList()` falls back to
+// service order across every branch and center. Unlike the set above, no
+// `collectionPath` override is passed, so `useList()` falls back to
 // createResourceHooks' default flat path (`/service_orders`), matching the
-// already-flat path every hook set's `useGet` resolves to. Centro/Orto never
-// use this hook set — the Admin queue page is its only consumer.
+// already-flat path every hook set's `useGet` resolves to. Centro never
+// uses this hook set — the Admin queue page is its only consumer.
 export const realServiceOrdersHooks = createResourceHooks<RealServiceOrder>('service_orders', {
   entityLabel: 'Ordem de Serviço',
   paramKey: 'service_order',

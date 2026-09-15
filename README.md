@@ -5,12 +5,12 @@ are diagnostic imaging/documentation labs that serve orthodontists: a Center (wh
 branches, each with its own independent credit pool) pre-registers an orthodontist by
 email + date of birth, then uploads exam files (X-rays, photos, models) under a Service
 Order (OS). Those files are not visible to the orthodontist right away — the Dr. Orto
-admin team downloads them, analyzes them, and publishes a PDF report into the
-orthodontist's "Reports" tab. Service Orders carry real patient data — name and age,
-collected on Centro's "New Service Order" form and shown on the OS Detail page — with
-access gated by that page's existing role/ownership checks rather than by omitting the
-data from the UI. Three roles use the module: **Documentation Center**, **Orthodontist**,
-and **Admin**.
+admin team downloads them, analyzes them, and publishes a PDF report the orthodontist can
+then view. Service Orders carry real patient data — name and age, collected on Centro's
+"New Service Order" form and shown on the OS Detail page — with no ownership check
+restricting who can view a given order beyond broad role gating. Two roles use the
+module: **Documentation Center** and **Admin** (orthodontist/dentist-type users resolve
+to Admin as of the 2026-09-14 role merge — see `CLAUDE.md`'s "Auth & Roles" section).
 
 This app talks to the existing Doctor Ortho Rails backend, which is extended with a
 namespaced module (`DocumentationCenters::`) rather than a separate service.
@@ -181,8 +181,9 @@ utilities follow that class rather than the OS preference.
 Two things from `CLAUDE.md`'s "Auth & Roles" section are **not settled**, so don't treat
 the current implementation as final:
 
-1. **Role model unconfirmed.** This module assumes three top-level roles
-   (`documentation_center` / `orthodontist` / `admin`), read from a Firebase ID token
+1. **Role model unconfirmed.** This module now has two top-level roles
+   (`documentation_center` / `admin` — orthodontist/dentist-type users resolve to `admin`
+   as of the 2026-09-14 role merge), read from a Firebase ID token
    custom claim. The main Rails app's real role model has not been verified — if it only
    has e.g. `user`/`admin`, Documentation Center may need to become a sub-type rather than
    a new top-level role, which changes `ProtectedRoute.tsx` and `getAccessiblePaths.ts`
