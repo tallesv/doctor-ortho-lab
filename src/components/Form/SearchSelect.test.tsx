@@ -117,6 +117,21 @@ describe('SearchSelect', () => {
     expect(screen.getByLabelText('Ortodontista')).toHaveAttribute('placeholder', 'Carregando...')
   })
 
+  it('disables the input when disabled is true, independent of isLoading', () => {
+    renderSelect({ disabled: true })
+
+    expect(screen.getByLabelText('Ortodontista')).toBeDisabled()
+  })
+
+  it('does not open the dropdown on click or focus when disabled', async () => {
+    const user = userEvent.setup()
+    renderSelect({ disabled: true })
+
+    await user.click(screen.getByLabelText('Ortodontista'))
+
+    expect(screen.queryByText('Dra. Ana Souza (ana.souza@clinica.com.br)')).not.toBeInTheDocument()
+  })
+
   it('shows a "no results" message when the query matches nothing', async () => {
     const user = userEvent.setup()
     renderSelect()
