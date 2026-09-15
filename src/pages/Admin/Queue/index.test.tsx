@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeAll, afterEach, afterAll } from 'vitest'
 import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter, Routes, Route } from 'react-router'
 import { setupServer } from 'msw/node'
@@ -153,5 +154,34 @@ describe('AdminQueuePage', () => {
     expect(
       await screen.findByText('Nenhuma ordem de serviço encontrada.'),
     ).toBeInTheDocument()
+  })
+
+  it('shows Criado em and Atualizado em for each order, formatted as date and time', async () => {
+    renderPage()
+
+    const target = RAW_SERVICE_ORDERS[0]
+    await waitFor(() => expect(screen.getByText(target.order_number)).toBeInTheDocument())
+
+    const row = screen.getByText(target.order_number).closest('tr')!
+    expect(within(row).getAllByText('08/08/2026, 07:00')).toHaveLength(2)
+  })
+
+  it('sorts by Criado em ascending, then descending, on header clicks', async () => {
+    const user = userEvent.setup()
+    renderPage()
+
+    await waitFor(() =>
+      expect(screen.getByText(RAW_SERVICE_ORDERS[0].order_number)).toBeInTheDocument(),
+    )
+
+    await user.click(screen.getByRole('button', { name: /Criado em/ }))
+    let orderNumberCells = screen.getAllByText(/^OS-2026-/)
+    expect(orderNumberCells[0]).toHaveTextContent('OS-2026-001')
+    expect(orderNumberCells[1]).toHaveTextContent('OS-2026-007')
+
+    await user.click(screen.getByRole('button', { name: /Criado em/ }))
+    orderNumberCells = screen.getAllByText(/^OS-2026-/)
+    expect(orderNumberCells[0]).toHaveTextContent('OS-2026-007')
+    expect(orderNumberCells[1]).toHaveTextContent('OS-2026-001')
   })
 })

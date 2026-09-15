@@ -6,10 +6,15 @@ import Table from './Table'
 interface Row {
   id: string
   label: string
+  value: number
 }
 
 function makeRows(count: number): Row[] {
-  return Array.from({ length: count }, (_, i) => ({ id: `row-${i + 1}`, label: `Item ${i + 1}` }))
+  return Array.from({ length: count }, (_, i) => ({
+    id: `row-${i + 1}`,
+    label: `Item ${i + 1}`,
+    value: i + 1,
+  }))
 }
 
 const columns = [{ header: 'Item', cell: (row: Row) => row.label }]
@@ -251,5 +256,133 @@ describe('Table', () => {
     expect(screen.getByText('Mostrando 1–10 de 15')).toBeInTheDocument()
     expect(screen.getByText('Página 1 de 2')).toBeInTheDocument()
     expect(screen.getByText('Item 1')).toBeInTheDocument()
+  })
+
+  describe('sorting', () => {
+    const sortableColumns = [
+      { header: 'Item', cell: (row: Row) => row.label },
+      { header: 'Valor', cell: (row: Row) => String(row.value), sortValue: (row: Row) => row.value },
+    ]
+
+    function reversedRows(count: number): Row[] {
+      return makeRows(count).reverse()
+    }
+
+    it('renders a plain header (not a button) for columns without sortValue', () => {
+      render(
+        <Table
+          columns={sortableColumns}
+          data={makeRows(3)}
+          getRowKey={(row: Row) => row.id}
+          errorText="Erro"
+          emptyText="Vazio"
+        />,
+      )
+
+      expect(screen.queryByRole('button', { name: 'Item' })).not.toBeInTheDocument()
+      expect(screen.getByRole('columnheader', { name: 'Item' })).toBeInTheDocument()
+    })
+
+    it('renders a clickable header for columns with sortValue', () => {
+      render(
+        <Table
+          columns={sortableColumns}
+          data={makeRows(3)}
+          getRowKey={(row: Row) => row.id}
+          errorText="Erro"
+          emptyText="Vazio"
+        />,
+      )
+
+      expect(screen.getByRole('button', { name: /Valor/ })).toBeInTheDocument()
+    })
+
+    it('sorts ascending on the first click of a sortable header', async () => {
+      const user = userEvent.setup()
+      render(
+        <Table
+          columns={sortableColumns}
+          data={reversedRows(3)}
+          getRowKey={(row: Row) => row.id}
+          errorText="Erro"
+          emptyText="Vazio"
+        />,
+      )
+
+      await user.click(screen.getByRole('button', { name: /Valor/ }))
+
+      const rows = screen.getAllByRole('row').slice(1)
+      expect(rows[0]).toHaveTextContent('Item 1')
+      expect(rows[1]).toHaveTextContent('Item 2')
+      expect(rows[2]).toHaveTextContent('Item 3')
+    })
+
+    it('sorts descending on the second click of the same header', async () => {
+      const user = userEvent.setup()
+      render(
+        <Table
+          columns={sortableColumns}
+          data={makeRows(3)}
+          getRowKey={(row: Row) => row.id}
+          errorText="Erro"
+          emptyText="Vazio"
+        />,
+      )
+
+      const sortButton = screen.getByRole('button', { name: /Valor/ })
+      await user.click(sortButton)
+      await user.click(sortButton)
+
+      const rows = screen.getAllByRole('row').slice(1)
+      expect(rows[0]).toHaveTextContent('Item 3')
+      expect(rows[1]).toHaveTextContent('Item 2')
+      expect(rows[2]).toHaveTextContent('Item 1')
+    })
+
+    it('sorts ascending again on the third click of the same header', async () => {
+      const user = userEvent.setup()
+      render(
+        <Table
+          columns={sortableColumns}
+          data={reversedRows(3)}
+          getRowKey={(row: Row) => row.id}
+          errorText="Erro"
+          emptyText="Vazio"
+        />,
+      )
+
+      const sortButton = screen.getByRole('button', { name: /Valor/ })
+      await user.click(sortButton)
+      await user.click(sortButton)
+      await user.click(sortButton)
+
+      const rows = screen.getAllByRole('row').slice(1)
+      expect(rows[0]).toHaveTextContent('Item 1')
+      expect(rows[1]).toHaveTextContent('Item 2')
+      expect(rows[2]).toHaveTextContent('Item 3')
+    })
+
+    it('resets to page 1 when sorting while on a later page', async () => {
+      const user = userEvent.setup()
+      render(
+        <Table
+          columns={sortableColumns}
+          data={reversedRows(25)}
+          getRowKey={(row: Row) => row.id}
+          errorText="Erro"
+          emptyText="Vazio"
+          pageSize={10}
+        />,
+      )
+
+      await user.click(screen.getByRole('button', { name: 'Próxima' }))
+      expect(screen.getByText('Página 2 de 3')).toBeInTheDocument()
+
+      await user.click(screen.getByRole('button', { name: /Valor/ }))
+
+      expect(screen.getByText('Página 1 de 3')).toBeInTheDocument()
+      const rows = screen.getAllByRole('row').slice(1)
+      expect(rows[0]).toHaveTextContent('Item 1')
+    })
   })
 })

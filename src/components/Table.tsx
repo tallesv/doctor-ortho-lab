@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { ArrowUp, ArrowDown, ArrowUpDown } from 'lucide-react'
 import Button from '@/components/Button'
 import { cn } from '@/utils/cn'
 
@@ -6,6 +7,7 @@ export interface TableColumn<T> {
   header: string
   cell: (row: T) => ReactNode
   cellClassName?: string
+  sortValue?: (row: T) => string | number | Date
 }
 
 interface TableProps<T> {
@@ -32,12 +34,36 @@ export default function Table<T>({
   pageSize = 10,
 }: TableProps<T>) {
   const [page, setPage] = useState(1)
+  const [sort, setSort] = useState<{ columnIndex: number; direction: 'asc' | 'desc' } | null>(null)
 
-  const totalRows = data?.length ?? 0
+  function handleSort(columnIndex: number) {
+    setSort((current) => {
+      if (current?.columnIndex !== columnIndex) return { columnIndex, direction: 'asc' }
+      return { columnIndex, direction: current.direction === 'asc' ? 'desc' : 'asc' }
+    })
+    setPage(1)
+  }
+
+  const sortedData = (() => {
+    if (!data || !sort) return data
+    const sortColumn = columns[sort.columnIndex]
+    if (!sortColumn?.sortValue) return data
+    const { sortValue } = sortColumn
+    const direction = sort.direction === 'asc' ? 1 : -1
+    return [...data].sort((a, b) => {
+      const aValue = sortValue(a)
+      const bValue = sortValue(b)
+      if (aValue < bValue) return -1 * direction
+      if (aValue > bValue) return 1 * direction
+      return 0
+    })
+  })()
+
+  const totalRows = sortedData?.length ?? 0
   const totalPages = Math.max(1, Math.ceil(totalRows / pageSize))
   const currentPage = Math.min(Math.max(page, 1), totalPages)
   const startIndex = (currentPage - 1) * pageSize
-  const pageRows = data ? data.slice(startIndex, startIndex + pageSize) : []
+  const pageRows = sortedData ? sortedData.slice(startIndex, startIndex + pageSize) : []
   const rangeStart = totalRows === 0 ? 0 : startIndex + 1
   const rangeEnd = Math.min(startIndex + pageSize, totalRows)
 
@@ -53,7 +79,26 @@ export default function Table<T>({
                   scope="col"
                   className="px-4 py-2 font-medium text-gray-600 dark:text-gray-300"
                 >
-                  {column.header}
+                  {column.sortValue ? (
+                    <button
+                      type="button"
+                      onClick={() => handleSort(index)}
+                      className="inline-flex cursor-pointer items-center gap-1 hover:text-gray-900 dark:hover:text-gray-100"
+                    >
+                      {column.header}
+                      {sort?.columnIndex === index ? (
+                        sort.direction === 'asc' ? (
+                          <ArrowUp className="h-3.5 w-3.5" />
+                        ) : (
+                          <ArrowDown className="h-3.5 w-3.5" />
+                        )
+                      ) : (
+                        <ArrowUpDown className="h-3.5 w-3.5 opacity-50" />
+                      )}
+                    </button>
+                  ) : (
+                    column.header
+                  )}
                 </th>
               ))}
             </tr>

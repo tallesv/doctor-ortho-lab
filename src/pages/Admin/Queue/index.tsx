@@ -2,6 +2,7 @@ import { Link } from 'react-router'
 import Table from '@/components/Table'
 import { realServiceOrdersHooks } from '@/shared/api/RealServiceOrders'
 import { ServiceOrderStatusBadge, ServiceOrderNumberBadge } from '@/components/ServiceOrderBadges'
+import { formatDateTime } from '@/utils/formatDateTime'
 import type { RealServiceOrder } from '@/@types'
 
 export default function AdminQueuePage() {
@@ -34,6 +35,18 @@ export default function AdminQueuePage() {
           {
             header: 'Status',
             cell: (os) => <ServiceOrderStatusBadge status={os.status} />,
+          },
+          {
+            header: 'Criado em',
+            cell: (os) => formatDateTime(os.createdAt),
+            cellClassName: 'text-gray-900 dark:text-gray-100',
+            sortValue: (os) => new Date(os.createdAt),
+          },
+          {
+            header: 'Atualizado em',
+            cell: (os) => formatDateTime(os.updatedAt),
+            cellClassName: 'text-gray-900 dark:text-gray-100',
+            sortValue: (os) => new Date(os.updatedAt),
           },
           {
             header: '',
