@@ -27,7 +27,7 @@ const AuthContext = createContext<AuthContextValue | undefined>(undefined)
 function mapUserRecordToRole(userRecord: { user_type: string; admin: boolean }): Role | null {
   if (userRecord.admin === true) return 'admin'
   if (userRecord.user_type === 'documentation_center') return 'documentation_center'
-  if (userRecord.user_type === 'dentist') return 'orthodontist'
+  if (userRecord.user_type === 'dentist') return 'admin'
   return null
 }
 

@@ -26,7 +26,7 @@ describe('useUsersQuery', () => {
 
   it('requests /users with the given query params and returns the result', async () => {
     const users: User[] = [
-      { id: '1', email: 'a@b.com', cpf: '123', dateOfBirth: '2000-01-01', role: 'orthodontist', createdAt: 'x' },
+      { id: '1', email: 'a@b.com', cpf: '123', dateOfBirth: '2000-01-01', role: 'admin', createdAt: 'x' },
     ]
     mockedApi.mockResolvedValue(users)
 

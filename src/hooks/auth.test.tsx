@@ -89,7 +89,7 @@ describe('AuthProvider / useAuth', () => {
     )
   })
 
-  it('maps user_type dentist to the orthodontist role', async () => {
+  it('maps user_type dentist to the admin role', async () => {
     vi.mocked(fetch).mockResolvedValue(jsonResponse({ user_type: 'dentist', admin: false }))
     mockedOnAuthStateChanged.mockImplementation((_auth, callback) => {
       ;(callback as (user: unknown) => void)({ uid: '1' })
@@ -102,7 +102,7 @@ describe('AuthProvider / useAuth', () => {
       </AuthProvider>,
     )
 
-    await waitFor(() => expect(screen.getByText('user:orthodontist')).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByText('user:admin')).toBeInTheDocument())
   })
 
   it('exposes a null user and role when signed out', async () => {
@@ -207,7 +207,7 @@ describe('AuthProvider / useAuth', () => {
     act(() => {
       authCallback({ uid: '2' })
     })
-    await waitFor(() => expect(screen.getByText('user:orthodontist')).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByText('user:admin')).toBeInTheDocument())
 
     // Now let the first (stale) fetch resolve — it must not overwrite the
     // second invocation's already-settled state.
@@ -215,6 +215,6 @@ describe('AuthProvider / useAuth', () => {
       resolveFirstFetch(jsonResponse({ user_type: 'documentation_center', admin: false }))
       await new Promise((resolve) => setTimeout(resolve, 0))
     })
-    expect(screen.getByText('user:orthodontist')).toBeInTheDocument()
+    expect(screen.getByText('user:admin')).toBeInTheDocument()
   })
 })
