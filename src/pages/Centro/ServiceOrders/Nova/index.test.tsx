@@ -206,35 +206,61 @@ describe('NewServiceOrderPage', () => {
     expect(await screen.findByText('Selecione um ortodontista.')).toBeInTheDocument()
   })
 
-  it('shows a validation error when the patient name is missing', async () => {
+  it('shows a validation error when no patient is selected (existing mode, the default)', async () => {
     const user = userEvent.setup()
     renderPage(LOCAL_BRANCH.id)
 
     await selectOrthodontist(user)
     await user.click(screen.getByRole('button', { name: 'Enviar' }))
 
-    expect(await screen.findByText('Informe o nome do paciente.')).toBeInTheDocument()
+    expect(await screen.findByText('Selecione um paciente.')).toBeInTheDocument()
   })
 
-  it('shows a validation error when the patient age is out of the valid range', async () => {
+  it('shows a validation error when the new patient name is missing', async () => {
     const user = userEvent.setup()
     renderPage(LOCAL_BRANCH.id)
 
     await selectOrthodontist(user)
+    await user.click(screen.getByRole('button', { name: '+ Cadastrar novo paciente' }))
+    await user.click(screen.getByRole('button', { name: 'Enviar' }))
+
+    expect(await screen.findByText('Informe o nome do paciente.')).toBeInTheDocument()
+  })
+
+  it('shows a validation error when the new patient age is out of the valid range', async () => {
+    const user = userEvent.setup()
+    renderPage(LOCAL_BRANCH.id)
+
+    await selectOrthodontist(user)
+    await user.click(screen.getByRole('button', { name: '+ Cadastrar novo paciente' }))
     await user.type(screen.getByLabelText('Idade do Paciente'), '200')
     await user.click(screen.getByRole('button', { name: 'Enviar' }))
 
     expect(await screen.findByText('A idade deve estar entre 0 e 129.')).toBeInTheDocument()
   })
 
-  it('shows a validation error when the patient age is missing', async () => {
+  it('shows a validation error when the new patient age is missing', async () => {
     const user = userEvent.setup()
     renderPage(LOCAL_BRANCH.id)
 
     await selectOrthodontist(user)
+    await user.click(screen.getByRole('button', { name: '+ Cadastrar novo paciente' }))
     await user.click(screen.getByRole('button', { name: 'Enviar' }))
 
     expect(await screen.findByText('Informe a idade do paciente.')).toBeInTheDocument()
+  })
+
+  it('shows a validation error when the new patient gender is missing', async () => {
+    const user = userEvent.setup()
+    renderPage(LOCAL_BRANCH.id)
+
+    await selectOrthodontist(user)
+    await user.click(screen.getByRole('button', { name: '+ Cadastrar novo paciente' }))
+    await user.type(screen.getByLabelText('Nome do Paciente'), 'Maria Silva')
+    await user.type(screen.getByLabelText('Idade do Paciente'), '14')
+    await user.click(screen.getByRole('button', { name: 'Enviar' }))
+
+    expect(await screen.findByText('Selecione o sexo do paciente.')).toBeInTheDocument()
   })
 
   it('does not claim the branch has no credits while the branch list is still loading', async () => {

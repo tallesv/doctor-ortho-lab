@@ -14,28 +14,105 @@ import Input from '@/components/Form/Input'
 import SearchSelect from '@/components/Form/SearchSelect'
 import FileUpload from '@/components/Form/FileUpload'
 import { IMAGE_FIELDS } from '@/utils/imageFields'
-import type { RealUser } from '@/@types'
+import type { RealUser, RealPatient } from '@/@types'
 
-const newServiceOrderSchema = z.object({
-  orthodontist: z.custom<RealUser>(
-    (val) => val !== null && val !== undefined,
-    'Selecione um ortodontista.',
-  ),
-  patientName: z.string().trim().min(1, 'Informe o nome do paciente.'),
-  age: z
-    .number({ invalid_type_error: 'Informe a idade do paciente.' })
-    .int('A idade deve ser um número inteiro.')
-    .min(0, 'A idade deve estar entre 0 e 129.')
-    .max(129, 'A idade deve estar entre 0 e 129.'),
-  number: z.string().min(1, 'Informe o número da ordem de serviço.'),
-  planningOpinion: z.enum(['orthodontic', 'ortho_surgical', 'orthopedic']),
-  upperArchScan: z.instanceof(File, { message: 'Envie o escaneamento do arco superior.' }),
-  lowerArchScan: z.instanceof(File, { message: 'Envie o escaneamento do arco inferior.' }),
-  cephalometric: z.instanceof(File, { message: 'Envie a telerradiografia de perfil.' }),
-  image1: z.instanceof(File).optional(),
-  image2: z.instanceof(File).optional(),
-  image3: z.instanceof(File).optional(),
-})
+const newServiceOrderSchema = z
+  .object({
+    // `fatal: false` on this and the three file-scan checks below is
+    // required, not stylistic: `.superRefine()` (added by this task, for
+    // the new-patient-mode checks) is skipped entirely by Zod whenever any
+    // sibling field fails with a `fatal: true` issue (the default for
+    // `z.custom`/`z.instanceof`) — the object's parse status becomes
+    // "aborted" rather than merely "dirty", and Zod only runs
+    // `superRefine` on a "dirty"-or-better result. Since every validation
+    // test in this file submits without the three required file scans
+    // attached, that fatal abort silently swallowed every
+    // patient/patientName/age/patientGender message from `superRefine`
+    // before this fix.
+    orthodontist: z.custom<RealUser>(
+      (val) => val !== null && val !== undefined,
+      { message: 'Selecione um ortodontista.', fatal: false },
+    ),
+    patientMode: z.enum(['existing', 'new']),
+    patient: z.custom<RealPatient>().optional(),
+    patientName: z.string().trim().optional(),
+    // Wrapped in `z.preprocess` for the same reason as the `fatal: false`
+    // fields above: an untouched number input's `valueAsNumber` reads as
+    // `NaN` (not `undefined`), and Zod's own type check on `NaN` returns a
+    // hard "aborted" parse status for the whole object — unconditionally,
+    // regardless of any `fatal` flag — which would again skip
+    // `.superRefine()` below entirely. Normalizing `NaN` to `undefined`
+    // first lets `.optional()` accept it so `.superRefine()` still runs and
+    // can report its own "Informe a idade do paciente." message for the
+    // new-patient-mode case.
+    age: z.preprocess(
+      (val) => (typeof val === 'number' && Number.isNaN(val) ? undefined : val),
+      z
+        .number({ invalid_type_error: 'Informe a idade do paciente.' })
+        .int('A idade deve ser um número inteiro.')
+        .min(0, 'A idade deve estar entre 0 e 129.')
+        .max(129, 'A idade deve estar entre 0 e 129.')
+        .optional(),
+    ),
+    // Same fix as `age`: an unchecked radio group registered via RHF
+    // reports its value as `null`, not `undefined`, which would otherwise
+    // hard-abort the parse the same way.
+    patientGender: z.preprocess(
+      (val) => (val === null ? undefined : val),
+      z.enum(['Masculino', 'Feminino']).optional(),
+    ),
+    number: z.string().min(1, 'Informe o número da ordem de serviço.'),
+    planningOpinion: z.enum(['orthodontic', 'ortho_surgical', 'orthopedic']),
+    upperArchScan: z.instanceof(File, {
+      message: 'Envie o escaneamento do arco superior.',
+      fatal: false,
+    }),
+    lowerArchScan: z.instanceof(File, {
+      message: 'Envie o escaneamento do arco inferior.',
+      fatal: false,
+    }),
+    cephalometric: z.instanceof(File, {
+      message: 'Envie a telerradiografia de perfil.',
+      fatal: false,
+    }),
+    image1: z.instanceof(File).optional(),
+    image2: z.instanceof(File).optional(),
+    image3: z.instanceof(File).optional(),
+  })
+  .superRefine((values, ctx) => {
+    if (values.patientMode === 'existing') {
+      if (!values.patient) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['patient'],
+          message: 'Selecione um paciente.',
+        })
+      }
+      return
+    }
+
+    if (!values.patientName || values.patientName.trim().length === 0) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['patientName'],
+        message: 'Informe o nome do paciente.',
+      })
+    }
+    if (values.age === undefined) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['age'],
+        message: 'Informe a idade do paciente.',
+      })
+    }
+    if (!values.patientGender) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['patientGender'],
+        message: 'Selecione o sexo do paciente.',
+      })
+    }
+  })
 
 type NewServiceOrderFormValues = z.infer<typeof newServiceOrderSchema>
 
@@ -63,10 +140,12 @@ export default function NewServiceOrderPage() {
     register,
     control,
     handleSubmit,
+    watch,
+    setValue,
     formState: { errors },
   } = useForm<NewServiceOrderFormValues>({
     resolver: zodResolver(newServiceOrderSchema),
-    defaultValues: { planningOpinion: 'orthodontic' },
+    defaultValues: { planningOpinion: 'orthodontic', patientMode: 'existing' },
   })
   const upperArchUpload = useFileUpload()
   const lowerArchUpload = useFileUpload()
@@ -90,6 +169,20 @@ export default function NewServiceOrderPage() {
     image3Upload.isPending
   const canSubmit =
     hasCredits && !isBranchesError && !isOrthodontistsError && !isLoadingOrthodontists
+
+  const watchedPatientMode = watch('patientMode')
+
+  function handleTogglePatientMode() {
+    if (watchedPatientMode === 'existing') {
+      setValue('patient', undefined)
+      setValue('patientMode', 'new')
+    } else {
+      setValue('patientName', undefined)
+      setValue('age', undefined)
+      setValue('patientGender', undefined)
+      setValue('patientMode', 'existing')
+    }
+  }
 
   async function onSubmit(values: NewServiceOrderFormValues) {
     setUploadError(false)
@@ -200,20 +293,63 @@ export default function NewServiceOrderPage() {
           )}
         />
 
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Input
-            label="Nome do Paciente"
-            {...register('patientName')}
-            error={errors.patientName?.message}
-          />
-          <Input
-            label="Idade do Paciente"
-            type="number"
-            min={0}
-            max={129}
-            {...register('age', { valueAsNumber: true })}
-            error={errors.age?.message}
-          />
+        <div className="flex flex-col gap-3">
+          <div className="flex items-center justify-between">
+            <span className="text-sm font-medium text-gray-700 dark:text-gray-300">Paciente</span>
+            <button
+              type="button"
+              onClick={handleTogglePatientMode}
+              className="cursor-pointer text-sm font-medium text-sky-600 hover:underline dark:text-sky-400"
+            >
+              {watchedPatientMode === 'existing'
+                ? '+ Cadastrar novo paciente'
+                : 'Selecionar paciente existente'}
+            </button>
+          </div>
+
+          {watchedPatientMode === 'new' && (
+            <div className="flex flex-col gap-4">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Input
+                  label="Nome do Paciente"
+                  {...register('patientName')}
+                  error={errors.patientName?.message}
+                />
+                <Input
+                  label="Idade do Paciente"
+                  type="number"
+                  min={0}
+                  max={129}
+                  {...register('age', { valueAsNumber: true })}
+                  error={errors.age?.message}
+                />
+              </div>
+              <fieldset className="flex flex-col gap-2">
+                <legend className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                  Sexo
+                </legend>
+                <div className="flex flex-wrap gap-4 text-sm text-gray-700 dark:text-gray-300">
+                  <label className="flex items-center gap-2">
+                    <input type="radio" value="Masculino" {...register('patientGender')} />
+                    Masculino
+                  </label>
+                  <label className="flex items-center gap-2">
+                    <input type="radio" value="Feminino" {...register('patientGender')} />
+                    Feminino
+                  </label>
+                </div>
+                {errors.patientGender?.message && (
+                  <p className="text-xs text-red-500">{errors.patientGender.message}</p>
+                )}
+              </fieldset>
+            </div>
+          )}
+          {/* Temporary/interim rendering for Stage A only — the full,
+              always-rendered patient error UI arrives inside the
+              SearchSelect in Stage B, which replaces this entire block. */}
+          {watchedPatientMode === 'existing' && errors.patient?.message && (
+            <p className="text-xs text-red-500">{errors.patient.message}</p>
+          )}
         </div>
 
         <Input
