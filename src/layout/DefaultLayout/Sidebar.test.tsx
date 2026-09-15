@@ -16,6 +16,19 @@ describe('Sidebar', () => {
     expect(screen.queryByText('Fila de Solicitações')).not.toBeInTheDocument()
   })
 
+  it('hides text labels when collapsed but keeps an accessible name', () => {
+    render(
+      <MemoryRouter>
+        <Sidebar role="documentation_center" collapsed />
+      </MemoryRouter>,
+    )
+
+    // The visible <span> label is gone...
+    expect(screen.queryByText('Visão Geral')).not.toBeInTheDocument()
+    // ...but the icon-only link is still named for screen readers.
+    expect(screen.getByRole('link', { name: 'Visão Geral' })).toHaveAttribute('href', '/centro')
+  })
+
   it('renders nothing when role is null', () => {
     render(
       <MemoryRouter>
