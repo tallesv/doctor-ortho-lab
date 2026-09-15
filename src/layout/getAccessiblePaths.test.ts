@@ -12,11 +12,6 @@ describe('getAccessiblePaths', () => {
     ])
   })
 
-  it('returns only items accessible to the orthodontist role', () => {
-    const items = getAccessiblePaths('orthodontist')
-    expect(items.map((item) => item.label)).toEqual(['Meus Relatórios'])
-  })
-
   it('returns only items accessible to the admin role', () => {
     const items = getAccessiblePaths('admin')
     expect(items.map((item) => item.label)).toEqual([
