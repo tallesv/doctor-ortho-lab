@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach, afterAll } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { setupServer } from 'msw/node'
@@ -69,7 +69,7 @@ describe('AppRoutes', () => {
   it('redirects an authenticated user away from /login to their role home', () => {
     mockAuth('admin')
     renderAt('/login')
-    expect(screen.getByRole('heading', { name: 'Fila de Solicitações' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Início' })).toBeInTheDocument()
   })
 
   it('renders the admin page and admin sidebar when authenticated as admin', () => {
@@ -82,7 +82,23 @@ describe('AppRoutes', () => {
   it('redirects the root path to the role home', () => {
     mockAuth('documentation_center')
     renderAt('/')
-    expect(screen.getByRole('heading', { name: 'Visão Geral' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Início' })).toBeInTheDocument()
+  })
+
+  it('renders /home directly for both roles, listing their accessible pages', () => {
+    mockAuth('admin')
+    const { unmount } = renderAt('/home')
+    expect(screen.getByRole('heading', { name: 'Início' })).toBeInTheDocument()
+    expect(
+      within(screen.getByRole('main')).getByRole('link', { name: /Fila de Solicitações/ }),
+    ).toBeInTheDocument()
+    unmount()
+
+    mockAuth('documentation_center')
+    renderAt('/home')
+    expect(
+      within(screen.getByRole('main')).getByRole('link', { name: /Visão Geral/ }),
+    ).toBeInTheDocument()
   })
 
   it('shows a loading state at the root path while auth is still resolving', () => {
@@ -169,7 +185,7 @@ describe('AppRoutes', () => {
   it('redirects an authenticated user hitting the removed /orto path to their role home', () => {
     mockAuth('admin')
     renderAt('/orto')
-    expect(screen.getByRole('heading', { name: 'Fila de Solicitações' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Início' })).toBeInTheDocument()
   })
 
   it('redirects an unauthenticated visitor hitting an unmatched path to /login', () => {

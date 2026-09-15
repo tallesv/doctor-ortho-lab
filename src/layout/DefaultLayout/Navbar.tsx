@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router'
 import { Menu, Sun, Moon } from 'lucide-react'
 import Wordmark from '@/components/Wordmark'
 import { useTheme } from '@/hooks/useTheme'
@@ -54,7 +55,9 @@ export default function Navbar({ onToggleSidebar }: NavbarProps) {
         >
           <Menu size={20} />
         </button>
-        <Wordmark size="sm" />
+        <Link to="/home">
+          <Wordmark size="sm" />
+        </Link>
       </div>
       <div className="flex items-center gap-3">
         <button

@@ -19,7 +19,7 @@ function renderProtected(allowedRoles: Role[], initialPath = '/protected') {
           <Route path="/protected" element={<div>Protected content</div>} />
         </Route>
         <Route path="/login" element={<div>Login page</div>} />
-        <Route path="/centro" element={<div>Centro home</div>} />
+        <Route path="/home" element={<div>Home page</div>} />
       </Routes>
     </MemoryRouter>,
   )
@@ -52,7 +52,7 @@ describe('ProtectedRoute', () => {
       signOut: vi.fn(),
     })
     renderProtected(['admin'])
-    expect(screen.getByText('Centro home')).toBeInTheDocument()
+    expect(screen.getByText('Home page')).toBeInTheDocument()
   })
 
   it('renders the protected content when the role matches', () => {

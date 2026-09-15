@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
 import userEvent from '@testing-library/user-event'
 import Navbar from './Navbar'
 import { useAuth } from '@/hooks/auth'
@@ -18,12 +19,21 @@ function renderNavbar(signOut = vi.fn()) {
     signIn: vi.fn(),
     signOut,
   })
-  return render(<Navbar onToggleSidebar={vi.fn()} />)
+  return render(
+    <MemoryRouter>
+      <Navbar onToggleSidebar={vi.fn()} />
+    </MemoryRouter>,
+  )
 }
 
 describe('Navbar', () => {
   beforeEach(() => {
     mockedUseAuth.mockReset()
+  })
+
+  it('links the logo to the home page', () => {
+    renderNavbar()
+    expect(screen.getByRole('link', { name: 'Doctor Ortho' })).toHaveAttribute('href', '/home')
   })
 
   it('keeps the user menu closed by default', () => {

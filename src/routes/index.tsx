@@ -16,6 +16,7 @@ import AdminReportsPage from '@/pages/Admin/Reports'
 import NewServiceOrderPage from '@/pages/Centro/ServiceOrders/Nova'
 import RealServiceOrderDetailPage from '@/pages/ServiceOrders/RealDetail'
 import CadastrarOrtodontistaPage from '@/pages/Orthodontists/Cadastrar'
+import HomePage from '@/pages/Home'
 
 function RootRedirect() {
   const { role, loading } = useAuth()
@@ -32,6 +33,12 @@ export default function AppRoutes() {
         <Route element={<LoginLayout />}>
           <Route path="/login" element={<LoginPage />} />
           <Route path="/sign-up" element={<SignUpPage />} />
+        </Route>
+      </Route>
+
+      <Route element={<ProtectedRoute allowedRoles={['documentation_center', 'admin']} />}>
+        <Route element={<DefaultLayout />}>
+          <Route path="/home" element={<HomePage />} />
         </Route>
       </Route>
 
