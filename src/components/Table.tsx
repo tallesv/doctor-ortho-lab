@@ -29,6 +29,14 @@ interface TableProps<T> {
   /** Omit for an unsorted table; when a sortable column is present, pass both this and onSortChange. */
   sort?: TableSort | null
   onSortChange?: (sort: TableSort) => void
+  /**
+   * Omit for Table to own its own page state (e.g. resetting it to 1 when
+   * `sort` changes). When provided, Table is fully controlled for paging —
+   * pass both this and onPageChange, and reset `page` to 1 yourself if you
+   * also control `sort` and want the usual reset-on-sort behavior.
+   */
+  page?: number
+  onPageChange?: (page: number) => void
 }
 
 export default function Table<T>({
@@ -43,16 +51,33 @@ export default function Table<T>({
   pageSize = 10,
   sort = null,
   onSortChange,
+  page: controlledPage,
+  onPageChange,
 }: TableProps<T>) {
-  const [page, setPage] = useState(1)
+  const isPageControlled = controlledPage !== undefined
+  const [internalPage, setInternalPage] = useState(1)
+  const page = isPageControlled ? controlledPage : internalPage
+
+  function goToPage(next: number) {
+    if (isPageControlled) {
+      onPageChange?.(next)
+    } else {
+      setInternalPage(next)
+    }
+  }
+
   // Resetting page when `sort` changes during render (React's documented
   // pattern for adjusting state from a prop change) instead of an effect,
   // since setState-in-effect would cause an extra, avoidable render pass.
+  // Only applies to Table's own (uncontrolled) page state — a caller that
+  // controls `page` itself owns this reset (see the `page` prop doc above).
   const sortIdentity = sort ? `${sort.key}:${sort.direction}` : null
   const [prevSortIdentity, setPrevSortIdentity] = useState(sortIdentity)
-  if (sortIdentity !== prevSortIdentity) {
+  if (!isPageControlled && sortIdentity !== prevSortIdentity) {
     setPrevSortIdentity(sortIdentity)
-    setPage(1)
+    setInternalPage(1)
+  } else if (isPageControlled && sortIdentity !== prevSortIdentity) {
+    setPrevSortIdentity(sortIdentity)
   }
 
   function handleSort(column: TableColumn<T>) {
@@ -175,7 +200,7 @@ export default function Table<T>({
           <div className="flex items-center gap-3">
             <Button
               type="button"
-              onClick={() => setPage(Math.max(currentPage - 1, 1))}
+              onClick={() => goToPage(Math.max(currentPage - 1, 1))}
               disabled={currentPage <= 1}
             >
               Anterior
@@ -185,7 +210,7 @@ export default function Table<T>({
             </span>
             <Button
               type="button"
-              onClick={() => setPage(Math.min(currentPage + 1, totalPages))}
+              onClick={() => goToPage(Math.min(currentPage + 1, totalPages))}
               disabled={currentPage >= totalPages}
             >
               Próxima

@@ -418,4 +418,99 @@ describe('Table', () => {
       expect(rows[0]).toHaveTextContent('Item 1')
     })
   })
+
+  describe('pagination (controlled via page/onPageChange)', () => {
+    function ControlledPageTable({ data, pageSize }: { data: Row[]; pageSize?: number }) {
+      const [page, setPage] = useState(1)
+      return (
+        <Table
+          columns={columns}
+          data={data}
+          getRowKey={(row: Row) => row.id}
+          errorText="Erro"
+          emptyText="Vazio"
+          pageSize={pageSize}
+          page={page}
+          onPageChange={setPage}
+        />
+      )
+    }
+
+    it('renders the page given by the page prop', () => {
+      render(<ControlledPageTable data={makeRows(25)} pageSize={10} />)
+
+      expect(screen.getByText('Página 1 de 3')).toBeInTheDocument()
+    })
+
+    it('calls onPageChange with the next page when Próxima is clicked', async () => {
+      const user = userEvent.setup()
+      const onPageChange = vi.fn()
+      render(
+        <Table
+          columns={columns}
+          data={makeRows(25)}
+          getRowKey={(row: Row) => row.id}
+          errorText="Erro"
+          emptyText="Vazio"
+          pageSize={10}
+          page={1}
+          onPageChange={onPageChange}
+        />,
+      )
+
+      await user.click(screen.getByRole('button', { name: 'Próxima' }))
+
+      expect(onPageChange).toHaveBeenCalledWith(2)
+    })
+
+    it('calls onPageChange with the previous page when Anterior is clicked', async () => {
+      const user = userEvent.setup()
+      const onPageChange = vi.fn()
+      render(
+        <Table
+          columns={columns}
+          data={makeRows(25)}
+          getRowKey={(row: Row) => row.id}
+          errorText="Erro"
+          emptyText="Vazio"
+          pageSize={10}
+          page={3}
+          onPageChange={onPageChange}
+        />,
+      )
+
+      await user.click(screen.getByRole('button', { name: 'Anterior' }))
+
+      expect(onPageChange).toHaveBeenCalledWith(2)
+    })
+
+    it('does not advance on its own when controlled — the parent must feed the new page back', async () => {
+      const user = userEvent.setup()
+      render(
+        <Table
+          columns={columns}
+          data={makeRows(25)}
+          getRowKey={(row: Row) => row.id}
+          errorText="Erro"
+          emptyText="Vazio"
+          pageSize={10}
+          page={1}
+          onPageChange={vi.fn()}
+        />,
+      )
+
+      await user.click(screen.getByRole('button', { name: 'Próxima' }))
+
+      expect(screen.getByText('Página 1 de 3')).toBeInTheDocument()
+    })
+
+    it('round-trips page changes through a controlling parent', async () => {
+      const user = userEvent.setup()
+      render(<ControlledPageTable data={makeRows(25)} pageSize={10} />)
+
+      await user.click(screen.getByRole('button', { name: 'Próxima' }))
+
+      expect(screen.getByText('Página 2 de 3')).toBeInTheDocument()
+    })
+  })
 })

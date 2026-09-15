@@ -17,16 +17,31 @@ function parseSort(searchParams: URLSearchParams): TableSort {
   return { key: key as TableSort['key'], direction }
 }
 
+function parsePage(searchParams: URLSearchParams): number {
+  const page = Number(searchParams.get('page'))
+  return Number.isInteger(page) && page > 0 ? page : 1
+}
+
 export default function AdminQueuePage() {
   const { data: serviceOrders, isLoading, isError } = realServiceOrdersHooks.useList()
   const [searchParams, setSearchParams] = useSearchParams()
   const sort = parseSort(searchParams)
+  const page = parsePage(searchParams)
 
   function handleSortChange(nextSort: TableSort) {
     setSearchParams((current) => {
       const next = new URLSearchParams(current)
       next.set('sortBy', nextSort.key)
       next.set('sortOrder', nextSort.direction)
+      next.set('page', '1')
+      return next
+    })
+  }
+
+  function handlePageChange(nextPage: number) {
+    setSearchParams((current) => {
+      const next = new URLSearchParams(current)
+      next.set('page', String(nextPage))
       return next
     })
   }
@@ -93,6 +108,8 @@ export default function AdminQueuePage() {
         emptyText="Nenhuma ordem de serviço encontrada."
         sort={sort}
         onSortChange={handleSortChange}
+        page={page}
+        onPageChange={handlePageChange}
       />
     </div>
   )

@@ -66,6 +66,36 @@ const RAW_SERVICE_ORDERS = [
   },
 ]
 
+function makeManyOrders(count: number) {
+  return Array.from({ length: count }, (_, i) => ({
+    id: 100 + i,
+    branch_id: 1,
+    orthodontist_id: 1,
+    order_number: `OS-2026-${String(100 + i).padStart(3, '0')}`,
+    status: 'sent',
+    request_date: '2026-01-01',
+    response_date: null,
+    patient_name: 'Paciente Teste',
+    age: 20,
+    dentition: 'permanent',
+    opinion: 'orthodontic',
+    upper_arch: null,
+    lower_arch: null,
+    profile_teleradiography: null,
+    created_at: '2026-01-01T00:00:00.000Z',
+    updated_at: '2026-01-01T00:00:00.000Z',
+    branch: { id: 1, documentation_center_id: 1, name: 'Filial Teste' },
+    orthodontist: {
+      id: 1,
+      name: 'Dr. Teste',
+      email: 'teste@clinicabr.com',
+      phone_number: '(11) 90000-0000',
+      specialty: 'Ortodontia',
+      firebase_id: 'firebase_teste',
+    },
+  }))
+}
+
 const server = setupServer(http.get('*/service_orders', () => HttpResponse.json(RAW_SERVICE_ORDERS)))
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }))
@@ -227,5 +257,41 @@ describe('AdminQueuePage', () => {
 
     expect(screen.getByTestId('location')).toHaveTextContent('sortBy=createdAt')
     expect(screen.getByTestId('location')).toHaveTextContent('sortOrder=asc')
+  })
+
+  describe('pagination via the page query param', () => {
+    it('reads the initial page from the page query param', async () => {
+      server.use(http.get('*/service_orders', () => HttpResponse.json(makeManyOrders(15))))
+      renderPage(['/admin?page=2'])
+
+      await waitFor(() => expect(screen.getByText('Página 2 de 2')).toBeInTheDocument())
+      expect(screen.getByText(/Mostrando 11–15 de 15/)).toBeInTheDocument()
+    })
+
+    it('writes the page into the URL when Próxima is clicked', async () => {
+      const user = userEvent.setup()
+      server.use(http.get('*/service_orders', () => HttpResponse.json(makeManyOrders(15))))
+      renderPage()
+
+      await waitFor(() => expect(screen.getByText('Página 1 de 2')).toBeInTheDocument())
+
+      await user.click(screen.getByRole('button', { name: 'Próxima' }))
+
+      expect(screen.getByTestId('location')).toHaveTextContent('page=2')
+      expect(screen.getByText('Página 2 de 2')).toBeInTheDocument()
+    })
+
+    it('resets the page to 1 in the URL when a sortable header is clicked while on a later page', async () => {
+      const user = userEvent.setup()
+      server.use(http.get('*/service_orders', () => HttpResponse.json(makeManyOrders(15))))
+      renderPage(['/admin?page=2'])
+
+      await waitFor(() => expect(screen.getByText('Página 2 de 2')).toBeInTheDocument())
+
+      await user.click(screen.getByRole('button', { name: /Criado em/ }))
+
+      expect(screen.getByTestId('location')).toHaveTextContent('page=1')
+      expect(screen.getByText('Página 1 de 2')).toBeInTheDocument()
+    })
   })
 })
