@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { useForm, Controller } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -174,6 +174,19 @@ export default function NewServiceOrderPage() {
   const { mutate, isPending: isCreating, error: createError } = useCreateBranchServiceOrder()
   const [uploadError, setUploadError] = useState(false)
   const [patientError, setPatientError] = useState(false)
+  // Caches the last successfully-created new patient, keyed by the inputs
+  // that produced it. If the OS-creation or file-upload step fails after a
+  // new patient was already created and the user presses "Enviar" again
+  // with the same name/age/gender/orthodontist, we reuse that patient
+  // instead of POSTing a duplicate. Only inputs that actually changed since
+  // the last successful creation trigger a new POST.
+  const createdPatientRef = useRef<{
+    firebaseId: string
+    name: string
+    age: number
+    gender: string
+    patient: RealPatient
+  } | null>(null)
 
   const orthodontistNotFound =
     createError instanceof ApiError && [404, 422].includes(createError.status)
@@ -217,13 +230,33 @@ export default function NewServiceOrderPage() {
       resolvedPatientName = values.patient!.name
       resolvedAge = values.patient!.age
     } else {
+      const cached = createdPatientRef.current
+      const cacheHit =
+        cached !== null &&
+        cached.firebaseId === values.orthodontist.firebaseId &&
+        cached.name === values.patientName &&
+        cached.age === values.age &&
+        cached.gender === values.patientGender
+
       try {
-        const patient = await createPatient.mutateAsync({
-          firebaseId: values.orthodontist.firebaseId,
-          name: values.patientName!,
-          age: values.age!,
-          gender: values.patientGender!,
-        })
+        let patient: RealPatient
+        if (cacheHit) {
+          patient = cached.patient
+        } else {
+          patient = await createPatient.mutateAsync({
+            firebaseId: values.orthodontist.firebaseId,
+            name: values.patientName!,
+            age: values.age!,
+            gender: values.patientGender!,
+          })
+          createdPatientRef.current = {
+            firebaseId: values.orthodontist.firebaseId,
+            name: values.patientName!,
+            age: values.age!,
+            gender: values.patientGender!,
+            patient,
+          }
+        }
         patientId = patient.id
         resolvedPatientName = patient.name
         resolvedAge = patient.age

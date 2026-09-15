@@ -255,6 +255,25 @@ describe('NewServiceOrderPage', () => {
     expect(screen.getByLabelText('Paciente')).toHaveValue('')
   })
 
+  it('clears the new-patient fields on a round trip back to new mode, not just when leaving it', async () => {
+    const user = userEvent.setup()
+    renderPage(LOCAL_BRANCH.id)
+
+    await selectOrthodontist(user)
+    await user.click(screen.getByRole('button', { name: '+ Cadastrar novo paciente' }))
+    await user.type(screen.getByLabelText('Nome do Paciente'), 'Maria Silva')
+    await user.type(screen.getByLabelText('Idade do Paciente'), '14')
+    await user.click(screen.getByRole('radio', { name: 'Feminino' }))
+
+    await user.click(screen.getByRole('button', { name: 'Selecionar paciente existente' }))
+    await user.click(screen.getByRole('button', { name: '+ Cadastrar novo paciente' }))
+
+    expect(screen.getByLabelText('Nome do Paciente')).toHaveValue('')
+    expect(screen.getByLabelText('Idade do Paciente')).toHaveValue(null)
+    expect(screen.getByRole('radio', { name: 'Masculino' })).not.toBeChecked()
+    expect(screen.getByRole('radio', { name: 'Feminino' })).not.toBeChecked()
+  })
+
   it('shows an inline error but does not block submit when the patients list fails to load', async () => {
     const user = userEvent.setup()
     server.use(http.get('*/users/:firebaseId/patients', () => new HttpResponse(null, { status: 500 })))
@@ -500,6 +519,50 @@ describe('NewServiceOrderPage', () => {
     ).toBeInTheDocument()
     expect(screen.queryByText('lista de ordens')).not.toBeInTheDocument()
     expect(osCreateCalled).toBe(false)
+  })
+
+  it('reuses the already-created patient on a retry after a later failure, without re-posting it', async () => {
+    const user = userEvent.setup()
+    let patientCreateCallCount = 0
+    let serviceOrderCallCount = 0
+    server.use(
+      http.post('*/users/:firebaseId/patients', () => {
+        patientCreateCallCount += 1
+        return HttpResponse.json({
+          id: 777,
+          name: 'Maria Silva',
+          gender: 'Feminino',
+          age: 14,
+          user_id: 1,
+          created_at: '2026-08-18T10:00:00.000Z',
+          updated_at: '2026-08-18T10:00:00.000Z',
+        })
+      }),
+      http.post('*/branches/:branchId/service_orders', () => {
+        serviceOrderCallCount += 1
+        if (serviceOrderCallCount === 1) {
+          return new HttpResponse(null, { status: 500 })
+        }
+        return HttpResponse.json(rawServiceOrder())
+      }),
+    )
+    renderPage(LOCAL_BRANCH.id)
+
+    await fillRequiredFields(user, 'OS-02222')
+    await user.click(screen.getByRole('button', { name: 'Enviar' }))
+
+    // First attempt: patient creation succeeds, but OS creation fails —
+    // the button re-enables once the failed mutation settles.
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Enviar' })).toBeEnabled())
+    expect(patientCreateCallCount).toBe(1)
+    expect(serviceOrderCallCount).toBe(1)
+
+    // Retry with the same inputs: must reuse the cached patient, not POST again.
+    await user.click(screen.getByRole('button', { name: 'Enviar' }))
+
+    expect(await screen.findByText('lista de ordens')).toBeInTheDocument()
+    expect(patientCreateCallCount).toBe(1)
+    expect(serviceOrderCallCount).toBe(2)
   })
 
   it('creates the service order without requiring any of the three optional images', async () => {
