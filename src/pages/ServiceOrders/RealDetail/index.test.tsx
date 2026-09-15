@@ -180,7 +180,7 @@ describe('RealServiceOrderDetailPage', () => {
     ).toBeInTheDocument()
   })
 
-  it('shows the editable report and images upload sections for admin', async () => {
+  it('shows the editable report section, but a read-only images section, for admin', async () => {
     mockedUseAuth.mockReturnValue({
       user: { uid: 'firebase_admin_1' } as never,
       role: 'admin',
@@ -195,10 +195,11 @@ describe('RealServiceOrderDetailPage', () => {
     ).toBeInTheDocument()
     expect(screen.getByLabelText('Relatório do Sumário')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Imagens' })).toBeInTheDocument()
-    expect(screen.getByLabelText('Imagem 01')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Imagem 01')).not.toBeInTheDocument()
+    expect(screen.getAllByText('Aguardando envio')).toHaveLength(3)
   })
 
-  it('shows the read-only report and images sections instead of the editable upload UI for a documentation_center viewer', async () => {
+  it('shows the read-only images section, and the read-only report section, for a documentation_center viewer', async () => {
     renderDetail('3')
 
     await screen.findByRole('heading', { name: 'Assistente Automático - Filial Paulista' })

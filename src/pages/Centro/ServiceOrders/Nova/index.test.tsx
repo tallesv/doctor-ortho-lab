@@ -145,6 +145,13 @@ function makeFile(name: string) {
   return new File(['conteudo'], name, { type: 'application/octet-stream' })
 }
 
+// The image fields restrict `accept` to `image/*`; userEvent.upload only
+// accepts a file whose type matches an input's `accept`, so these need a
+// real image MIME type, unlike the untyped exam-file inputs above.
+function makeImageFile(name: string) {
+  return new File(['conteudo'], name, { type: 'image/jpeg' })
+}
+
 async function selectOrthodontist(user: ReturnType<typeof userEvent.setup>) {
   await waitFor(() => expect(screen.getByLabelText('Ortodontista')).not.toBeDisabled())
   await user.click(screen.getByLabelText('Ortodontista'))
@@ -169,6 +176,14 @@ async function fillRequiredFields(user: ReturnType<typeof userEvent.setup>, orde
 }
 
 describe('NewServiceOrderPage', () => {
+  it('renders the three optional image fields restricted to image files', () => {
+    renderPage(LOCAL_BRANCH.id)
+
+    expect(screen.getByLabelText('Imagem 01')).toHaveAttribute('accept', 'image/*')
+    expect(screen.getByLabelText('Imagem 02')).toHaveAttribute('accept', 'image/*')
+    expect(screen.getByLabelText('Imagem 03')).toHaveAttribute('accept', 'image/*')
+  })
+
   it('only lists orthodontists (user_type dentist) in the search-select, not every user', async () => {
     const user = userEvent.setup()
     renderPage(LOCAL_BRANCH.id)
@@ -313,6 +328,47 @@ describe('NewServiceOrderPage', () => {
     expect(capturedBody!.service_order!.profile_teleradiography).toMatch(
       /^https:\/\/storage\.test\/service-orders\/branch-1\/[0-9a-f-]{36}-perfil\.jpg$/,
     )
+    expect(capturedBody!.service_order).not.toHaveProperty('image1')
+    expect(capturedBody!.service_order).not.toHaveProperty('image2')
+    expect(capturedBody!.service_order).not.toHaveProperty('image3')
+  })
+
+  it('creates the service order without requiring any of the three optional images', async () => {
+    const user = userEvent.setup()
+    server.use(
+      http.post('*/branches/:branchId/service_orders', () => HttpResponse.json(rawServiceOrder())),
+    )
+    renderPage(LOCAL_BRANCH.id)
+
+    await fillRequiredFields(user, 'OS-06666')
+    await user.click(screen.getByRole('button', { name: 'Enviar' }))
+
+    expect(await screen.findByText('lista de ordens')).toBeInTheDocument()
+  })
+
+  it('uploads and sends only the images the user actually attached', async () => {
+    const user = userEvent.setup()
+    let capturedBody: { service_order?: Record<string, unknown> } | null = null
+    server.use(
+      http.post('*/branches/:branchId/service_orders', async ({ request }) => {
+        capturedBody = (await request.json()) as typeof capturedBody
+        return HttpResponse.json(rawServiceOrder())
+      }),
+    )
+    renderPage(LOCAL_BRANCH.id)
+
+    await fillRequiredFields(user, 'OS-05555')
+    await user.upload(screen.getByLabelText('Imagem 02'), makeImageFile('imagem2.jpg'))
+
+    await user.click(screen.getByRole('button', { name: 'Enviar' }))
+
+    expect(await screen.findByText('lista de ordens')).toBeInTheDocument()
+
+    expect(capturedBody!.service_order).not.toHaveProperty('image1')
+    expect(capturedBody!.service_order!.image2).toMatch(
+      /^https:\/\/storage\.test\/service-orders\/branch-1\/[0-9a-f-]{36}-imagem2\.jpg$/,
+    )
+    expect(capturedBody!.service_order).not.toHaveProperty('image3')
   })
 
   it('shows an inline error next to the orthodontist field when the orthodontist is not found', async () => {

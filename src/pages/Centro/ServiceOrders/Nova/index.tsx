@@ -13,6 +13,7 @@ import Button from '@/components/Button'
 import Input from '@/components/Form/Input'
 import SearchSelect from '@/components/Form/SearchSelect'
 import FileUpload from '@/components/Form/FileUpload'
+import { IMAGE_FIELDS } from '@/utils/imageFields'
 import type { RealUser } from '@/@types'
 
 const newServiceOrderSchema = z.object({
@@ -31,6 +32,9 @@ const newServiceOrderSchema = z.object({
   upperArchScan: z.instanceof(File, { message: 'Envie o escaneamento do arco superior.' }),
   lowerArchScan: z.instanceof(File, { message: 'Envie o escaneamento do arco inferior.' }),
   cephalometric: z.instanceof(File, { message: 'Envie a telerradiografia de perfil.' }),
+  image1: z.instanceof(File).optional(),
+  image2: z.instanceof(File).optional(),
+  image3: z.instanceof(File).optional(),
 })
 
 type NewServiceOrderFormValues = z.infer<typeof newServiceOrderSchema>
@@ -67,6 +71,9 @@ export default function NewServiceOrderPage() {
   const upperArchUpload = useFileUpload()
   const lowerArchUpload = useFileUpload()
   const teleRxUpload = useFileUpload()
+  const image1Upload = useFileUpload()
+  const image2Upload = useFileUpload()
+  const image3Upload = useFileUpload()
   const { mutate, isPending: isCreating, error: createError } = useCreateBranchServiceOrder()
   const [uploadError, setUploadError] = useState(false)
 
@@ -74,7 +81,13 @@ export default function NewServiceOrderPage() {
     createError instanceof ApiError && [404, 422].includes(createError.status)
 
   const isSubmitting =
-    isCreating || upperArchUpload.isPending || lowerArchUpload.isPending || teleRxUpload.isPending
+    isCreating ||
+    upperArchUpload.isPending ||
+    lowerArchUpload.isPending ||
+    teleRxUpload.isPending ||
+    image1Upload.isPending ||
+    image2Upload.isPending ||
+    image3Upload.isPending
   const canSubmit =
     hasCredits && !isBranchesError && !isOrthodontistsError && !isLoadingOrthodontists
 
@@ -84,8 +97,11 @@ export default function NewServiceOrderPage() {
     let upperArchScan: string
     let lowerArchScan: string
     let cephalometric: string
+    let image1: string | undefined
+    let image2: string | undefined
+    let image3: string | undefined
     try {
-      ;[upperArchScan, lowerArchScan, cephalometric] = await Promise.all([
+      ;[upperArchScan, lowerArchScan, cephalometric, image1, image2, image3] = await Promise.all([
         upperArchUpload.mutateAsync({
           file: values.upperArchScan,
           path: `service-orders/${branchId}/${crypto.randomUUID()}-${values.upperArchScan.name}`,
@@ -98,6 +114,24 @@ export default function NewServiceOrderPage() {
           file: values.cephalometric,
           path: `service-orders/${branchId}/${crypto.randomUUID()}-${values.cephalometric.name}`,
         }),
+        values.image1
+          ? image1Upload.mutateAsync({
+              file: values.image1,
+              path: `service-orders/${branchId}/${crypto.randomUUID()}-${values.image1.name}`,
+            })
+          : Promise.resolve(undefined),
+        values.image2
+          ? image2Upload.mutateAsync({
+              file: values.image2,
+              path: `service-orders/${branchId}/${crypto.randomUUID()}-${values.image2.name}`,
+            })
+          : Promise.resolve(undefined),
+        values.image3
+          ? image3Upload.mutateAsync({
+              file: values.image3,
+              path: `service-orders/${branchId}/${crypto.randomUUID()}-${values.image3.name}`,
+            })
+          : Promise.resolve(undefined),
       ])
     } catch {
       setUploadError(true)
@@ -116,6 +150,9 @@ export default function NewServiceOrderPage() {
         upperArch: upperArchScan,
         lowerArch: lowerArchScan,
         profileTeleradiography: cephalometric,
+        image1,
+        image2,
+        image3,
       },
       { onSuccess: () => navigate(`/centro/ordens-de-servico?branchId=${branchId}`) },
     )
@@ -270,6 +307,31 @@ export default function NewServiceOrderPage() {
             )}
           />
         </div>
+
+        <fieldset className="flex flex-col gap-2">
+          <legend className="text-sm font-medium text-gray-700 dark:text-gray-300">
+            Imagens
+            <span className="ml-1 text-xs text-gray-500 dark:text-gray-400">(opcional)</span>
+          </legend>
+          <div className="grid gap-4 sm:grid-cols-3">
+            {IMAGE_FIELDS.map(({ field, label }) => (
+              <Controller
+                key={field}
+                name={field}
+                control={control}
+                render={({ field: rhfField }) => (
+                  <FileUpload
+                    label={label}
+                    value={rhfField.value ?? null}
+                    onChange={rhfField.onChange}
+                    accept="image/*"
+                    error={errors[field]?.message}
+                  />
+                )}
+              />
+            ))}
+          </div>
+        </fieldset>
 
         {isBranchesError && (
           <p className="text-sm text-red-600 dark:text-red-400">

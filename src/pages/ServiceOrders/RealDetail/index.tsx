@@ -6,7 +6,6 @@ import { formatDateOnly } from '@/utils/formatDateOnly'
 import type { RealDentition, RealPlanningOpinion } from '@/@types'
 import EditableReportSection from './EditableReportSection'
 import ReportSection from './ReportSection'
-import ImagesSection from './ImagesSection'
 import ReadOnlyImagesSection from './ReadOnlyImagesSection'
 
 const DENTITION_LABEL: Record<RealDentition, string> = {
@@ -135,7 +134,7 @@ export default function RealServiceOrderDetailPage() {
 
       {role === 'admin' ? <EditableReportSection os={os} /> : <ReportSection os={os} />}
 
-      {role === 'admin' ? <ImagesSection os={os} /> : <ReadOnlyImagesSection os={os} />}
+      <ReadOnlyImagesSection os={os} />
     </div>
   )
 }

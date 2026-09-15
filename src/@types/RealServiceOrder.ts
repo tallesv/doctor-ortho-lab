@@ -60,4 +60,9 @@ export interface CreateBranchServiceOrderInput {
   upperArch: string
   lowerArch: string
   profileTeleradiography: string
+  // Optional: collected on the New Service Order form itself now (moved
+  // from the OS Detail page's admin-only post-creation upload flow).
+  image1?: string
+  image2?: string
+  image3?: string
 }

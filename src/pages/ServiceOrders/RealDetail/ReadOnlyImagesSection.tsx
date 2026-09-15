@@ -1,5 +1,5 @@
 import type { RealServiceOrder } from '@/@types'
-import { IMAGE_FIELDS } from './imageFields'
+import { IMAGE_FIELDS } from '@/utils/imageFields'
 
 interface ReadOnlyImagesSectionProps {
   os: RealServiceOrder
