@@ -11,3 +11,4 @@ export type {
   CreateBranchServiceOrderInput,
 } from './RealServiceOrder'
 export type { RealUser } from './RealUser'
+export type { RealPatient } from './RealPatient'
