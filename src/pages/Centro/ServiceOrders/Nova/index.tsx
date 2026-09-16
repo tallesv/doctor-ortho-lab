@@ -548,7 +548,7 @@ export default function NewServiceOrderPage() {
 
         <fieldset className="flex flex-col gap-2">
           <legend className="text-sm font-medium text-gray-700 dark:text-gray-300">
-            Imagens
+            Imagens Adicionais
             <span className="ml-1 text-xs text-gray-500 dark:text-gray-400">(opcional)</span>
           </legend>
           <div className="grid gap-4 sm:grid-cols-3">
