@@ -12,6 +12,7 @@ function makeServiceOrder(overrides: Partial<RealServiceOrder> = {}): RealServic
     status: 'sent',
     requestDate: '2026-08-08',
     responseDate: null,
+    patientId: 'patient-1',
     patientName: 'Maria Silva',
     age: 14,
     dentition: 'mixed',

@@ -12,6 +12,7 @@ interface SearchSelectProps<T> {
   error?: string
   placeholder?: string
   isLoading?: boolean
+  disabled?: boolean
 }
 
 export default function SearchSelect<T>({
@@ -25,6 +26,7 @@ export default function SearchSelect<T>({
   error,
   placeholder,
   isLoading,
+  disabled,
 }: SearchSelectProps<T>) {
   const inputId = useId()
   const errorId = `${inputId}-error`
@@ -37,6 +39,7 @@ export default function SearchSelect<T>({
   )
 
   function handleFocus() {
+    if (isLoading || disabled) return
     setIsOpen(true)
     setQuery('')
   }
@@ -64,7 +67,7 @@ export default function SearchSelect<T>({
         aria-invalid={Boolean(error)}
         aria-describedby={error ? errorId : undefined}
         autoComplete="off"
-        disabled={isLoading}
+        disabled={isLoading || disabled}
         value={displayValue}
         placeholder={isLoading ? 'Carregando...' : placeholder}
         onChange={(event) => {
@@ -74,6 +77,7 @@ export default function SearchSelect<T>({
         onFocus={handleFocus}
         onBlur={handleBlur}
         onClick={() => {
+          if (isLoading || disabled) return
           if (!isOpen) {
             setIsOpen(true)
             setQuery('')
