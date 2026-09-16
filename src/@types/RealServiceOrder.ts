@@ -25,7 +25,10 @@ export interface RealServiceOrder {
   status: RealServiceOrderStatus
   requestDate: string
   responseDate: string | null
-  patientId: string
+  // Nullable because pre-existing Service Orders (created before patient
+  // provisioning shipped) predate this field and have no patient_id in the
+  // database.
+  patientId: string | null
   // Real patient data, collected on Centro's creation form and shown on
   // the OS Detail page (RealServiceOrderDetailPage) — access is gated by
   // that page's existing role/ownership checks, not by omitting the data

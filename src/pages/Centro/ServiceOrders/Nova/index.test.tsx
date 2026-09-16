@@ -409,10 +409,25 @@ describe('NewServiceOrderPage', () => {
       orthodontist_firebase_id?: string
       service_order?: Record<string, unknown>
     } | null = null
+    let capturedPatientFirebaseId: string | undefined
+    let capturedPatientBody: unknown = null
     server.use(
       http.post('*/branches/:branchId/service_orders', async ({ request }) => {
         capturedBody = (await request.json()) as typeof capturedBody
         return HttpResponse.json(rawServiceOrder())
+      }),
+      http.post('*/users/:firebaseId/patients', async ({ params, request }) => {
+        capturedPatientFirebaseId = params.firebaseId as string
+        capturedPatientBody = await request.json()
+        return HttpResponse.json({
+          id: 777,
+          name: 'Maria Silva',
+          gender: 'Feminino',
+          age: 14,
+          user_id: 1,
+          created_at: '2026-08-18T10:00:00.000Z',
+          updated_at: '2026-08-18T10:00:00.000Z',
+        })
       }),
     )
     renderPage(LOCAL_BRANCH.id)
@@ -423,6 +438,15 @@ describe('NewServiceOrderPage', () => {
     await user.click(screen.getByRole('button', { name: 'Enviar' }))
 
     expect(await screen.findByText('lista de ordens')).toBeInTheDocument()
+
+    // Patient creation must be scoped to the identity of the orthodontist
+    // selected on this form, not some other/default id.
+    expect(capturedPatientFirebaseId).toBe('firebase_ortho_1')
+    expect(capturedPatientBody).toMatchObject({
+      name: 'Maria Silva',
+      age: 14,
+      gender: 'Feminino',
+    })
 
     expect(capturedBody).not.toBeNull()
     expect(capturedBody!.orthodontist_firebase_id).toBe('firebase_ortho_1')

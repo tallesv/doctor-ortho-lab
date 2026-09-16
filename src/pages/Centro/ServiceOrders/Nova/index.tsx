@@ -150,7 +150,7 @@ export default function NewServiceOrderPage() {
     defaultValues: { planningOpinion: 'orthodontic', patientMode: 'existing' },
   })
 
-  // eslint-disable-next-line react-hooks/incompatible-library -- React Hook Form's watch() is inherently unmemoizable by the compiler; this is expected/safe here, same as elsewhere in this file
+  // eslint-disable-next-line react-hooks/incompatible-library -- React Compiler can't verify this watch()'s result is used safely once it flows into `usePatientsQuery` below — this is the one `watch()` call in this file that feeds a hook argument.
   const watchedOrthodontist = watch('orthodontist')
 
   const {
@@ -447,7 +447,7 @@ export default function NewServiceOrderPage() {
             </div>
           )}
 
-          {isPatientsError && (
+          {watchedPatientMode === 'existing' && isPatientsError && (
             <p className="text-sm text-red-600 dark:text-red-400">
               Não foi possível carregar a lista de pacientes.
             </p>
