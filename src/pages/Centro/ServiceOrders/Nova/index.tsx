@@ -128,7 +128,6 @@ export default function NewServiceOrderPage() {
 
   const {
     data: branches,
-    isLoading: isLoadingBranches,
     isError: isBranchesError,
   } = branchHooks.useList(user?.uid ? { firebaseId: user.uid } : undefined)
   const branch = branches?.find((b) => b.id === branchId)
@@ -238,6 +237,17 @@ export default function NewServiceOrderPage() {
   async function onSubmit(values: NewServiceOrderFormValues) {
     setUploadError(false)
     setPatientError(false)
+    setCreditError(false)
+
+    try {
+      await updateUserCredit.mutateAsync({
+        firebaseId: user!.uid,
+        creditAmount: creditAmount - 1,
+      })
+    } catch {
+      setCreditError(true)
+      return
+    }
 
     let patientId: string
     let resolvedPatientName: string

@@ -441,10 +441,15 @@ describe('NewServiceOrderPage', () => {
     } | null = null
     let capturedPatientFirebaseId: string | undefined
     let capturedPatientBody: unknown = null
+    let capturedCreditPatchBody: unknown = null
     server.use(
       http.post('*/branches/:branchId/service_orders', async ({ request }) => {
         capturedBody = (await request.json()) as typeof capturedBody
         return HttpResponse.json(rawServiceOrder())
+      }),
+      http.patch('*/users/:firebaseId', async ({ request }) => {
+        capturedCreditPatchBody = await request.json()
+        return HttpResponse.json({})
       }),
       http.post('*/users/:firebaseId/patients', async ({ params, request }) => {
         capturedPatientFirebaseId = params.firebaseId as string
@@ -503,6 +508,70 @@ describe('NewServiceOrderPage', () => {
     expect(capturedBody!.service_order).not.toHaveProperty('image1')
     expect(capturedBody!.service_order).not.toHaveProperty('image2')
     expect(capturedBody!.service_order).not.toHaveProperty('image3')
+
+    expect(capturedCreditPatchBody).toEqual({ credit_amount: 9 })
+  })
+
+  it('deducts the credit before creating the service order, not after', async () => {
+    const user = userEvent.setup()
+    let creditPatchCalled = false
+    let osCreateCalled = false
+    server.use(
+      http.patch('*/users/:firebaseId', () => {
+        creditPatchCalled = true
+        expect(osCreateCalled).toBe(false)
+        return HttpResponse.json({})
+      }),
+      http.post('*/branches/:branchId/service_orders', () => {
+        osCreateCalled = true
+        expect(creditPatchCalled).toBe(true)
+        return HttpResponse.json(rawServiceOrder())
+      }),
+    )
+    renderPage(LOCAL_BRANCH.id)
+
+    await fillRequiredFields(user, 'OS-01111')
+    await user.click(screen.getByRole('button', { name: 'Enviar' }))
+
+    expect(await screen.findByText('lista de ordens')).toBeInTheDocument()
+    expect(creditPatchCalled).toBe(true)
+    expect(osCreateCalled).toBe(true)
+  })
+
+  it('shows an inline error and does not create the patient or the service order when the credit deduction fails', async () => {
+    const user = userEvent.setup()
+    let patientCreateCalled = false
+    let osCreateCalled = false
+    server.use(
+      http.patch('*/users/:firebaseId', () => new HttpResponse(null, { status: 500 })),
+      http.post('*/users/:firebaseId/patients', () => {
+        patientCreateCalled = true
+        return HttpResponse.json({
+          id: 777,
+          name: 'Maria Silva',
+          gender: 'Feminino',
+          age: 14,
+          user_id: 1,
+          created_at: '2026-08-18T10:00:00.000Z',
+          updated_at: '2026-08-18T10:00:00.000Z',
+        })
+      }),
+      http.post('*/branches/:branchId/service_orders', () => {
+        osCreateCalled = true
+        return HttpResponse.json(rawServiceOrder())
+      }),
+    )
+    renderPage(LOCAL_BRANCH.id)
+
+    await fillRequiredFields(user, 'OS-01212')
+    await user.click(screen.getByRole('button', { name: 'Enviar' }))
+
+    expect(
+      await screen.findByText('Não foi possível utilizar seu crédito. Tente novamente.'),
+    ).toBeInTheDocument()
+    expect(screen.queryByText('lista de ordens')).not.toBeInTheDocument()
+    expect(patientCreateCalled).toBe(false)
+    expect(osCreateCalled).toBe(false)
   })
 
   it('submits with an existing patient, skipping patient creation entirely', async () => {
