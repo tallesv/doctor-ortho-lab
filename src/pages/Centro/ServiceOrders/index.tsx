@@ -2,6 +2,7 @@ import { Link, useSearchParams } from 'react-router'
 import { useAuth } from '@/hooks/auth'
 import { branchHooks } from '@/shared/api/Branches'
 import { realServiceOrdersByBranchHooks } from '@/shared/api/RealServiceOrders'
+import { useUserCreditQuery } from '@/shared/api/Users/useUserCreditQuery'
 import { formatDateOnly } from '@/utils/formatDateOnly'
 import Table from '@/components/Table'
 import { ServiceOrderStatusBadge, ServiceOrderNumberBadge } from '@/components/ServiceOrderBadges'
@@ -14,9 +15,9 @@ export default function CentroServiceOrdersPage() {
   const { data: branches, isError: isBranchesError } = branchHooks.useList(
     user?.uid ? { firebaseId: user.uid } : undefined,
   )
+  const { data: userCredit } = useUserCreditQuery(user?.uid)
 
   const selectedBranchId = searchParams.get('branchId') ?? undefined
-  const selectedBranch = branches?.find((branch) => branch.id === selectedBranchId)
 
   const {
     data: serviceOrders,
@@ -82,15 +83,15 @@ export default function CentroServiceOrdersPage() {
         </div>
       </div>
 
+      {userCredit && (
+        <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-300">
+          Créditos disponíveis: <strong>{userCredit.creditAmount ?? 0}</strong>
+        </div>
+      )}
+
       {selectedBranchId && (
         <>
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            {selectedBranch && (
-              <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-300">
-                Créditos disponíveis: <strong>{selectedBranch.creditBalance}</strong>
-              </div>
-            )}
-
+          <div className="flex justify-end">
             <Link
               to={`/centro/ordens-de-servico/nova?branchId=${selectedBranchId}`}
               className="rounded-lg bg-sky-500 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-600"

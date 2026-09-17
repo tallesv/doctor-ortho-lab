@@ -7,7 +7,6 @@ import { setupServer } from 'msw/node'
 import { http, HttpResponse } from 'msw'
 import CentroServiceOrdersPage from './index'
 import { useAuth } from '@/hooks/auth'
-import { STUB_CREDIT_BALANCE } from '@/shared/api/Branches'
 
 vi.mock('@/config/firebase', () => ({ auth: { currentUser: null } }))
 vi.mock('@/hooks/auth')
@@ -60,6 +59,7 @@ const server = setupServer(
     if (params.branchId === 'branch-2') return HttpResponse.json(BRANCH_2_ORDERS)
     return HttpResponse.json([])
   }),
+  http.get('*/users/:firebaseId', () => HttpResponse.json({ credit_amount: 42 })),
 )
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }))
@@ -85,7 +85,7 @@ function renderPage(initialPath = '/centro/ordens-de-servico') {
 }
 
 describe('CentroServiceOrdersPage', () => {
-  it('shows the branch cards but no default selection, table, or new-OS button on first render', async () => {
+  it('shows the branch cards, no default selection, and no new-OS button on first render, but does show the account credit balance', async () => {
     renderPage()
 
     expect(await screen.findByRole('button', { name: 'Unidade Matriz' })).toBeInTheDocument()
@@ -93,7 +93,7 @@ describe('CentroServiceOrdersPage', () => {
 
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: '+ Nova Ordem de Serviço' })).not.toBeInTheDocument()
-    expect(screen.queryByText(String(STUB_CREDIT_BALANCE))).not.toBeInTheDocument()
+    expect(await screen.findByText('42')).toBeInTheDocument()
   })
 
   it('shows a placeholder when no branch is selected, which clears once one is', async () => {
@@ -132,15 +132,14 @@ describe('CentroServiceOrdersPage', () => {
     expect(screen.queryByText('OS-2026-020')).not.toBeInTheDocument()
   })
 
-  it('shows the credits available and the new-OS button once a branch is selected', async () => {
+  it('keeps showing the account credit balance and shows the new-OS button once a branch is selected', async () => {
     const user = userEvent.setup()
     renderPage()
 
+    await screen.findByText('42')
     await user.click(await screen.findByRole('button', { name: 'Unidade Matriz' }))
 
-    await waitFor(() =>
-      expect(screen.getByText(String(STUB_CREDIT_BALANCE))).toBeInTheDocument(),
-    )
+    expect(screen.getByText('42')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: '+ Nova Ordem de Serviço' })).toHaveAttribute(
       'href',
       '/centro/ordens-de-servico/nova?branchId=branch-1',

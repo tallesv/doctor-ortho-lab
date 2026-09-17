@@ -122,6 +122,18 @@ const server = setupServer(
       updated_at: '2026-08-18T10:00:00.000Z',
     }),
   ),
+  http.get('*/users/:firebaseId', () =>
+    HttpResponse.json({
+      id: 2,
+      name: 'Centro Exemplo',
+      email: 'centro@exemplo.com.br',
+      firebase_id: 'firebase_doccenter_1',
+      admin: false,
+      user_type: 'documentation_center',
+      credit_amount: 10,
+    }),
+  ),
+  http.patch('*/users/:firebaseId', () => HttpResponse.json({})),
 )
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }))
@@ -354,32 +366,28 @@ describe('NewServiceOrderPage', () => {
     expect(await screen.findByText('Selecione o sexo do paciente.')).toBeInTheDocument()
   })
 
-  it('does not claim the branch has no credits while the branch list is still loading', async () => {
-    let resolveBranches: () => void = () => {}
-    // Signals once the handler is actually in flight and has captured the
-    // real `resolveBranches` above — without it, calling `resolveBranches()`
-    // right after `renderPage` races the async handler and can resolve a
-    // stale no-op, leaving the query (and the test) hanging forever.
+  it('does not claim the user has no credits while the credit balance is still loading', async () => {
+    let resolveCredit: () => void = () => {}
     const handlerReady = new Promise<void>((markReady) => {
       server.use(
-        http.get('*/users/:firebaseId/branches', async () => {
+        http.get('*/users/:firebaseId', async () => {
           markReady()
           await new Promise<void>((resolve) => {
-            resolveBranches = resolve
+            resolveCredit = resolve
           })
-          return HttpResponse.json([LOCAL_BRANCH])
+          return HttpResponse.json({ credit_amount: 10 })
         }),
       )
     })
     renderPage(LOCAL_BRANCH.id)
 
-    expect(screen.queryByText('Sem créditos disponíveis nesta filial.')).not.toBeInTheDocument()
+    expect(screen.queryByText('Você não possui créditos suficientes.')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Enviar' })).toBeDisabled()
 
     await handlerReady
-    resolveBranches()
+    resolveCredit()
     await waitFor(() => expect(screen.getByRole('button', { name: 'Enviar' })).toBeEnabled())
-    expect(screen.queryByText('Sem créditos disponíveis nesta filial.')).not.toBeInTheDocument()
+    expect(screen.queryByText('Você não possui créditos suficientes.')).not.toBeInTheDocument()
   })
 
   it('shows a distinct error message and disables submit when the branch fails to load', async () => {
@@ -389,7 +397,29 @@ describe('NewServiceOrderPage', () => {
     expect(
       await screen.findByText('Não foi possível carregar os dados da filial.'),
     ).toBeInTheDocument()
-    expect(screen.queryByText('Sem créditos disponíveis nesta filial.')).not.toBeInTheDocument()
+    expect(screen.queryByText('Você não possui créditos suficientes.')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Enviar' })).toBeDisabled()
+  })
+
+  it('shows an error message and disables submit when the credit balance fails to load', async () => {
+    server.use(http.get('*/users/:firebaseId', () => new HttpResponse(null, { status: 500 })))
+    renderPage(LOCAL_BRANCH.id)
+
+    expect(
+      await screen.findByText('Não foi possível carregar o saldo de créditos.'),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Enviar' })).toBeDisabled()
+  })
+
+  it('shows a zero-credits message and disables submit when the account has no credits', async () => {
+    server.use(
+      http.get('*/users/:firebaseId', () => HttpResponse.json({ credit_amount: 0 })),
+    )
+    renderPage(LOCAL_BRANCH.id)
+
+    expect(
+      await screen.findByText('Você não possui créditos suficientes.'),
+    ).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Enviar' })).toBeDisabled()
   })
 
@@ -411,10 +441,15 @@ describe('NewServiceOrderPage', () => {
     } | null = null
     let capturedPatientFirebaseId: string | undefined
     let capturedPatientBody: unknown = null
+    let capturedCreditPatchBody: unknown = null
     server.use(
       http.post('*/branches/:branchId/service_orders', async ({ request }) => {
         capturedBody = (await request.json()) as typeof capturedBody
         return HttpResponse.json(rawServiceOrder())
+      }),
+      http.patch('*/users/:firebaseId', async ({ request }) => {
+        capturedCreditPatchBody = await request.json()
+        return HttpResponse.json({})
       }),
       http.post('*/users/:firebaseId/patients', async ({ params, request }) => {
         capturedPatientFirebaseId = params.firebaseId as string
@@ -473,6 +508,70 @@ describe('NewServiceOrderPage', () => {
     expect(capturedBody!.service_order).not.toHaveProperty('image1')
     expect(capturedBody!.service_order).not.toHaveProperty('image2')
     expect(capturedBody!.service_order).not.toHaveProperty('image3')
+
+    expect(capturedCreditPatchBody).toEqual({ credit_amount: 9 })
+  })
+
+  it('deducts the credit before creating the service order, not after', async () => {
+    const user = userEvent.setup()
+    let creditPatchCalled = false
+    let osCreateCalled = false
+    server.use(
+      http.patch('*/users/:firebaseId', () => {
+        creditPatchCalled = true
+        expect(osCreateCalled).toBe(false)
+        return HttpResponse.json({})
+      }),
+      http.post('*/branches/:branchId/service_orders', () => {
+        osCreateCalled = true
+        expect(creditPatchCalled).toBe(true)
+        return HttpResponse.json(rawServiceOrder())
+      }),
+    )
+    renderPage(LOCAL_BRANCH.id)
+
+    await fillRequiredFields(user, 'OS-01111')
+    await user.click(screen.getByRole('button', { name: 'Enviar' }))
+
+    expect(await screen.findByText('lista de ordens')).toBeInTheDocument()
+    expect(creditPatchCalled).toBe(true)
+    expect(osCreateCalled).toBe(true)
+  })
+
+  it('shows an inline error and does not create the patient or the service order when the credit deduction fails', async () => {
+    const user = userEvent.setup()
+    let patientCreateCalled = false
+    let osCreateCalled = false
+    server.use(
+      http.patch('*/users/:firebaseId', () => new HttpResponse(null, { status: 500 })),
+      http.post('*/users/:firebaseId/patients', () => {
+        patientCreateCalled = true
+        return HttpResponse.json({
+          id: 777,
+          name: 'Maria Silva',
+          gender: 'Feminino',
+          age: 14,
+          user_id: 1,
+          created_at: '2026-08-18T10:00:00.000Z',
+          updated_at: '2026-08-18T10:00:00.000Z',
+        })
+      }),
+      http.post('*/branches/:branchId/service_orders', () => {
+        osCreateCalled = true
+        return HttpResponse.json(rawServiceOrder())
+      }),
+    )
+    renderPage(LOCAL_BRANCH.id)
+
+    await fillRequiredFields(user, 'OS-01212')
+    await user.click(screen.getByRole('button', { name: 'Enviar' }))
+
+    expect(
+      await screen.findByText('Não foi possível utilizar seu crédito. Tente novamente.'),
+    ).toBeInTheDocument()
+    expect(screen.queryByText('lista de ordens')).not.toBeInTheDocument()
+    expect(patientCreateCalled).toBe(false)
+    expect(osCreateCalled).toBe(false)
   })
 
   it('submits with an existing patient, skipping patient creation entirely', async () => {

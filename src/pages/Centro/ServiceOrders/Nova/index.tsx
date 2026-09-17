@@ -7,6 +7,8 @@ import { useAuth } from '@/hooks/auth'
 import { branchHooks } from '@/shared/api/Branches'
 import { useCreateBranchServiceOrder } from '@/shared/api/RealServiceOrders'
 import { useOrthodontistsQuery } from '@/shared/api/Users/useOrthodontistsQuery'
+import { useUserCreditQuery } from '@/shared/api/Users/useUserCreditQuery'
+import { useUpdateUserCreditMutation } from '@/shared/api/Users/useUpdateUserCreditMutation'
 import { usePatientsQuery } from '@/shared/api/Patients/usePatientsQuery'
 import { useCreatePatientMutation } from '@/shared/api/Patients/useCreatePatientMutation'
 import { useFileUpload } from '@/hooks/useFileUpload'
@@ -126,11 +128,19 @@ export default function NewServiceOrderPage() {
 
   const {
     data: branches,
-    isLoading: isLoadingBranches,
     isError: isBranchesError,
   } = branchHooks.useList(user?.uid ? { firebaseId: user.uid } : undefined)
   const branch = branches?.find((b) => b.id === branchId)
-  const hasCredits = (branch?.creditBalance ?? 0) > 0
+
+  const {
+    data: userCredit,
+    isLoading: isLoadingCredit,
+    isError: isCreditError,
+  } = useUserCreditQuery(user?.uid)
+  const updateUserCredit = useUpdateUserCreditMutation()
+
+  const creditAmount = userCredit?.creditAmount ?? 0
+  const hasCredits = creditAmount > 0
 
   const {
     data: orthodontists,
@@ -174,6 +184,7 @@ export default function NewServiceOrderPage() {
   const { mutate, isPending: isCreating, error: createError } = useCreateBranchServiceOrder()
   const [uploadError, setUploadError] = useState(false)
   const [patientError, setPatientError] = useState(false)
+  const [creditError, setCreditError] = useState(false)
   // Caches the last successfully-created new patient, keyed by the inputs
   // that produced it. If the OS-creation or file-upload step fails after a
   // new patient was already created and the user presses "Enviar" again
@@ -193,6 +204,7 @@ export default function NewServiceOrderPage() {
 
   const isSubmitting =
     isCreating ||
+    updateUserCredit.isPending ||
     createPatient.isPending ||
     upperArchUpload.isPending ||
     lowerArchUpload.isPending ||
@@ -201,7 +213,12 @@ export default function NewServiceOrderPage() {
     image2Upload.isPending ||
     image3Upload.isPending
   const canSubmit =
-    hasCredits && !isBranchesError && !isOrthodontistsError && !isLoadingOrthodontists
+    hasCredits &&
+    !isBranchesError &&
+    !isOrthodontistsError &&
+    !isLoadingOrthodontists &&
+    !isCreditError &&
+    !isLoadingCredit
 
   const watchedPatientMode = watch('patientMode')
 
@@ -220,6 +237,17 @@ export default function NewServiceOrderPage() {
   async function onSubmit(values: NewServiceOrderFormValues) {
     setUploadError(false)
     setPatientError(false)
+    setCreditError(false)
+
+    try {
+      await updateUserCredit.mutateAsync({
+        firebaseId: user!.uid,
+        creditAmount: creditAmount - 1,
+      })
+    } catch {
+      setCreditError(true)
+      return
+    }
 
     let patientId: string
     let resolvedPatientName: string
@@ -581,12 +609,22 @@ export default function NewServiceOrderPage() {
             Não foi possível carregar a lista de ortodontistas.
           </p>
         )}
-        {/* Only claim "no credits" once the branch list has actually resolved —
-            `branches` is undefined on first render, which would otherwise show a
-            false zero-balance error during the loading window. */}
-        {!isBranchesError && !isLoadingBranches && !hasCredits && (
+        {isCreditError && (
           <p className="text-sm text-red-600 dark:text-red-400">
-            Sem créditos disponíveis nesta filial.
+            Não foi possível carregar o saldo de créditos.
+          </p>
+        )}
+        {/* Only claim "no credits" once the credit balance has actually
+            resolved — it's undefined on first render, which would otherwise
+            show a false zero-balance error during the loading window. */}
+        {!isCreditError && !isLoadingCredit && !hasCredits && (
+          <p className="text-sm text-red-600 dark:text-red-400">
+            Você não possui créditos suficientes.
+          </p>
+        )}
+        {creditError && (
+          <p className="text-sm text-red-600 dark:text-red-400">
+            Não foi possível utilizar seu crédito. Tente novamente.
           </p>
         )}
         {patientError && (

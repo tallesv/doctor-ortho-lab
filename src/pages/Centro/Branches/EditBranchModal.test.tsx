@@ -20,8 +20,6 @@ const BRANCH: Branch = {
   documentationCenterId: '4',
   name: 'Filial Moema',
   createdAt: '2026-02-01T00:00:00.000Z',
-  documentationCenterName: 'OrtoDoc Imagem',
-  creditBalance: 100,
 }
 
 function renderModal(branch: Branch | null, onClose = vi.fn()) {
