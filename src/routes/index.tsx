@@ -6,7 +6,6 @@ import { GuestRoute } from './GuestRoute'
 import DefaultLayout from '@/layout/DefaultLayout'
 import LoginLayout from '@/layout/LoginLayout'
 import LoginPage from '@/pages/Login'
-import SignUpPage from '@/pages/SignUp'
 import CentroServiceOrdersPage from '@/pages/Centro/ServiceOrders'
 import CentroBranchesPage from '@/pages/Centro/Branches'
 import AdminQueuePage from '@/pages/Admin/Queue'
@@ -31,7 +30,6 @@ export default function AppRoutes() {
       <Route element={<GuestRoute />}>
         <Route element={<LoginLayout />}>
           <Route path="/login" element={<LoginPage />} />
-          <Route path="/sign-up" element={<SignUpPage />} />
         </Route>
       </Route>
 
