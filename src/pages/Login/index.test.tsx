@@ -108,4 +108,22 @@ describe('LoginPage', () => {
     expect(signIn).not.toHaveBeenCalled()
     expect(toast.error).not.toHaveBeenCalled()
   })
+
+  it('links Esqueci minha senha to the doctor-ortho forgot-password page', () => {
+    renderPage()
+
+    expect(screen.getByRole('link', { name: 'Esqueci minha senha' })).toHaveAttribute(
+      'href',
+      'https://doctor-ortho-git-staging-tallesvs-projects.vercel.app/forgot-password',
+    )
+  })
+
+  it('links Cadastre-se to the doctor-ortho sign-up page', () => {
+    renderPage()
+
+    expect(screen.getByRole('link', { name: 'Cadastre-se' })).toHaveAttribute(
+      'href',
+      'https://doctor-ortho-git-staging-tallesvs-projects.vercel.app/sign-up',
+    )
+  })
 })

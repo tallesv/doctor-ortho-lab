@@ -1,4 +1,4 @@
-import { Link, useNavigate } from 'react-router'
+import { useNavigate } from 'react-router'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 import { useAuth } from '@/hooks/auth'
 import Button from '@/components/Button'
 import Input from '@/components/Form/Input'
+import { getDoctorOrthoForgotPasswordUrl, getDoctorOrthoSignUpUrl } from '@/utils/externalLinks'
 
 const loginSchema = z.object({
   email: z.string().min(1, 'Informe o e-mail.').email('E-mail inválido.'),
@@ -58,8 +59,7 @@ export default function LoginPage() {
 
         <div className="flex justify-end">
           <a
-            href="#"
-            onClick={(event) => event.preventDefault()}
+            href={getDoctorOrthoForgotPasswordUrl()}
             className="text-sm font-medium text-sky-600 hover:underline dark:text-sky-400"
           >
             Esqueci minha senha
@@ -73,12 +73,12 @@ export default function LoginPage() {
 
       <p className="mt-4 text-center text-sm text-gray-600 dark:text-gray-400">
         Centro de Documentação ainda não tem conta?{' '}
-        <Link
-          to="/sign-up"
+        <a
+          href={getDoctorOrthoSignUpUrl()}
           className="font-medium text-sky-600 hover:underline dark:text-sky-400"
         >
           Cadastre-se
-        </Link>
+        </a>
       </p>
     </div>
   )
