@@ -327,7 +327,36 @@ describe('NewServiceOrderPage', () => {
     await user.click(screen.getByRole('button', { name: '+ Cadastrar novo paciente' }))
     await user.click(screen.getByRole('button', { name: 'Enviar' }))
 
-    expect(await screen.findByText('Informe o nome do paciente.')).toBeInTheDocument()
+    expect(
+      await screen.findByText('Por favor insira o nome completo do paciente'),
+    ).toBeInTheDocument()
+  })
+
+  it('shows a validation error when the new patient name has no surname', async () => {
+    const user = userEvent.setup()
+    renderPage(LOCAL_BRANCH.id)
+
+    await selectOrthodontist(user)
+    await user.click(screen.getByRole('button', { name: '+ Cadastrar novo paciente' }))
+    await user.type(screen.getByLabelText('Nome do Paciente'), 'Maria')
+    await user.click(screen.getByRole('button', { name: 'Enviar' }))
+
+    expect(await screen.findByText('Por favor insira nome e sobrenome')).toBeInTheDocument()
+  })
+
+  it('accepts a new patient name with a first and last name', async () => {
+    const user = userEvent.setup()
+    renderPage(LOCAL_BRANCH.id)
+
+    await selectOrthodontist(user)
+    await user.click(screen.getByRole('button', { name: '+ Cadastrar novo paciente' }))
+    await user.type(screen.getByLabelText('Nome do Paciente'), 'Maria Silva')
+    await user.click(screen.getByRole('button', { name: 'Enviar' }))
+
+    expect(screen.queryByText('Por favor insira nome e sobrenome')).not.toBeInTheDocument()
+    expect(
+      screen.queryByText('Por favor insira o nome completo do paciente'),
+    ).not.toBeInTheDocument()
   })
 
   it('shows a validation error when the new patient age is out of the valid range', async () => {

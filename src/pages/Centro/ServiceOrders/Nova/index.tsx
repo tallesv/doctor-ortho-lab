@@ -20,6 +20,9 @@ import FileUpload from '@/components/Form/FileUpload'
 import { IMAGE_FIELDS } from '@/utils/imageFields'
 import type { RealUser, RealPatient } from '@/@types'
 
+// Same full-name validation as doctor-ortho's own patient-creation form.
+const FULL_NAME_PATTERN = /^[A-Za-zÀ-ÖØ-öø-ÿ]+\s+[A-Za-zÀ-ÖØ-öø-ÿ\s]+$/
+
 const newServiceOrderSchema = z
   .object({
     // `fatal: false` on this and the three file-scan checks below is
@@ -99,7 +102,13 @@ const newServiceOrderSchema = z
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['patientName'],
-        message: 'Informe o nome do paciente.',
+        message: 'Por favor insira o nome completo do paciente',
+      })
+    } else if (!FULL_NAME_PATTERN.test(values.patientName)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['patientName'],
+        message: 'Por favor insira nome e sobrenome',
       })
     }
     if (values.age === undefined) {
