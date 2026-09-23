@@ -79,6 +79,25 @@ describe('Modal', () => {
     expect(onClose).not.toHaveBeenCalled()
   })
 
+  it('defaults to a medium width panel', () => {
+    render(
+      <Modal open onClose={vi.fn()} title="Nova Filial">
+        <p>conteúdo</p>
+      </Modal>,
+    )
+    expect(screen.getByRole('dialog')).toHaveClass('max-w-md')
+  })
+
+  it('renders a wider panel when size="lg" is passed', () => {
+    render(
+      <Modal open onClose={vi.fn()} title="Detalhes" size="lg">
+        <p>conteúdo</p>
+      </Modal>,
+    )
+    expect(screen.getByRole('dialog')).toHaveClass('max-w-2xl')
+    expect(screen.getByRole('dialog')).not.toHaveClass('max-w-md')
+  })
+
   it('calls onClose when the close button is clicked', () => {
     const onClose = vi.fn()
     render(

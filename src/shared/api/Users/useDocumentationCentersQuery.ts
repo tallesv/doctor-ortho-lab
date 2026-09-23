@@ -10,10 +10,13 @@ interface RawUser {
   firebase_id: string
   admin: boolean
   user_type: string
+  created_at: string
+  credit_amount: number | null
 }
 
 // GET /users doesn't return a bare array — it's wrapped in a summary
-// envelope alongside credit-related counts this hook doesn't need.
+// envelope alongside credit-related counts (used here to type the raw
+// per-user credit_amount field the Documentation Centers list displays).
 interface UsersListResponse {
   total_users: number
   users_with_credit: number

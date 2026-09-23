@@ -1,14 +1,20 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { X } from 'lucide-react'
 
+const SIZE_CLASSES = {
+  md: 'max-w-md',
+  lg: 'max-w-2xl',
+} as const
+
 interface ModalProps {
   open: boolean
   onClose: () => void
   title: string
   children: ReactNode
+  size?: keyof typeof SIZE_CLASSES
 }
 
-export default function Modal({ open, onClose, title, children }: ModalProps) {
+export default function Modal({ open, onClose, title, children, size = 'md' }: ModalProps) {
   const panelRef = useRef<HTMLDivElement>(null)
   const previouslyFocusedRef = useRef<HTMLElement | null>(null)
   // Backdrop-click-to-close must require BOTH the mousedown and the click to
@@ -61,7 +67,7 @@ export default function Modal({ open, onClose, title, children }: ModalProps) {
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="w-full max-w-md rounded-2xl border border-gray-200 bg-white p-6 shadow-lg outline-none dark:border-gray-700 dark:bg-gray-800"
+        className={`w-full ${SIZE_CLASSES[size]} rounded-2xl border border-gray-200 bg-white p-6 shadow-lg outline-none dark:border-gray-700 dark:bg-gray-800`}
         onClick={(event) => event.stopPropagation()}
       >
         <div className="mb-4 flex items-center justify-between">
