@@ -15,6 +15,7 @@ import NewServiceOrderPage from '@/pages/Centro/ServiceOrders/Nova'
 import RealServiceOrderDetailPage from '@/pages/ServiceOrders/RealDetail'
 import CadastrarOrtodontistaPage from '@/pages/Orthodontists/Cadastrar'
 import HomePage from '@/pages/Home'
+import CentroCreditsPage from '@/pages/Centro/Credits'
 
 function RootRedirect() {
   const { role, loading } = useAuth()
@@ -46,6 +47,7 @@ export default function AppRoutes() {
           <Route path="/centro/ordens-de-servico/:id" element={<RealServiceOrderDetailPage />} />
           <Route path="/centro/ortodontistas" element={<CadastrarOrtodontistaPage />} />
           <Route path="/centro/filiais" element={<CentroBranchesPage />} />
+          <Route path="/centro/creditos" element={<CentroCreditsPage />} />
         </Route>
       </Route>
 
