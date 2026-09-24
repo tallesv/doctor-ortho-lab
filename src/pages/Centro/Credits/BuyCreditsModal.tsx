@@ -1,0 +1,221 @@
+import { useState } from 'react'
+import { useForm, Controller } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { z } from 'zod'
+import { toast } from 'sonner'
+import Modal from '@/components/Modal'
+import Input from '@/components/Form/Input'
+import Button from '@/components/Button'
+import { useAuth } from '@/hooks/auth'
+import { useCreateCreditOrderMutation } from '@/shared/api/CreditOrders/useCreateCreditOrderMutation'
+import { encryptCardPagSeguro } from '@/utils/pagSeguro'
+import { formatCpf } from '@/utils/cpf'
+
+// eslint-disable-next-line react-refresh/only-export-components -- package definition kept alongside its only consumer, per this file's own doc comment
+export const CREDIT_PACKAGE = { quantity: 400, value: 10000 }
+
+const CURRENT_YEAR = new Date().getFullYear()
+const MONTH_OPTIONS = Array.from({ length: 12 }, (_, i) => String(i + 1).padStart(2, '0'))
+const YEAR_OPTIONS = Array.from({ length: 15 }, (_, i) => String(CURRENT_YEAR + i))
+
+const buyCreditsSchema = z.object({
+  cardNumber: z
+    .string()
+    .min(1, 'Digite o número do cartão.')
+    .transform((v) => v.replace(/\s+/g, ''))
+    .refine((v) => /^\d{16}$/.test(v), 'Cartão inválido.'),
+  cardHolder: z.string().min(1, 'Digite o nome no cartão.'),
+  cardTaxId: z
+    .string()
+    .min(1, 'Por favor insira o CPF do titular do cartão de crédito.')
+    .transform((v) => v.replace(/\D/g, ''))
+    .refine((v) => v.length === 11, 'CPF incorreto.'),
+  expMonth: z.string().min(1, 'Selecione o mês de expiração.'),
+  expYear: z.string().min(1, 'Selecione o ano de expiração.'),
+  securityCode: z.string().regex(/^\d{3,4}$/, 'CVV inválido.'),
+})
+
+type BuyCreditsFormValues = z.infer<typeof buyCreditsSchema>
+
+interface BuyCreditsModalProps {
+  open: boolean
+  onClose: () => void
+}
+
+function formatCardNumberDisplay(value: string): string {
+  return value.replace(/\D/g, '').slice(0, 16).replace(/(\d{4})(?=\d)/g, '$1 ')
+}
+
+const currencyFormatter = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
+
+export default function BuyCreditsModal({ open, onClose }: BuyCreditsModalProps) {
+  const { user } = useAuth()
+  const {
+    register,
+    handleSubmit,
+    reset,
+    control,
+    formState: { errors },
+  } = useForm<BuyCreditsFormValues>({ resolver: zodResolver(buyCreditsSchema) })
+  const createOrder = useCreateCreditOrderMutation()
+  const [isEncrypting, setIsEncrypting] = useState(false)
+  const [paymentError, setPaymentError] = useState(false)
+
+  function handleClose() {
+    reset()
+    setPaymentError(false)
+    onClose()
+  }
+
+  async function onSubmit(values: BuyCreditsFormValues) {
+    setPaymentError(false)
+    try {
+      setIsEncrypting(true)
+      const cardEncrypted = await encryptCardPagSeguro({
+        holder: values.cardHolder,
+        number: values.cardNumber,
+        expMonth: values.expMonth,
+        expYear: values.expYear,
+        securityCode: values.securityCode,
+      })
+      setIsEncrypting(false)
+
+      const order = await createOrder.mutateAsync({
+        firebaseId: user!.uid,
+        quantity: CREDIT_PACKAGE.quantity,
+        value: CREDIT_PACKAGE.value,
+        cardHolder: values.cardHolder,
+        cardTaxId: values.cardTaxId,
+        cardEncrypted,
+      })
+
+      if (order.status === 'DECLINED') {
+        setPaymentError(true)
+        return
+      }
+
+      toast.success('Créditos adicionados com sucesso!')
+      handleClose()
+    } catch {
+      setIsEncrypting(false)
+      setPaymentError(true)
+    }
+  }
+
+  const isSubmitting = isEncrypting || createOrder.isPending
+
+  return (
+    <Modal open={open} onClose={handleClose} title="Comprar Créditos">
+      <p className="mb-4 text-sm text-gray-600 dark:text-gray-400">
+        {CREDIT_PACKAGE.quantity} créditos — {currencyFormatter.format(CREDIT_PACKAGE.value)}
+      </p>
+
+      <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
+        <Controller
+          name="cardNumber"
+          control={control}
+          render={({ field }) => (
+            <Input
+              label="Número do cartão"
+              inputMode="numeric"
+              name={field.name}
+              ref={field.ref}
+              onBlur={field.onBlur}
+              value={formatCardNumberDisplay(field.value ?? '')}
+              onChange={(e) => field.onChange(e.target.value)}
+              error={errors.cardNumber?.message}
+            />
+          )}
+        />
+
+        <Input
+          label="Nome no cartão"
+          {...register('cardHolder')}
+          error={errors.cardHolder?.message}
+        />
+
+        <Controller
+          name="cardTaxId"
+          control={control}
+          render={({ field }) => (
+            <Input
+              label="CPF do titular do cartão"
+              inputMode="numeric"
+              name={field.name}
+              ref={field.ref}
+              onBlur={field.onBlur}
+              value={formatCpf(field.value ?? '')}
+              onChange={(e) => field.onChange(e.target.value)}
+              error={errors.cardTaxId?.message}
+            />
+          )}
+        />
+
+        <div className="grid grid-cols-3 gap-2">
+          <div className="flex flex-col gap-1">
+            <label
+              htmlFor="expMonth"
+              className="text-sm font-medium text-gray-700 dark:text-gray-300"
+            >
+              Mês
+            </label>
+            <select
+              id="expMonth"
+              className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 outline-none focus:border-sky-500 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100"
+              {...register('expMonth')}
+            >
+              <option value="">--</option>
+              {MONTH_OPTIONS.map((month) => (
+                <option key={month} value={month}>
+                  {month}
+                </option>
+              ))}
+            </select>
+            {errors.expMonth && (
+              <p className="text-xs text-red-500">{errors.expMonth.message}</p>
+            )}
+          </div>
+
+          <div className="flex flex-col gap-1">
+            <label
+              htmlFor="expYear"
+              className="text-sm font-medium text-gray-700 dark:text-gray-300"
+            >
+              Ano
+            </label>
+            <select
+              id="expYear"
+              className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 outline-none focus:border-sky-500 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100"
+              {...register('expYear')}
+            >
+              <option value="">--</option>
+              {YEAR_OPTIONS.map((year) => (
+                <option key={year} value={year}>
+                  {year}
+                </option>
+              ))}
+            </select>
+            {errors.expYear && <p className="text-xs text-red-500">{errors.expYear.message}</p>}
+          </div>
+
+          <Input
+            label="CVV"
+            inputMode="numeric"
+            {...register('securityCode')}
+            error={errors.securityCode?.message}
+          />
+        </div>
+
+        {paymentError && (
+          <p className="text-sm text-red-600 dark:text-red-400">
+            Pagamento recusado. Verifique os dados do cartão e tente novamente.
+          </p>
+        )}
+
+        <Button type="submit" isLoading={isSubmitting} className="mt-2">
+          {isSubmitting ? 'Processando...' : 'Confirmar compra'}
+        </Button>
+      </form>
+    </Modal>
+  )
+}
