@@ -3,6 +3,8 @@ import { useForm, Controller } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { toast } from 'sonner'
+import Cards from 'react-credit-cards-2'
+import 'react-credit-cards-2/dist/es/styles-compiled.css'
 import Modal from '@/components/Modal'
 import Input from '@/components/Form/Input'
 import Button from '@/components/Button'
@@ -55,8 +57,11 @@ export default function BuyCreditsModal({ open, onClose }: BuyCreditsModalProps)
     handleSubmit,
     reset,
     control,
+    watch,
     formState: { errors },
   } = useForm<BuyCreditsFormValues>({ resolver: zodResolver(buyCreditsSchema) })
+  // eslint-disable-next-line react-hooks/incompatible-library -- React Compiler can't verify this watch()'s result is used safely once it flows into the Cards preview props below.
+  const watchedValues = watch()
   const createOrder = useCreateCreditOrderMutation()
   const [isEncrypting, setIsEncrypting] = useState(false)
   const [paymentError, setPaymentError] = useState(false)
@@ -109,6 +114,16 @@ export default function BuyCreditsModal({ open, onClose }: BuyCreditsModalProps)
       <p className="mb-4 text-sm text-gray-600 dark:text-gray-400">
         {CREDIT_PACKAGE.quantity} créditos — {currencyFormatter.format(CREDIT_PACKAGE.value)}
       </p>
+
+      <div className="mb-4">
+        <Cards
+          number={watchedValues.cardNumber ?? ''}
+          name={watchedValues.cardHolder ?? ''}
+          expiry={`${watchedValues.expMonth ?? ''}${(watchedValues.expYear ?? '').slice(-2)}`}
+          cvc={watchedValues.securityCode ?? ''}
+          placeholders={{ name: 'NOME COMPLETO' }}
+        />
+      </div>
 
       <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
         <Controller

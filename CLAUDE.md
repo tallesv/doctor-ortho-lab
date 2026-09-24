@@ -127,7 +127,7 @@ Confirmed: the backend does not verify the Firebase ID token server-side — eve
 
 ## UI Guidelines
 
-- Use **Tailwind CSS v4** as the primary and only styling solution. Build components from scratch — no component library.
+- Use **Tailwind CSS v4** as the primary and only styling solution. Build components from scratch — no component library. **Deliberate exception (2026-09-24):** `react-credit-cards-2` is used for the live card preview on the buy-credits form (`src/pages/Centro/Credits/BuyCreditsModal.tsx`) — a from-scratch version was built first and worked, but Talles tested both and preferred the library's visual/UX polish (live brand detection, flip animation). This is the only external UI dependency in the app; its own compiled CSS (`react-credit-cards-2/dist/es/styles-compiled.css`) is imported directly in that one file rather than restyled with Tailwind. Don't treat this as license to reach for other UI libraries — it was a one-off, explicitly requested trade after comparing both options.
 - All UI text is in **Brazilian Portuguese (pt-BR)**.
 - **Design reference:** `Dr_Orto_Prototype_dc.html` + `LogoDrOrtho.png` — not any earlier teal/gold mockup. Key tokens:
   - Logo gradient: `linear-gradient(45deg, #123fcb 0%, #00b7f2 100%)`; wordmark "Doctor" `#2563eb` + "Ortho" `#0ea5e9`

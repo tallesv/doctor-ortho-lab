@@ -67,6 +67,30 @@ describe('BuyCreditsModal', () => {
     }
   })
 
+  it('shows the card preview with placeholders before anything is typed', () => {
+    const { container } = renderModal()
+
+    expect(screen.getByText('•••• •••• •••• ••••')).toBeInTheDocument()
+    expect(screen.getByText('NOME COMPLETO')).toBeInTheDocument()
+    expect(screen.getByText('••/••')).toBeInTheDocument()
+    expect(container.querySelector('.rccs__card--unknown')).not.toBeNull()
+  })
+
+  it('updates the card preview live as the card number, holder, and expiry are entered', async () => {
+    const user = userEvent.setup()
+    const { container } = renderModal()
+
+    await user.type(screen.getByLabelText('Número do cartão'), '4111111111111111')
+    await user.type(screen.getByLabelText('Nome no cartão'), 'Maria Silva')
+    await user.selectOptions(screen.getByLabelText('Mês'), '01')
+    await user.selectOptions(screen.getByLabelText('Ano'), '2030')
+
+    expect(screen.getByText('4111 1111 1111 1111')).toBeInTheDocument()
+    expect(screen.getByText('Maria Silva')).toBeInTheDocument()
+    expect(screen.getByText('01/30')).toBeInTheDocument()
+    expect(container.querySelector('.rccs__card--visa')).not.toBeNull()
+  })
+
   it('shows the fixed package summary', () => {
     renderModal()
     // Intl.NumberFormat('pt-BR', { currency: 'BRL' }) inserts a NON-BREAKING
