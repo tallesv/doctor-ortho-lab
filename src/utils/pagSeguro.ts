@@ -37,11 +37,11 @@ function loadPagSeguroScript(): Promise<void> {
   scriptPromise = new Promise((resolve, reject) => {
     const script = document.createElement('script')
     script.src = PAGSEGURO_SCRIPT_SRC
-    script.addEventListener('load', () => resolve())
-    script.addEventListener('error', () => {
+    script.onload = () => resolve()
+    script.onerror = () => {
       scriptPromise = null
       reject(new Error('Failed to load the PagSeguro checkout script.'))
-    })
+    }
     document.head.appendChild(script)
   })
   return scriptPromise
