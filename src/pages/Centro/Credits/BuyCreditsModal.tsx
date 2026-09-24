@@ -89,7 +89,7 @@ export default function BuyCreditsModal({ open, onClose }: BuyCreditsModalProps)
         cardEncrypted,
       })
 
-      if (order.status === 'DECLINED') {
+      if (order.status !== 'PAID') {
         setPaymentError(true)
         return
       }
