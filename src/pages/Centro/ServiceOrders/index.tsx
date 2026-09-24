@@ -84,8 +84,16 @@ export default function CentroServiceOrdersPage() {
       </div>
 
       {userCredit && (
-        <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-300">
-          Créditos disponíveis: <strong>{userCredit.creditAmount ?? 0}</strong>
+        <div className="flex items-center justify-between rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-300">
+          <span>
+            Créditos disponíveis: <strong>{userCredit.creditAmount ?? 0}</strong>
+          </span>
+          <Link
+            to="/centro/creditos"
+            className="font-medium text-sky-600 hover:underline dark:text-sky-400"
+          >
+            Comprar créditos
+          </Link>
         </div>
       )}
 
