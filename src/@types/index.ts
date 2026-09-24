@@ -12,3 +12,4 @@ export type {
 } from './RealServiceOrder'
 export type { RealUser } from './RealUser'
 export type { RealPatient } from './RealPatient'
+export type { CreditOrder, CreateCreditOrderInput } from './CreditOrder'

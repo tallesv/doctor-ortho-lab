@@ -8,6 +8,7 @@ describe('getAccessiblePaths', () => {
       'Ordens de Serviço',
       'Filiais',
       'Cadastrar Ortodontista',
+      'Créditos',
     ])
   })
 

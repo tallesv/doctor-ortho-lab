@@ -96,6 +96,15 @@ describe('CentroServiceOrdersPage', () => {
     expect(await screen.findByText('42')).toBeInTheDocument()
   })
 
+  it('links to the Créditos page from the balance box', async () => {
+    renderPage()
+
+    expect(await screen.findByRole('link', { name: 'Comprar créditos' })).toHaveAttribute(
+      'href',
+      '/centro/creditos',
+    )
+  })
+
   it('shows a placeholder when no branch is selected, which clears once one is', async () => {
     const user = userEvent.setup()
     renderPage()

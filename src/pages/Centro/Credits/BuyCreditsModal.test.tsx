@@ -1,0 +1,192 @@
+import { describe, it, expect, vi, beforeAll, beforeEach, afterEach, afterAll } from 'vitest'
+import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { setupServer } from 'msw/node'
+import { http, HttpResponse } from 'msw'
+import BuyCreditsModal from './BuyCreditsModal'
+import { useAuth } from '@/hooks/auth'
+
+vi.mock('@/config/firebase', () => ({ auth: { currentUser: null } }))
+vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
+vi.mock('@/hooks/auth')
+
+const mockedUseAuth = vi.mocked(useAuth)
+
+function rawOrder(overrides: Record<string, unknown> = {}) {
+  return {
+    id: 501,
+    quantity: 400,
+    value: '10000.0',
+    status: 'PAID',
+    order_transaction: 'txn-1',
+    created_at: '2026-09-23T00:00:00.000Z',
+    updated_at: '2026-09-23T00:00:00.000Z',
+    ...overrides,
+  }
+}
+
+const server = setupServer(http.post('*/users/:firebaseId/orders', () => HttpResponse.json(rawOrder())))
+
+beforeAll(() => server.listen({ onUnhandledRequest: 'error' }))
+afterEach(() => {
+  server.resetHandlers()
+  delete (window as { PagSeguro?: unknown }).PagSeguro
+})
+afterAll(() => server.close())
+
+function renderModal(onClose = vi.fn()) {
+  mockedUseAuth.mockReturnValue({
+    user: { uid: 'firebase_centro_1' } as never,
+    role: 'documentation_center',
+    loading: false,
+    signIn: vi.fn(),
+    signOut: vi.fn(),
+  })
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <BuyCreditsModal open onClose={onClose} />
+    </QueryClientProvider>,
+  )
+}
+
+async function fillValidCard(user: ReturnType<typeof userEvent.setup>) {
+  await user.type(screen.getByLabelText('Número do cartão'), '1234567890123456')
+  await user.type(screen.getByLabelText('Nome no cartão'), 'Maria Silva')
+  await user.type(screen.getByLabelText('CPF do titular do cartão'), '12345678901')
+  await user.selectOptions(screen.getByLabelText('Mês'), '01')
+  await user.selectOptions(screen.getByLabelText('Ano'), String(new Date().getFullYear()))
+  await user.type(screen.getByLabelText('CVV'), '123')
+}
+
+describe('BuyCreditsModal', () => {
+  beforeEach(() => {
+    window.PagSeguro = {
+      encryptCard: vi.fn().mockResolvedValue({ encryptedCard: 'encrypted-value' }),
+    }
+  })
+
+  it('shows the fixed package summary', () => {
+    renderModal()
+    // Intl.NumberFormat('pt-BR', { currency: 'BRL' }) inserts a NON-BREAKING
+    // space ( ) between "R$" and the amount, not a regular space —
+    // verified via `node -e "..."` against this exact formatter/locale.
+    expect(screen.getByText('400 créditos — R$ 10.000,00')).toBeInTheDocument()
+  })
+
+  it('shows a validation error for a short card number', async () => {
+    const user = userEvent.setup()
+    renderModal()
+
+    await user.type(screen.getByLabelText('Número do cartão'), '1234')
+    await user.click(screen.getByRole('button', { name: 'Confirmar compra' }))
+
+    expect(await screen.findByText('Cartão inválido.')).toBeInTheDocument()
+  })
+
+  it('shows a validation error when the cardholder name is missing', async () => {
+    const user = userEvent.setup()
+    renderModal()
+
+    await user.click(screen.getByRole('button', { name: 'Confirmar compra' }))
+
+    expect(await screen.findByText('Digite o nome no cartão.')).toBeInTheDocument()
+  })
+
+  it('shows a validation error for an invalid CPF', async () => {
+    const user = userEvent.setup()
+    renderModal()
+
+    await user.type(screen.getByLabelText('CPF do titular do cartão'), '123')
+    await user.click(screen.getByRole('button', { name: 'Confirmar compra' }))
+
+    expect(await screen.findByText('CPF incorreto.')).toBeInTheDocument()
+  })
+
+  it('shows a validation error for an invalid CVV', async () => {
+    const user = userEvent.setup()
+    renderModal()
+
+    await user.type(screen.getByLabelText('CVV'), '12')
+    await user.click(screen.getByRole('button', { name: 'Confirmar compra' }))
+
+    expect(await screen.findByText('CVV inválido.')).toBeInTheDocument()
+  })
+
+  it('sends the hardcoded quantity and value regardless of form state', async () => {
+    const user = userEvent.setup()
+    let capturedBody: { order?: { quantity: number; value: number } } | null = null
+    server.use(
+      http.post('*/users/:firebaseId/orders', async ({ request }) => {
+        capturedBody = (await request.json()) as typeof capturedBody
+        return HttpResponse.json(rawOrder())
+      }),
+    )
+    renderModal()
+
+    await fillValidCard(user)
+    await user.click(screen.getByRole('button', { name: 'Confirmar compra' }))
+
+    await waitFor(() =>
+      expect(capturedBody).toMatchObject({ order: { quantity: 400, value: 10000 } }),
+    )
+  })
+
+  it('closes the modal when the order is PAID', async () => {
+    const user = userEvent.setup()
+    const onClose = vi.fn()
+    renderModal(onClose)
+
+    await fillValidCard(user)
+    await user.click(screen.getByRole('button', { name: 'Confirmar compra' }))
+
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+  })
+
+  it('shows an inline error and does not close when the order is DECLINED', async () => {
+    const user = userEvent.setup()
+    const onClose = vi.fn()
+    server.use(
+      http.post('*/users/:firebaseId/orders', () =>
+        HttpResponse.json(rawOrder({ status: 'DECLINED' })),
+      ),
+    )
+    renderModal(onClose)
+
+    await fillValidCard(user)
+    await user.click(screen.getByRole('button', { name: 'Confirmar compra' }))
+
+    expect(
+      await screen.findByText(
+        'Pagamento recusado. Verifique os dados do cartão e tente novamente.',
+      ),
+    ).toBeInTheDocument()
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
+  it('shows the same inline error when card encryption fails, and does not create an order', async () => {
+    const user = userEvent.setup()
+    const onClose = vi.fn()
+    let orderCreateCalled = false
+    server.use(
+      http.post('*/users/:firebaseId/orders', () => {
+        orderCreateCalled = true
+        return HttpResponse.json(rawOrder())
+      }),
+    )
+    window.PagSeguro = { encryptCard: vi.fn().mockRejectedValue(new Error('encryption failed')) }
+    renderModal(onClose)
+
+    await fillValidCard(user)
+    await user.click(screen.getByRole('button', { name: 'Confirmar compra' }))
+
+    expect(
+      await screen.findByText(
+        'Pagamento recusado. Verifique os dados do cartão e tente novamente.',
+      ),
+    ).toBeInTheDocument()
+    expect(onClose).not.toHaveBeenCalled()
+    expect(orderCreateCalled).toBe(false)
+  })
+})
