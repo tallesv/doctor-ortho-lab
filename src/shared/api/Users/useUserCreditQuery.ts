@@ -4,6 +4,7 @@ import { keysToCamelCase } from '@/shared/api/caseTransform'
 
 interface UserCredit {
   creditAmount: number | null
+  discount: number | null
 }
 
 // Same endpoint src/hooks/auth.tsx already calls for role resolution — this

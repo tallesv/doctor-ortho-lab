@@ -26,7 +26,10 @@ function rawOrder(overrides: Record<string, unknown> = {}) {
   }
 }
 
-const server = setupServer(http.post('*/users/:firebaseId/orders', () => HttpResponse.json(rawOrder())))
+const server = setupServer(
+  http.get('*/users/:firebaseId', () => HttpResponse.json({ credit_amount: 10, discount: 0 })),
+  http.post('*/users/:firebaseId/orders', () => HttpResponse.json(rawOrder())),
+)
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }))
 afterEach(() => {
@@ -91,12 +94,46 @@ describe('BuyCreditsModal', () => {
     expect(container.querySelector('.rccs__card--visa')).not.toBeNull()
   })
 
-  it('shows the fixed package summary', () => {
+  it('shows the fixed package summary when the account has no discount', async () => {
     renderModal()
     // Intl.NumberFormat('pt-BR', { currency: 'BRL' }) inserts a NON-BREAKING
     // space ( ) between "R$" and the amount, not a regular space —
     // verified via `node -e "..."` against this exact formatter/locale.
-    expect(screen.getByText('400 créditos — R$ 10.000,00')).toBeInTheDocument()
+    expect(await screen.findByText('400 créditos — R$ 10.000,00')).toBeInTheDocument()
+  })
+
+  it('shows the discounted price when the account has a discount', async () => {
+    server.use(
+      http.get('*/users/:firebaseId', () => HttpResponse.json({ credit_amount: 10, discount: 15 })),
+    )
+    renderModal()
+
+    expect(await screen.findByText(/Desconto de 15% aplicado/)).toBeInTheDocument()
+    expect(screen.getByText('R$ 10.000,00')).toBeInTheDocument()
+    expect(screen.getByText('R$ 8.500,00')).toBeInTheDocument()
+  })
+
+  it('sends the discounted value in the order body, with quantity unchanged', async () => {
+    const user = userEvent.setup()
+    server.use(
+      http.get('*/users/:firebaseId', () => HttpResponse.json({ credit_amount: 10, discount: 15 })),
+    )
+    let capturedBody: { order?: { quantity: number; value: number } } | null = null
+    server.use(
+      http.post('*/users/:firebaseId/orders', async ({ request }) => {
+        capturedBody = (await request.json()) as typeof capturedBody
+        return HttpResponse.json(rawOrder())
+      }),
+    )
+    renderModal()
+
+    await screen.findByText(/Desconto de 15% aplicado/)
+    await fillValidCard(user)
+    await user.click(screen.getByRole('button', { name: 'Confirmar compra' }))
+
+    await waitFor(() =>
+      expect(capturedBody).toMatchObject({ order: { quantity: 400, value: 8500 } }),
+    )
   })
 
   it('shows a validation error for a short card number', async () => {

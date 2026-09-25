@@ -10,6 +10,7 @@ import Input from '@/components/Form/Input'
 import Button from '@/components/Button'
 import { useAuth } from '@/hooks/auth'
 import { useCreateCreditOrderMutation } from '@/shared/api/CreditOrders/useCreateCreditOrderMutation'
+import { useUserCreditQuery } from '@/shared/api/Users/useUserCreditQuery'
 import { encryptCardPagSeguro } from '@/utils/pagSeguro'
 import { formatCpf } from '@/utils/cpf'
 
@@ -63,8 +64,16 @@ export default function BuyCreditsModal({ open, onClose }: BuyCreditsModalProps)
   // eslint-disable-next-line react-hooks/incompatible-library -- React Compiler can't verify this watch()'s result is used safely once it flows into the Cards preview props below.
   const watchedValues = watch()
   const createOrder = useCreateCreditOrderMutation()
+  const { data: userCredit } = useUserCreditQuery(user?.uid)
   const [isEncrypting, setIsEncrypting] = useState(false)
   const [paymentError, setPaymentError] = useState(false)
+
+  // Defaults to 0 while the account's own data is still loading — this
+  // mirrors doctor-ortho's own AddCreditsModal, which applies no explicit
+  // loading gate either: worst case a fast double-click charges the full,
+  // undiscounted (still legitimate) price rather than a wrong one.
+  const discountPercentage = userCredit?.discount ?? 0
+  const discountedValue = CREDIT_PACKAGE.value - (CREDIT_PACKAGE.value * discountPercentage) / 100
 
   function handleClose() {
     reset()
@@ -88,7 +97,7 @@ export default function BuyCreditsModal({ open, onClose }: BuyCreditsModalProps)
       const order = await createOrder.mutateAsync({
         firebaseId: user!.uid,
         quantity: CREDIT_PACKAGE.quantity,
-        value: CREDIT_PACKAGE.value,
+        value: discountedValue,
         cardHolder: values.cardHolder,
         cardTaxId: values.cardTaxId,
         cardEncrypted,
@@ -111,9 +120,26 @@ export default function BuyCreditsModal({ open, onClose }: BuyCreditsModalProps)
 
   return (
     <Modal open={open} onClose={handleClose} title="Comprar Créditos">
-      <p className="mb-4 text-sm text-gray-600 dark:text-gray-400">
-        {CREDIT_PACKAGE.quantity} créditos — {currencyFormatter.format(CREDIT_PACKAGE.value)}
-      </p>
+      {discountPercentage > 0 ? (
+        <div className="mb-4 text-sm text-gray-600 dark:text-gray-400">
+          <p>
+            {CREDIT_PACKAGE.quantity} créditos —{' '}
+            <span className="text-gray-400 line-through">
+              {currencyFormatter.format(CREDIT_PACKAGE.value)}
+            </span>
+          </p>
+          <p>
+            Desconto de {discountPercentage}% aplicado — total:{' '}
+            <span className="font-semibold text-gray-900 dark:text-gray-100">
+              {currencyFormatter.format(discountedValue)}
+            </span>
+          </p>
+        </div>
+      ) : (
+        <p className="mb-4 text-sm text-gray-600 dark:text-gray-400">
+          {CREDIT_PACKAGE.quantity} créditos — {currencyFormatter.format(CREDIT_PACKAGE.value)}
+        </p>
+      )}
 
       <div className="mb-4">
         <Cards
