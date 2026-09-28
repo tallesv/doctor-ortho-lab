@@ -14,14 +14,19 @@ import { useUserCreditQuery } from '@/shared/api/Users/useUserCreditQuery'
 import { encryptCardPagSeguro } from '@/utils/pagSeguro'
 import { formatCpf } from '@/utils/cpf'
 
-// eslint-disable-next-line react-refresh/only-export-components -- package definition kept alongside its only consumer, per this file's own doc comment
-export const CREDIT_PACKAGE = { quantity: 400, value: 10000 }
+// eslint-disable-next-line react-refresh/only-export-components -- package definitions kept alongside their only consumer, per this file's own doc comment
+export const CREDIT_PACKAGES = [
+  { quantity: 400, value: 10000 },
+  { quantity: 800, value: 20000 },
+  { quantity: 1200, value: 30000 },
+]
 
 const CURRENT_YEAR = new Date().getFullYear()
 const MONTH_OPTIONS = Array.from({ length: 12 }, (_, i) => String(i + 1).padStart(2, '0'))
 const YEAR_OPTIONS = Array.from({ length: 15 }, (_, i) => String(CURRENT_YEAR + i))
 
 const buyCreditsSchema = z.object({
+  packageQuantity: z.string().min(1, 'Selecione a quantidade de créditos.'),
   cardNumber: z
     .string()
     .min(1, 'Digite o número do cartão.')
@@ -60,7 +65,10 @@ export default function BuyCreditsModal({ open, onClose }: BuyCreditsModalProps)
     control,
     watch,
     formState: { errors },
-  } = useForm<BuyCreditsFormValues>({ resolver: zodResolver(buyCreditsSchema) })
+  } = useForm<BuyCreditsFormValues>({
+    resolver: zodResolver(buyCreditsSchema),
+    defaultValues: { packageQuantity: String(CREDIT_PACKAGES[0].quantity) },
+  })
   // eslint-disable-next-line react-hooks/incompatible-library -- React Compiler can't verify this watch()'s result is used safely once it flows into the Cards preview props below.
   const watchedValues = watch()
   const createOrder = useCreateCreditOrderMutation()
@@ -68,12 +76,17 @@ export default function BuyCreditsModal({ open, onClose }: BuyCreditsModalProps)
   const [isEncrypting, setIsEncrypting] = useState(false)
   const [paymentError, setPaymentError] = useState(false)
 
+  const selectedPackage =
+    CREDIT_PACKAGES.find((pkg) => String(pkg.quantity) === watchedValues.packageQuantity) ??
+    CREDIT_PACKAGES[0]
+
   // Defaults to 0 while the account's own data is still loading — this
   // mirrors doctor-ortho's own AddCreditsModal, which applies no explicit
   // loading gate either: worst case a fast double-click charges the full,
   // undiscounted (still legitimate) price rather than a wrong one.
   const discountPercentage = userCredit?.discount ?? 0
-  const discountedValue = CREDIT_PACKAGE.value - (CREDIT_PACKAGE.value * discountPercentage) / 100
+  const discountedValue =
+    selectedPackage.value - (selectedPackage.value * discountPercentage) / 100
 
   function handleClose() {
     reset()
@@ -96,7 +109,7 @@ export default function BuyCreditsModal({ open, onClose }: BuyCreditsModalProps)
 
       const order = await createOrder.mutateAsync({
         firebaseId: user!.uid,
-        quantity: CREDIT_PACKAGE.quantity,
+        quantity: selectedPackage.quantity,
         value: discountedValue,
         cardHolder: values.cardHolder,
         cardTaxId: values.cardTaxId,
@@ -120,12 +133,38 @@ export default function BuyCreditsModal({ open, onClose }: BuyCreditsModalProps)
 
   return (
     <Modal open={open} onClose={handleClose} title="Comprar Créditos">
+      <fieldset className="mb-4">
+        <legend className="mb-2 text-sm font-medium text-gray-700 dark:text-gray-300">
+          Selecione a quantidade de créditos
+        </legend>
+        <div className="grid grid-cols-3 gap-2">
+          {CREDIT_PACKAGES.map((pkg) => (
+            <label key={pkg.quantity} className="cursor-pointer">
+              <input
+                type="radio"
+                value={pkg.quantity}
+                className="peer sr-only"
+                {...register('packageQuantity')}
+              />
+              <span className="block rounded-lg border border-gray-300 px-2 py-2 text-center text-sm peer-checked:border-sky-500 peer-checked:ring-2 peer-checked:ring-sky-400 dark:border-gray-600">
+                <span className="block font-semibold text-gray-900 dark:text-gray-100">
+                  {pkg.quantity} créditos
+                </span>
+                <span className="block text-xs text-gray-600 dark:text-gray-400">
+                  {currencyFormatter.format(pkg.value)}
+                </span>
+              </span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
       {discountPercentage > 0 ? (
         <div className="mb-4 text-sm text-gray-600 dark:text-gray-400">
           <p>
-            {CREDIT_PACKAGE.quantity} créditos —{' '}
+            {selectedPackage.quantity} créditos —{' '}
             <span className="text-gray-400 line-through">
-              {currencyFormatter.format(CREDIT_PACKAGE.value)}
+              {currencyFormatter.format(selectedPackage.value)}
             </span>
           </p>
           <p>
@@ -137,7 +176,7 @@ export default function BuyCreditsModal({ open, onClose }: BuyCreditsModalProps)
         </div>
       ) : (
         <p className="mb-4 text-sm text-gray-600 dark:text-gray-400">
-          {CREDIT_PACKAGE.quantity} créditos — {currencyFormatter.format(CREDIT_PACKAGE.value)}
+          {selectedPackage.quantity} créditos — {currencyFormatter.format(selectedPackage.value)}
         </p>
       )}
 

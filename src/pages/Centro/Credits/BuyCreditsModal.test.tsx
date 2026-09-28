@@ -102,6 +102,65 @@ describe('BuyCreditsModal', () => {
     expect(await screen.findByText('400 créditos — R$ 10.000,00')).toBeInTheDocument()
   })
 
+  it('shows all three credit package options, with 400 selected by default', async () => {
+    renderModal()
+
+    const option400 = await screen.findByRole('radio', { name: /400 créditos/ })
+    const option800 = screen.getByRole('radio', { name: /800 créditos/ })
+    const option1200 = screen.getByRole('radio', { name: /1200 créditos/ })
+
+    expect(option400).toBeChecked()
+    expect(option800).not.toBeChecked()
+    expect(option1200).not.toBeChecked()
+    expect(screen.getByText('R$ 20.000,00')).toBeInTheDocument()
+    expect(screen.getByText('R$ 30.000,00')).toBeInTheDocument()
+  })
+
+  it('updates the summary total when a different package is selected', async () => {
+    const user = userEvent.setup()
+    renderModal()
+
+    await user.click(await screen.findByRole('radio', { name: /800 créditos/ }))
+
+    expect(screen.getByText('800 créditos — R$ 20.000,00')).toBeInTheDocument()
+  })
+
+  it('sends the selected package quantity and value', async () => {
+    const user = userEvent.setup()
+    let capturedBody: { order?: { quantity: number; value: number } } | null = null
+    server.use(
+      http.post('*/users/:firebaseId/orders', async ({ request }) => {
+        capturedBody = (await request.json()) as typeof capturedBody
+        return HttpResponse.json(rawOrder({ quantity: 1200, value: '30000.0' }))
+      }),
+    )
+    renderModal()
+
+    await user.click(await screen.findByRole('radio', { name: /1200 créditos/ }))
+    await fillValidCard(user)
+    await user.click(screen.getByRole('button', { name: 'Confirmar compra' }))
+
+    await waitFor(() =>
+      expect(capturedBody).toMatchObject({ order: { quantity: 1200, value: 30000 } }),
+    )
+  })
+
+  it('applies the account discount to whichever package is selected', async () => {
+    const user = userEvent.setup()
+    server.use(
+      http.get('*/users/:firebaseId', () => HttpResponse.json({ credit_amount: 10, discount: 15 })),
+    )
+    renderModal()
+
+    await user.click(await screen.findByRole('radio', { name: /800 créditos/ }))
+
+    expect(await screen.findByText(/Desconto de 15% aplicado/)).toBeInTheDocument()
+    // "R$ 20.000,00" appears twice: the 800-credit package card's own price
+    // label, and the struck-through original price in the discount summary.
+    expect(screen.getAllByText('R$ 20.000,00')).toHaveLength(2)
+    expect(screen.getByText('R$ 17.000,00')).toBeInTheDocument()
+  })
+
   it('shows the discounted price when the account has a discount', async () => {
     server.use(
       http.get('*/users/:firebaseId', () => HttpResponse.json({ credit_amount: 10, discount: 15 })),
@@ -109,7 +168,9 @@ describe('BuyCreditsModal', () => {
     renderModal()
 
     expect(await screen.findByText(/Desconto de 15% aplicado/)).toBeInTheDocument()
-    expect(screen.getByText('R$ 10.000,00')).toBeInTheDocument()
+    // "R$ 10.000,00" appears twice: the 400-credit package card's own price
+    // label, and the struck-through original price in the discount summary.
+    expect(screen.getAllByText('R$ 10.000,00')).toHaveLength(2)
     expect(screen.getByText('R$ 8.500,00')).toBeInTheDocument()
   })
 
