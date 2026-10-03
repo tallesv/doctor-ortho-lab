@@ -82,8 +82,14 @@ const newServiceOrderSchema = z
       message: 'Envie a telerradiografia de perfil.',
       fatal: false,
     }),
-    image1: z.instanceof(File).optional(),
-    image2: z.instanceof(File).optional(),
+    image1: z.instanceof(File, {
+      message: 'Envie a imagem panorâmica.',
+      fatal: false,
+    }),
+    image2: z.instanceof(File, {
+      message: 'Envie as fotografias faciais.',
+      fatal: false,
+    }),
     image3: z.instanceof(File).optional(),
   })
   .superRefine((values, ctx) => {
@@ -306,8 +312,8 @@ export default function NewServiceOrderPage() {
     let upperArchScan: string
     let lowerArchScan: string
     let cephalometric: string
-    let image1: string | undefined
-    let image2: string | undefined
+    let image1: string
+    let image2: string
     let image3: string | undefined
     try {
       ;[upperArchScan, lowerArchScan, cephalometric, image1, image2, image3] = await Promise.all([
@@ -323,18 +329,14 @@ export default function NewServiceOrderPage() {
           file: values.cephalometric,
           path: `service-orders/${branchId}/${crypto.randomUUID()}-${values.cephalometric.name}`,
         }),
-        values.image1
-          ? image1Upload.mutateAsync({
-              file: values.image1,
-              path: `service-orders/${branchId}/${crypto.randomUUID()}-${values.image1.name}`,
-            })
-          : Promise.resolve(undefined),
-        values.image2
-          ? image2Upload.mutateAsync({
-              file: values.image2,
-              path: `service-orders/${branchId}/${crypto.randomUUID()}-${values.image2.name}`,
-            })
-          : Promise.resolve(undefined),
+        image1Upload.mutateAsync({
+          file: values.image1,
+          path: `service-orders/${branchId}/${crypto.randomUUID()}-${values.image1.name}`,
+        }),
+        image2Upload.mutateAsync({
+          file: values.image2,
+          path: `service-orders/${branchId}/${crypto.randomUUID()}-${values.image2.name}`,
+        }),
         values.image3
           ? image3Upload.mutateAsync({
               file: values.image3,
@@ -586,17 +588,16 @@ export default function NewServiceOrderPage() {
         <fieldset className="flex flex-col gap-2">
           <legend className="text-sm font-medium text-gray-700 dark:text-gray-300">
             Imagens Adicionais
-            <span className="ml-1 text-xs text-gray-500 dark:text-gray-400">(opcional)</span>
           </legend>
           <div className="grid gap-4 sm:grid-cols-3">
-            {IMAGE_FIELDS.map(({ field, label }) => (
+            {IMAGE_FIELDS.map(({ field, label, optional }) => (
               <Controller
                 key={field}
                 name={field}
                 control={control}
                 render={({ field: rhfField }) => (
                   <FileUpload
-                    label={label}
+                    label={optional ? `${label} (opcional)` : label}
                     value={rhfField.value ?? null}
                     onChange={rhfField.onChange}
                     accept="image/*"

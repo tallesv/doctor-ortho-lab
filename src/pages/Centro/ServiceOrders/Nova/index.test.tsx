@@ -211,15 +211,38 @@ async function fillRequiredFields(user: ReturnType<typeof userEvent.setup>, orde
     makeFile('inferior.stl'),
   )
   await user.upload(screen.getByLabelText('Envio telerradiografia de perfil'), makeFile('perfil.jpg'))
+  await user.upload(screen.getByLabelText('Imagem Panorâmica'), makeImageFile('panoramica.jpg'))
+  await user.upload(screen.getByLabelText('Fotografias Faciais'), makeImageFile('faciais.jpg'))
 }
 
 describe('NewServiceOrderPage', () => {
-  it('renders the three optional image fields restricted to image files', () => {
+  it('renders the three image fields restricted to image files, only the last one optional', () => {
     renderPage(LOCAL_BRANCH.id)
 
-    expect(screen.getByLabelText('Imagem 01')).toHaveAttribute('accept', 'image/*')
-    expect(screen.getByLabelText('Imagem 02')).toHaveAttribute('accept', 'image/*')
-    expect(screen.getByLabelText('Imagem 03')).toHaveAttribute('accept', 'image/*')
+    expect(screen.getByLabelText('Imagem Panorâmica')).toHaveAttribute('accept', 'image/*')
+    expect(screen.getByLabelText('Fotografias Faciais')).toHaveAttribute('accept', 'image/*')
+    expect(screen.getByLabelText('Fotografias Intraorais (opcional)')).toHaveAttribute(
+      'accept',
+      'image/*',
+    )
+  })
+
+  it('requires the panoramic image and facial photographs before submitting', async () => {
+    const user = userEvent.setup()
+    let osCreateCalled = false
+    server.use(
+      http.post('*/branches/:branchId/service_orders', () => {
+        osCreateCalled = true
+        return HttpResponse.json(rawServiceOrder())
+      }),
+    )
+    renderPage(LOCAL_BRANCH.id)
+
+    await user.click(screen.getByRole('button', { name: 'Enviar' }))
+
+    expect(await screen.findByText('Envie a imagem panorâmica.')).toBeInTheDocument()
+    expect(screen.getByText('Envie as fotografias faciais.')).toBeInTheDocument()
+    expect(osCreateCalled).toBe(false)
   })
 
   it('only lists orthodontists (user_type dentist) in the search-select, not every user', async () => {
@@ -534,8 +557,12 @@ describe('NewServiceOrderPage', () => {
     expect(capturedBody!.service_order!.profile_teleradiography).toMatch(
       /^https:\/\/storage\.test\/service-orders\/branch-1\/[0-9a-f-]{36}-perfil\.jpg$/,
     )
-    expect(capturedBody!.service_order).not.toHaveProperty('image1')
-    expect(capturedBody!.service_order).not.toHaveProperty('image2')
+    expect(capturedBody!.service_order!.image1).toMatch(
+      /^https:\/\/storage\.test\/service-orders\/branch-1\/[0-9a-f-]{36}-panoramica\.jpg$/,
+    )
+    expect(capturedBody!.service_order!.image2).toMatch(
+      /^https:\/\/storage\.test\/service-orders\/branch-1\/[0-9a-f-]{36}-faciais\.jpg$/,
+    )
     expect(capturedBody!.service_order).not.toHaveProperty('image3')
 
     expect(capturedCreditPatchBody).toEqual({ credit_amount: 9 })
@@ -641,6 +668,8 @@ describe('NewServiceOrderPage', () => {
       makeFile('inferior.stl'),
     )
     await user.upload(screen.getByLabelText('Envio telerradiografia de perfil'), makeFile('perfil.jpg'))
+    await user.upload(screen.getByLabelText('Imagem Panorâmica'), makeImageFile('panoramica.jpg'))
+    await user.upload(screen.getByLabelText('Fotografias Faciais'), makeImageFile('faciais.jpg'))
 
     await user.click(screen.getByRole('button', { name: 'Enviar' }))
 
@@ -730,7 +759,7 @@ describe('NewServiceOrderPage', () => {
     expect(await screen.findByText('lista de ordens')).toBeInTheDocument()
   })
 
-  it('uploads and sends only the images the user actually attached', async () => {
+  it('uploads and sends the optional intraoral photographs when attached', async () => {
     const user = userEvent.setup()
     let capturedBody: { service_order?: Record<string, unknown> } | null = null
     server.use(
@@ -742,17 +771,18 @@ describe('NewServiceOrderPage', () => {
     renderPage(LOCAL_BRANCH.id)
 
     await fillRequiredFields(user, 'OS-05555')
-    await user.upload(screen.getByLabelText('Imagem 02'), makeImageFile('imagem2.jpg'))
+    await user.upload(
+      screen.getByLabelText('Fotografias Intraorais (opcional)'),
+      makeImageFile('intraorais.jpg'),
+    )
 
     await user.click(screen.getByRole('button', { name: 'Enviar' }))
 
     expect(await screen.findByText('lista de ordens')).toBeInTheDocument()
 
-    expect(capturedBody!.service_order).not.toHaveProperty('image1')
-    expect(capturedBody!.service_order!.image2).toMatch(
-      /^https:\/\/storage\.test\/service-orders\/branch-1\/[0-9a-f-]{36}-imagem2\.jpg$/,
+    expect(capturedBody!.service_order!.image3).toMatch(
+      /^https:\/\/storage\.test\/service-orders\/branch-1\/[0-9a-f-]{36}-intraorais\.jpg$/,
     )
-    expect(capturedBody!.service_order).not.toHaveProperty('image3')
   })
 
   it('shows an inline error next to the orthodontist field when the orthodontist is not found', async () => {

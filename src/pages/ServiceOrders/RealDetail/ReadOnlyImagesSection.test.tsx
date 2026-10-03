@@ -59,15 +59,15 @@ describe('ReadOnlyImagesSection', () => {
       />,
     )
 
-    expect(screen.getByRole('link', { name: 'Ver arquivo: Imagem 01' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Ver arquivo: Imagem Panorâmica' })).toHaveAttribute(
       'href',
       'https://storage.test/imagem1.jpg',
     )
-    expect(screen.getByRole('link', { name: 'Ver arquivo: Imagem 02' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Ver arquivo: Fotografias Faciais' })).toHaveAttribute(
       'href',
       'https://storage.test/imagem2.jpg',
     )
-    expect(screen.getByRole('link', { name: 'Ver arquivo: Imagem 03' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Ver arquivo: Fotografias Intraorais' })).toHaveAttribute(
       'href',
       'https://storage.test/imagem3.jpg',
     )
@@ -81,7 +81,7 @@ describe('ReadOnlyImagesSection', () => {
       />,
     )
 
-    expect(screen.getByRole('link', { name: 'Ver arquivo: Imagem 02' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Ver arquivo: Fotografias Faciais' })).toHaveAttribute(
       'href',
       'https://storage.test/imagem2.jpg',
     )

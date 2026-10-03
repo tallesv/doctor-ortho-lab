@@ -195,7 +195,7 @@ describe('RealServiceOrderDetailPage', () => {
     ).toBeInTheDocument()
     expect(screen.getByLabelText('Relatório do Sumário')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Imagens' })).toBeInTheDocument()
-    expect(screen.queryByLabelText('Imagem 01')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Imagem Panorâmica')).not.toBeInTheDocument()
     expect(screen.getAllByText('Aguardando envio')).toHaveLength(3)
   })
 
@@ -209,7 +209,7 @@ describe('RealServiceOrderDetailPage', () => {
     expect(screen.getByRole('heading', { name: 'Imagens' })).toBeInTheDocument()
     expect(screen.getAllByText('Aguardando envio')).toHaveLength(5)
     expect(screen.queryByLabelText('Relatório do Sumário')).not.toBeInTheDocument()
-    expect(screen.queryByLabelText('Imagem 01')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Imagem Panorâmica')).not.toBeInTheDocument()
   })
 
   it('renders the Imagens section above Relatório de Programação', async () => {
