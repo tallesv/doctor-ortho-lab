@@ -68,11 +68,32 @@ describe('CadastrarOrtodontistaPage', () => {
     expect(screen.getByLabelText('E-mail')).toBeInTheDocument()
   })
 
+  it('labels the submit button "Incluir conta" and never shows "Criar Conta"', () => {
+    renderPage()
+    expect(screen.getByRole('button', { name: 'Incluir conta' })).toHaveAttribute('type', 'submit')
+    expect(screen.queryByText('Criar Conta')).not.toBeInTheDocument()
+  })
+
+  it('shows "Incluindo..." on a disabled submit button while the request is pending', async () => {
+    const user = userEvent.setup()
+    mockedCreateUser.mockReturnValue(new Promise(() => {}))
+    renderPage()
+
+    await user.type(screen.getByLabelText('Nome'), 'Ana Souza')
+    await user.type(screen.getByLabelText('E-mail'), 'ana@example.com')
+    await user.click(screen.getByRole('button', { name: 'Incluir conta' }))
+
+    const pendingButton = await screen.findByRole('button', { name: 'Incluindo...' })
+    expect(pendingButton).toBeDisabled()
+    expect(pendingButton.querySelector('.animate-spin')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Incluir conta' })).not.toBeInTheDocument()
+  })
+
   it('shows required-field validation errors on empty submit', async () => {
     const user = userEvent.setup()
     renderPage()
 
-    await user.click(screen.getByRole('button', { name: 'Criar Conta' }))
+    await user.click(screen.getByRole('button', { name: 'Incluir conta' }))
 
     expect(await screen.findByText('Informe o nome.')).toBeInTheDocument()
     expect(screen.getByText('Informe o e-mail.')).toBeInTheDocument()
@@ -107,7 +128,7 @@ describe('CadastrarOrtodontistaPage', () => {
 
     await user.type(screen.getByLabelText('Nome'), 'Ana Souza')
     await user.type(screen.getByLabelText('E-mail'), 'ana@example.com')
-    await user.click(screen.getByRole('button', { name: 'Criar Conta' }))
+    await user.click(screen.getByRole('button', { name: 'Incluir conta' }))
 
     await waitFor(() => expect(screen.getByLabelText('Nome')).toHaveValue(''))
     expect(screen.getByLabelText('E-mail')).toHaveValue('')
@@ -123,7 +144,7 @@ describe('CadastrarOrtodontistaPage', () => {
 
     await user.type(screen.getByLabelText('Nome'), 'Ana Souza')
     await user.type(screen.getByLabelText('E-mail'), 'ana@example.com')
-    await user.click(screen.getByRole('button', { name: 'Criar Conta' }))
+    await user.click(screen.getByRole('button', { name: 'Incluir conta' }))
 
     expect(await screen.findByText('Este e-mail já possui uma conta.')).toBeInTheDocument()
   })
