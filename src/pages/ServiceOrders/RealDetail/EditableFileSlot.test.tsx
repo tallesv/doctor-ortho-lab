@@ -128,4 +128,39 @@ describe('EditableFileSlot', () => {
 
     expect(screen.getByLabelText('Relatório do Sumário')).not.toHaveAttribute('accept')
   })
+
+  it('uses "Ver arquivo" as the default link text, styled as a primary file button', () => {
+    render(
+      <EditableFileSlot
+        label="Relatório do Sumário"
+        url="https://storage.test/sumario.pdf"
+        onSend={vi.fn()}
+      />,
+    )
+
+    const link = screen.getByRole('link', { name: 'Ver arquivo: Relatório do Sumário' })
+    expect(link).toHaveTextContent(/^Ver arquivo$/)
+    expect(link).toHaveAttribute('target', '_blank')
+    expect(link).toHaveAttribute('rel', 'noreferrer')
+    expect(link).toHaveAttribute('data-variant', 'primary')
+  })
+
+  it('shows custom linkText as the visible text, with an accessible name that starts with it', () => {
+    render(
+      <EditableFileSlot
+        label="Relatório do Sumário"
+        linkText="Clique aqui para baixar o arquivo do relatório"
+        url="https://storage.test/sumario.pdf"
+        onSend={vi.fn()}
+      />,
+    )
+
+    const link = screen.getByRole('link', {
+      name: 'Clique aqui para baixar o arquivo do relatório (Relatório do Sumário)',
+    })
+    expect(link).toHaveTextContent(/^Clique aqui para baixar o arquivo do relatório$/)
+    expect(link).toHaveAttribute('href', 'https://storage.test/sumario.pdf')
+    expect(screen.getByText('Relatório do Sumário')).toBeInTheDocument()
+    expect(screen.queryByText('Ver arquivo')).not.toBeInTheDocument()
+  })
 })

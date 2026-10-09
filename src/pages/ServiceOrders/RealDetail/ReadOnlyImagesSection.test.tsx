@@ -87,4 +87,27 @@ describe('ReadOnlyImagesSection', () => {
     )
     expect(screen.getAllByText('Aguardando envio')).toHaveLength(2)
   })
+
+  it('renders sent images as button-style "Ver arquivo" links that open in a new tab', () => {
+    render(
+      <ReadOnlyImagesSection
+        os={makeServiceOrder({
+          image1: 'https://storage.test/imagem1.jpg',
+          image2: 'https://storage.test/imagem2.jpg',
+          image3: 'https://storage.test/imagem3.jpg',
+        })}
+      />,
+    )
+
+    const links = screen.getAllByRole('link')
+    expect(links).toHaveLength(3)
+    for (const link of links) {
+      expect(link).toHaveTextContent(/^Ver arquivo$/)
+      expect(link).toHaveAttribute('target', '_blank')
+      expect(link).toHaveAttribute('rel', 'noreferrer')
+      expect(link).toHaveAttribute('data-variant', 'primary')
+      expect(link).toHaveClass('border', 'bg-sky-50')
+      expect(link.querySelector('svg.lucide-download')).toBeInTheDocument()
+    }
+  })
 })
