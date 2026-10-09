@@ -21,6 +21,11 @@ const mockedUploadBytes = vi.mocked(uploadBytes)
 const mockedGetDownloadURL = vi.mocked(getDownloadURL)
 const mockedDeleteObject = vi.mocked(deleteObject)
 
+const SUMMARY_LINK_NAME =
+  'Clique aqui para baixar o arquivo do relatório (Relatório do Sumário)'
+const ALTERNATIVE_LINK_NAME =
+  'Clique aqui para ver o plano alternativo (Alternativa do Plano de Tratamento)'
+
 function makeFile(name: string) {
   return new File(['conteudo'], name, { type: 'application/pdf' })
 }
@@ -208,7 +213,7 @@ describe('EditableReportSection', () => {
       screen.queryByText('Não foi possível enviar o arquivo. Tente novamente.'),
     ).not.toBeInTheDocument()
     expect(
-      screen.getByRole('link', { name: 'Clique aqui para baixar o arquivo do relatório (Relatório do Sumário)' }),
+      screen.getByRole('link', { name: SUMMARY_LINK_NAME }),
     ).toBeInTheDocument()
   })
 
@@ -227,7 +232,7 @@ describe('EditableReportSection', () => {
     expect(mockedDeleteObject).not.toHaveBeenCalled()
   })
 
-  it('renders each sent report with its descriptive link text, label kept above it, and Substituir alongside', () => {
+  it('renders sent reports with descriptive link text, labels, and Substituir', () => {
     renderSection(
       makeServiceOrder({
         reportSummaryUrl: 'https://storage.test/sumario.pdf',
@@ -235,16 +240,18 @@ describe('EditableReportSection', () => {
       }),
     )
 
-    const summaryLink = screen.getByRole('link', { name: 'Clique aqui para baixar o arquivo do relatório (Relatório do Sumário)' })
+    const summaryLink = screen.getByRole('link', { name: SUMMARY_LINK_NAME })
     expect(summaryLink).toHaveTextContent(/^Clique aqui para baixar o arquivo do relatório$/)
     expect(summaryLink).toHaveAttribute('href', 'https://storage.test/sumario.pdf')
-    const alternativeLink = screen.getByRole('link', { name: 'Clique aqui para ver o plano alternativo (Alternativa do Plano de Tratamento)' })
+    const alternativeLink = screen.getByRole('link', { name: ALTERNATIVE_LINK_NAME })
     expect(alternativeLink).toHaveTextContent(/^Clique aqui para ver o plano alternativo$/)
     expect(alternativeLink).toHaveAttribute('href', 'https://storage.test/alternativa.pdf')
 
     expect(screen.getByText('Relatório do Sumário')).toBeInTheDocument()
     expect(screen.getByText('Alternativa do Plano de Tratamento')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Substituir Relatório do Sumário' })).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Substituir Relatório do Sumário' }),
+    ).toBeInTheDocument()
     expect(
       screen.getByRole('button', { name: 'Substituir Alternativa do Plano de Tratamento' }),
     ).toBeInTheDocument()

@@ -3,6 +3,11 @@ import { render, screen } from '@testing-library/react'
 import ReportSection from './ReportSection'
 import type { RealServiceOrder } from '@/@types'
 
+const SUMMARY_LINK_NAME =
+  'Clique aqui para baixar o arquivo do relatório (Relatório do Sumário)'
+const ALTERNATIVE_LINK_NAME =
+  'Clique aqui para ver o plano alternativo (Alternativa do Plano de Tratamento)'
+
 function makeServiceOrder(overrides: Partial<RealServiceOrder> = {}): RealServiceOrder {
   return {
     id: 'os-1',
@@ -59,10 +64,10 @@ describe('ReportSection', () => {
     )
 
     expect(
-      screen.getByRole('link', { name: 'Clique aqui para baixar o arquivo do relatório (Relatório do Sumário)' }),
+      screen.getByRole('link', { name: SUMMARY_LINK_NAME }),
     ).toHaveAttribute('href', 'https://storage.test/sumario.pdf')
     expect(
-      screen.getByRole('link', { name: 'Clique aqui para ver o plano alternativo (Alternativa do Plano de Tratamento)' }),
+      screen.getByRole('link', { name: ALTERNATIVE_LINK_NAME }),
     ).toHaveAttribute('href', 'https://storage.test/alternativa.pdf')
     expect(screen.queryByText('Aguardando envio')).not.toBeInTheDocument()
   })
@@ -75,12 +80,12 @@ describe('ReportSection', () => {
     )
 
     expect(
-      screen.getByRole('link', { name: 'Clique aqui para baixar o arquivo do relatório (Relatório do Sumário)' }),
+      screen.getByRole('link', { name: SUMMARY_LINK_NAME }),
     ).toHaveAttribute('href', 'https://storage.test/sumario.pdf')
     expect(screen.getByText('Aguardando envio')).toBeInTheDocument()
   })
 
-  it('uses descriptive visible link text, keeps the uppercase labels, and styles links as buttons', () => {
+  it('uses descriptive link text, keeps the uppercase labels, and styles links as buttons', () => {
     render(
       <ReportSection
         os={makeServiceOrder({
@@ -90,8 +95,8 @@ describe('ReportSection', () => {
       />,
     )
 
-    const summaryLink = screen.getByRole('link', { name: 'Clique aqui para baixar o arquivo do relatório (Relatório do Sumário)' })
-    const alternativeLink = screen.getByRole('link', { name: 'Clique aqui para ver o plano alternativo (Alternativa do Plano de Tratamento)' })
+    const summaryLink = screen.getByRole('link', { name: SUMMARY_LINK_NAME })
+    const alternativeLink = screen.getByRole('link', { name: ALTERNATIVE_LINK_NAME })
     expect(summaryLink).toHaveTextContent(/^Clique aqui para baixar o arquivo do relatório$/)
     expect(alternativeLink).toHaveTextContent(/^Clique aqui para ver o plano alternativo$/)
     for (const link of [summaryLink, alternativeLink]) {
