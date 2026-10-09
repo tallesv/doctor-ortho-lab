@@ -1,10 +1,12 @@
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach, afterAll } from 'vitest'
 import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { MemoryRouter, Routes, Route } from 'react-router'
+import { MemoryRouter, Routes, Route, useLocation } from 'react-router'
 import { setupServer } from 'msw/node'
 import { http, HttpResponse } from 'msw'
 import RealServiceOrderDetailPage from './index'
+import CentroServiceOrdersPage from '@/pages/Centro/ServiceOrders'
 import { useAuth } from '@/hooks/auth'
 
 vi.mock('@/config/firebase', () => ({ auth: { currentUser: null } }))
@@ -66,6 +68,11 @@ beforeEach(() => {
   })
 })
 
+function LocationProbe() {
+  const location = useLocation()
+  return <p data-testid="location">{`${location.pathname}${location.search}`}</p>
+}
+
 function renderDetail(id: string) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
@@ -77,6 +84,51 @@ function renderDetail(id: string) {
       </MemoryRouter>
     </QueryClientProvider>,
   )
+}
+
+/** Mounts the real Centro/Admin routes so "Voltar" can be followed end-to-end. */
+function renderApp(initialPath: string) {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <MemoryRouter initialEntries={[initialPath]}>
+        <LocationProbe />
+        <Routes>
+          <Route path="/centro/ordens-de-servico" element={<CentroServiceOrdersPage />} />
+          <Route path="/centro/ordens-de-servico/:id" element={<RealServiceOrderDetailPage />} />
+          <Route path="/admin" element={<h1>Fila de Solicitações</h1>} />
+          <Route path="/admin/relatorios/:id" element={<RealServiceOrderDetailPage />} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  )
+}
+
+function mockAdmin() {
+  mockedUseAuth.mockReturnValue({
+    user: { uid: 'firebase_admin_1' } as never,
+    role: 'admin',
+    loading: false,
+    signIn: vi.fn(),
+    signOut: vi.fn(),
+  })
+}
+
+const CENTRO_LIST_HANDLERS = [
+  http.get('*/users/:firebaseId/branches', () =>
+    HttpResponse.json([
+      { id: 2, documentation_center_id: 4, name: 'Filial Centro' },
+      { id: 3, documentation_center_id: 4, name: 'Filial Paulista' },
+    ]),
+  ),
+  http.get('*/branches/:branchId/service_orders', ({ params }) =>
+    HttpResponse.json(params.branchId === '3' ? [RAW_SERVICE_ORDER] : []),
+  ),
+  http.get('*/users/:firebaseId', () => HttpResponse.json({ credit_amount: 10 })),
+]
+
+function sectionHeadings() {
+  return screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)
 }
 
 describe('RealServiceOrderDetailPage', () => {
@@ -130,18 +182,48 @@ describe('RealServiceOrderDetailPage', () => {
     renderDetail('3')
 
     await screen.findByRole('heading', { name: 'Assistente Automático - Filial Paulista' })
-    expect(screen.getByRole('link', { name: '📎 Arco superior' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Arco superior' })).toHaveAttribute(
       'href',
       RAW_SERVICE_ORDER.upper_arch,
     )
-    expect(screen.getByRole('link', { name: '📎 Arco inferior' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Arco inferior' })).toHaveAttribute(
       'href',
       RAW_SERVICE_ORDER.lower_arch,
     )
-    expect(screen.getByRole('link', { name: '📎 Telerradiografia' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Telerradiografia' })).toHaveAttribute(
       'href',
       RAW_SERVICE_ORDER.profile_teleradiography,
     )
+  })
+
+  it('renders the exam files as subtle new-tab links, and no 📎 anywhere on the page', async () => {
+    const { container } = renderDetail('3')
+
+    await screen.findByRole('heading', { name: 'Assistente Automático - Filial Paulista' })
+    for (const name of ['Arco superior', 'Arco inferior', 'Telerradiografia']) {
+      const link = screen.getByRole('link', { name })
+      expect(link).toHaveAttribute('target', '_blank')
+      expect(link).toHaveAttribute('rel', 'noreferrer')
+      expect(link).toHaveAttribute('data-variant', 'subtle')
+      expect(link).not.toHaveClass('border')
+      expect(link).toHaveClass('hover:underline')
+    }
+    expect(container.textContent).not.toContain('📎')
+  })
+
+  it('does not render an exam file link when its URL is an empty string', async () => {
+    server.use(
+      http.get('*/service_orders/:id', () =>
+        HttpResponse.json({ ...RAW_SERVICE_ORDER, upper_arch: '', lower_arch: null }),
+      ),
+    )
+    renderDetail('3')
+
+    await screen.findByRole('heading', { name: 'Assistente Automático - Filial Paulista' })
+    expect(screen.queryByRole('link', { name: 'Arco superior' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Arco inferior' })).not.toBeInTheDocument()
+    expect(screen.queryByText('Arco superior')).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Telerradiografia' })).toBeInTheDocument()
   })
 
   it('omits a file link when that field is null', async () => {
@@ -153,7 +235,7 @@ describe('RealServiceOrderDetailPage', () => {
     renderDetail('3')
 
     await screen.findByRole('heading', { name: 'Assistente Automático - Filial Paulista' })
-    expect(screen.queryByRole('link', { name: '📎 Telerradiografia' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Telerradiografia' })).not.toBeInTheDocument()
   })
 
   it('shows an error message when the request fails', async () => {
@@ -212,11 +294,140 @@ describe('RealServiceOrderDetailPage', () => {
     expect(screen.queryByLabelText('Imagem Panorâmica')).not.toBeInTheDocument()
   })
 
-  it('renders the Imagens section above Relatório de Programação', async () => {
+  it('renders Relatório de Programação, then Dados da requisição, then Imagens, for Centro', async () => {
     renderDetail('3')
 
     await screen.findByRole('heading', { name: 'Assistente Automático - Filial Paulista' })
-    const headings = screen.getAllByRole('heading').map((heading) => heading.textContent)
-    expect(headings.indexOf('Imagens')).toBeLessThan(headings.indexOf('Relatório de Programação'))
+    expect(sectionHeadings()).toEqual(['Relatório de Programação', 'Dados da requisição', 'Imagens'])
+  })
+
+  it('renders the same section order for Admin, with the editable report section first', async () => {
+    mockAdmin()
+    server.use(
+      http.get('*/service_orders/:id', () =>
+        HttpResponse.json({ ...RAW_SERVICE_ORDER, report_summary_url: 'https://storage.test/s.pdf' }),
+      ),
+    )
+    renderDetail('3')
+
+    await screen.findByRole('heading', { name: 'Assistente Automático - Filial Paulista' })
+    expect(sectionHeadings()).toEqual(['Relatório de Programação', 'Dados da requisição', 'Imagens'])
+    expect(screen.getByRole('button', { name: 'Substituir Relatório do Sumário' })).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Enviar Alternativa do Plano de Tratamento' }),
+    ).toBeInTheDocument()
+  })
+
+  it('keeps the title and subtitle above every section, below the Voltar link', async () => {
+    const { container } = renderDetail('3')
+
+    const title = await screen.findByRole('heading', {
+      level: 1,
+      name: 'Assistente Automático - Filial Paulista',
+    })
+    const voltar = screen.getByRole('link', { name: 'Voltar' })
+    const firstSection = screen.getByRole('heading', { name: 'Relatório de Programação' })
+    expect(voltar.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(title.compareDocumentPosition(firstSection) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(screen.getAllByRole('link', { name: 'Voltar' })).toHaveLength(1)
+    expect(container.querySelector('h1')).toBe(title)
+  })
+
+  it('shows only the loading text while the order is loading', () => {
+    server.use(http.get('*/service_orders/:id', () => new Promise<never>(() => {})))
+    renderDetail('3')
+
+    expect(screen.getByText('Carregando...')).toBeInTheDocument()
+    expect(screen.queryByRole('heading')).not.toBeInTheDocument()
+  })
+
+  describe('Voltar', () => {
+    it('points Centro to the list with the order\'s own branch selected', async () => {
+      renderDetail('3')
+
+      expect(await screen.findByRole('link', { name: 'Voltar' })).toHaveAttribute(
+        'href',
+        '/centro/ordens-de-servico?branchId=3',
+      )
+    })
+
+    it('points Admin to the Fila de Solicitações', async () => {
+      mockAdmin()
+      renderDetail('3')
+
+      expect(await screen.findByRole('link', { name: 'Voltar' })).toHaveAttribute('href', '/admin')
+    })
+
+    it('is still shown on a load error: Centro goes to the list without a branch', async () => {
+      server.use(http.get('*/service_orders/:id', () => new HttpResponse(null, { status: 500 })))
+      renderDetail('3')
+
+      await screen.findByText('Não foi possível carregar a ordem de serviço.')
+      expect(screen.getByRole('link', { name: 'Voltar' })).toHaveAttribute(
+        'href',
+        '/centro/ordens-de-servico',
+      )
+    })
+
+    it('is still shown on a load error: Admin goes to /admin', async () => {
+      mockAdmin()
+      server.use(http.get('*/service_orders/:id', () => new HttpResponse(null, { status: 500 })))
+      renderDetail('3')
+
+      await screen.findByText('Não foi possível carregar a ordem de serviço.')
+      expect(screen.getByRole('link', { name: 'Voltar' })).toHaveAttribute('href', '/admin')
+    })
+
+    it('returns Centro from "Ver" back to the same branch, highlighted, with its table listed', async () => {
+      const user = userEvent.setup()
+      server.use(...CENTRO_LIST_HANDLERS)
+      renderApp('/centro/ordens-de-servico?branchId=3')
+
+      await user.click(await screen.findByRole('link', { name: 'Ver' }))
+      await user.click(await screen.findByRole('link', { name: 'Voltar' }))
+
+      expect(screen.getByTestId('location')).toHaveTextContent(
+        /^\/centro\/ordens-de-servico\?branchId=3$/,
+      )
+      expect(await screen.findByRole('button', { name: 'Filial Paulista' })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      )
+      expect(screen.getByRole('button', { name: 'Filial Centro' })).toHaveAttribute(
+        'aria-pressed',
+        'false',
+      )
+      expect(await screen.findByText('OS-2026-001')).toBeInTheDocument()
+    })
+
+    it('selects the order\'s own branch when the detail page was opened directly', async () => {
+      const user = userEvent.setup()
+      server.use(...CENTRO_LIST_HANDLERS)
+      renderApp('/centro/ordens-de-servico/3')
+
+      await user.click(await screen.findByRole('link', { name: 'Voltar' }))
+
+      expect(screen.getByTestId('location')).toHaveTextContent(
+        /^\/centro\/ordens-de-servico\?branchId=3$/,
+      )
+      expect(await screen.findByRole('button', { name: 'Filial Paulista' })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      )
+    })
+
+    it('takes Admin back to /admin, and is reachable by keyboard', async () => {
+      const user = userEvent.setup()
+      mockAdmin()
+      renderApp('/admin/relatorios/3')
+
+      const voltar = await screen.findByRole('link', { name: 'Voltar' })
+      await user.tab()
+      expect(voltar).toHaveFocus()
+      await user.keyboard('{Enter}')
+
+      expect(screen.getByTestId('location')).toHaveTextContent(/^\/admin$/)
+      expect(screen.getByRole('heading', { name: 'Fila de Solicitações' })).toBeInTheDocument()
+    })
   })
 })
