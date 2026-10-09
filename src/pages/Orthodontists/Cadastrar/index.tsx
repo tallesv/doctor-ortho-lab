@@ -58,7 +58,7 @@ export default function CadastrarOrtodontistaPage() {
             Limpar
           </Button>
           <Button type="submit" isLoading={isPending}>
-            {isPending ? 'Criando...' : 'Criar Conta'}
+            {isPending ? 'Incluindo...' : 'Incluir conta'}
           </Button>
         </div>
       </form>
