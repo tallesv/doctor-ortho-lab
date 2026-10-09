@@ -1,7 +1,7 @@
 import { useFileDelete, useFileUpload } from '@/hooks/useFileUpload'
 import { realServiceOrdersByBranchHooks } from '@/shared/api/RealServiceOrders'
 import type { RealServiceOrder } from '@/@types'
-import { REPORT_FIELDS } from './reportFields'
+import { REPORT_FIELDS, reportLinkAriaLabel } from './reportFields'
 import EditableFileSlot from './EditableFileSlot'
 
 interface EditableReportSectionProps {
@@ -43,6 +43,7 @@ export default function EditableReportSection({ os }: EditableReportSectionProps
             key={field}
             label={label}
             linkText={linkText}
+            linkAriaLabel={reportLinkAriaLabel(linkText, label)}
             url={os[field]}
             onSend={(file) => handleSend(field, file)}
           />

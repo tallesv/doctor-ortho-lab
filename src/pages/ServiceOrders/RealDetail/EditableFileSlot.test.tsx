@@ -145,11 +145,12 @@ describe('EditableFileSlot', () => {
     expect(link).toHaveAttribute('data-variant', 'primary')
   })
 
-  it('shows custom linkText as the visible text, with an accessible name that starts with it', () => {
+  it('shows custom linkText as the visible text, with the given accessible name', () => {
     render(
       <EditableFileSlot
         label="Relatório do Sumário"
         linkText="Clique aqui para baixar o arquivo do relatório"
+        linkAriaLabel="Clique aqui para baixar o arquivo do relatório (Relatório do Sumário)"
         url="https://storage.test/sumario.pdf"
         onSend={vi.fn()}
       />,
@@ -162,5 +163,20 @@ describe('EditableFileSlot', () => {
     expect(link).toHaveAttribute('href', 'https://storage.test/sumario.pdf')
     expect(screen.getByText('Relatório do Sumário')).toBeInTheDocument()
     expect(screen.queryByText('Ver arquivo')).not.toBeInTheDocument()
+  })
+
+  it('falls back to "Ver arquivo: {label}" as the accessible name when none is given', () => {
+    render(
+      <EditableFileSlot
+        label="Relatório do Sumário"
+        linkText="Abrir relatório"
+        url="https://storage.test/sumario.pdf"
+        onSend={vi.fn()}
+      />,
+    )
+
+    expect(
+      screen.getByRole('link', { name: 'Ver arquivo: Relatório do Sumário' }),
+    ).toHaveTextContent(/^Abrir relatório$/)
   })
 })

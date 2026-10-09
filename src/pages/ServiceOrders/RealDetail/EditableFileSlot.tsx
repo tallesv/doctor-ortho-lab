@@ -2,18 +2,19 @@ import { useState } from 'react'
 import Button from '@/components/Button'
 import FileUpload from '@/components/Form/FileUpload'
 import FileLink from '@/components/FileLink'
-import { reportLinkAriaLabel } from './reportFields'
 
 interface EditableFileSlotProps {
   label: string
   url: string | null
   onSend: (file: File) => Promise<void>
   accept?: string
-  /**
-   * Visible text of the sent-file link. Defaults to "Ver arquivo". When set, the link's
-   * accessible name becomes "{linkText} ({label})" so it starts with the visible text.
-   */
+  /** Visible text of the sent-file link. Defaults to "Ver arquivo". */
   linkText?: string
+  /**
+   * Accessible name of the sent-file link. Defaults to "Ver arquivo: {label}". When passing a
+   * custom `linkText`, make this start with that text (WCAG "label in name").
+   */
+  linkAriaLabel?: string
 }
 
 export default function EditableFileSlot({
@@ -22,6 +23,7 @@ export default function EditableFileSlot({
   onSend,
   accept,
   linkText,
+  linkAriaLabel,
 }: EditableFileSlotProps) {
   const [file, setFile] = useState<File | null>(null)
   const [replacing, setReplacing] = useState(false)
@@ -61,7 +63,7 @@ export default function EditableFileSlot({
         <div className="flex flex-col items-start gap-2 @3xs:flex-row @3xs:gap-3">
           <FileLink
             href={url}
-            aria-label={linkText ? reportLinkAriaLabel(linkText, label) : `Ver arquivo: ${label}`}
+            aria-label={linkAriaLabel ?? `Ver arquivo: ${label}`}
             className="min-w-0"
           >
             {linkText ?? 'Ver arquivo'}
