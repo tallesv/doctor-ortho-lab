@@ -1,5 +1,6 @@
 import type { RealServiceOrder } from '@/@types'
-import { REPORT_FIELDS } from './reportFields'
+import FileLink from '@/components/FileLink'
+import { REPORT_FIELDS, reportLinkAriaLabel } from './reportFields'
 
 interface ReportSectionProps {
   os: RealServiceOrder
@@ -12,22 +13,16 @@ export default function ReportSection({ os }: ReportSectionProps) {
         Relatório de Programação
       </h2>
       <dl className="mt-4 grid gap-4 sm:grid-cols-2">
-        {REPORT_FIELDS.map(({ field, label }) => (
+        {REPORT_FIELDS.map(({ field, label, linkText }) => (
           <div key={field}>
             <dt className="text-xs font-medium uppercase text-gray-500 dark:text-gray-400">
               {label}
             </dt>
             <dd className="mt-1 text-sm">
               {os[field] ? (
-                <a
-                  href={os[field]!}
-                  target="_blank"
-                  rel="noreferrer"
-                  aria-label={`Ver arquivo: ${label}`}
-                  className="text-sky-600 hover:underline dark:text-sky-400"
-                >
-                  Ver arquivo
-                </a>
+                <FileLink href={os[field]!} aria-label={reportLinkAriaLabel(linkText, label)}>
+                  {linkText}
+                </FileLink>
               ) : (
                 <span className="text-gray-500 dark:text-gray-400">Aguardando envio</span>
               )}

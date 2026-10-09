@@ -3,10 +3,12 @@ import { useAuth } from '@/hooks/auth'
 import { realServiceOrdersByBranchHooks } from '@/shared/api/RealServiceOrders'
 import { getRealStatusLabel } from '@/utils/realServiceOrderStatus'
 import { formatDateOnly } from '@/utils/formatDateOnly'
-import type { RealDentition, RealPlanningOpinion } from '@/@types'
+import type { RealDentition, RealPlanningOpinion, Role } from '@/@types'
 import EditableReportSection from './EditableReportSection'
 import ReportSection from './ReportSection'
 import ReadOnlyImagesSection from './ReadOnlyImagesSection'
+import BackLink from '@/components/BackLink'
+import FileLink from '@/components/FileLink'
 
 const DENTITION_LABEL: Record<RealDentition, string> = {
   permanent: 'Permanente',
@@ -20,6 +22,30 @@ const OPINION_LABEL: Record<RealPlanningOpinion, string> = {
   orthopedic: 'Ortopédico',
 }
 
+const EXAM_FILES: {
+  field: 'upperArch' | 'lowerArch' | 'profileTeleradiography'
+  label: string
+}[] = [
+  { field: 'upperArch', label: 'Arco superior' },
+  { field: 'lowerArch', label: 'Arco inferior' },
+  { field: 'profileTeleradiography', label: 'Telerradiografia' },
+]
+
+const CENTRO_LIST_PATH = '/centro/ordens-de-servico'
+const ADMIN_LIST_PATH = '/admin'
+
+/**
+ * Fixed "Voltar" target per role: Admin (incl. orthodontists) goes to Fila de Solicitações;
+ * Centro goes to Ordens de Serviço with the OS's own branch preselected (or no branch when
+ * the OS — and so its branch — is unknown, e.g. on a load error).
+ */
+function getBackPath(role: Role | null, branchId?: string): string {
+  if (role === 'admin') return ADMIN_LIST_PATH
+  return branchId
+    ? `${CENTRO_LIST_PATH}?${new URLSearchParams({ branchId }).toString()}`
+    : CENTRO_LIST_PATH
+}
+
 export default function RealServiceOrderDetailPage() {
   const { id = '' } = useParams()
   const { role } = useAuth()
@@ -31,14 +57,19 @@ export default function RealServiceOrderDetailPage() {
 
   if (isError || !os) {
     return (
-      <p className="text-sm text-red-600 dark:text-red-400">
-        Não foi possível carregar a ordem de serviço.
-      </p>
+      <div className="flex flex-col gap-4">
+        <BackLink to={getBackPath(role)} />
+        <p className="text-sm text-red-600 dark:text-red-400">
+          Não foi possível carregar a ordem de serviço.
+        </p>
+      </div>
     )
   }
 
   return (
     <div className="flex flex-col gap-4">
+      <BackLink to={getBackPath(role, os.branchId)} />
+
       <div>
         <h1 className="text-xl font-semibold text-gray-900 dark:text-gray-100">
           Assistente Automático - {os.branch.name}
@@ -47,6 +78,8 @@ export default function RealServiceOrderDetailPage() {
           {os.orthodontist.name} · {os.orthodontist.email} · OS {os.orderNumber}
         </p>
       </div>
+
+      {role === 'admin' ? <EditableReportSection os={os} /> : <ReportSection os={os} />}
 
       <div className="rounded-lg border border-gray-200 bg-white p-6 dark:border-gray-700 dark:bg-gray-800">
         <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
@@ -98,43 +131,19 @@ export default function RealServiceOrderDetailPage() {
             </dd>
           </div>
         </dl>
-        <div className="mt-4 flex flex-wrap gap-4 text-sm">
-          {os.upperArch && (
-            <a
-              href={os.upperArch}
-              target="_blank"
-              rel="noreferrer"
-              className="text-sky-600 hover:underline dark:text-sky-400"
-            >
-              📎 Arco superior
-            </a>
-          )}
-          {os.lowerArch && (
-            <a
-              href={os.lowerArch}
-              target="_blank"
-              rel="noreferrer"
-              className="text-sky-600 hover:underline dark:text-sky-400"
-            >
-              📎 Arco inferior
-            </a>
-          )}
-          {os.profileTeleradiography && (
-            <a
-              href={os.profileTeleradiography}
-              target="_blank"
-              rel="noreferrer"
-              className="text-sky-600 hover:underline dark:text-sky-400"
-            >
-              📎 Telerradiografia
-            </a>
-          )}
+        <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2">
+          {EXAM_FILES.map(({ field, label }) => {
+            const url = os[field]
+            return url ? (
+              <FileLink key={field} href={url} variant="subtle">
+                {label}
+              </FileLink>
+            ) : null
+          })}
         </div>
       </div>
 
       <ReadOnlyImagesSection os={os} />
-
-      {role === 'admin' ? <EditableReportSection os={os} /> : <ReportSection os={os} />}
     </div>
   )
 }

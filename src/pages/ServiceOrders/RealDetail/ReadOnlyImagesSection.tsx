@@ -1,5 +1,6 @@
 import type { RealServiceOrder } from '@/@types'
 import { IMAGE_FIELDS } from '@/utils/imageFields'
+import FileLink from '@/components/FileLink'
 
 interface ReadOnlyImagesSectionProps {
   os: RealServiceOrder
@@ -17,15 +18,9 @@ export default function ReadOnlyImagesSection({ os }: ReadOnlyImagesSectionProps
             </dt>
             <dd className="mt-1 text-sm">
               {os[field] ? (
-                <a
-                  href={os[field]!}
-                  target="_blank"
-                  rel="noreferrer"
-                  aria-label={`Ver arquivo: ${label}`}
-                  className="text-sky-600 hover:underline dark:text-sky-400"
-                >
+                <FileLink href={os[field]!} aria-label={`Ver arquivo: ${label}`}>
                   Ver arquivo
-                </a>
+                </FileLink>
               ) : (
                 <span className="text-gray-500 dark:text-gray-400">Aguardando envio</span>
               )}

@@ -1,15 +1,30 @@
 import { useState } from 'react'
 import Button from '@/components/Button'
 import FileUpload from '@/components/Form/FileUpload'
+import FileLink from '@/components/FileLink'
 
 interface EditableFileSlotProps {
   label: string
   url: string | null
   onSend: (file: File) => Promise<void>
   accept?: string
+  /** Visible text of the sent-file link. Defaults to "Ver arquivo". */
+  linkText?: string
+  /**
+   * Accessible name of the sent-file link. Defaults to "Ver arquivo: {label}". When passing a
+   * custom `linkText`, make this start with that text (WCAG "label in name").
+   */
+  linkAriaLabel?: string
 }
 
-export default function EditableFileSlot({ label, url, onSend, accept }: EditableFileSlotProps) {
+export default function EditableFileSlot({
+  label,
+  url,
+  onSend,
+  accept,
+  linkText,
+  linkAriaLabel,
+}: EditableFileSlotProps) {
   const [file, setFile] = useState<File | null>(null)
   const [replacing, setReplacing] = useState(false)
   const [isSending, setIsSending] = useState(false)
@@ -41,22 +56,23 @@ export default function EditableFileSlot({ label, url, onSend, accept }: Editabl
 
   if (!editing) {
     return (
-      <div className="flex flex-col gap-1">
+      <div className="@container flex min-w-0 flex-col gap-1">
         <span className="text-sm font-medium text-gray-700 dark:text-gray-300">{label}</span>
-        <div className="flex items-center gap-3">
-          <a
+        {/* Side by side whenever the slot fits both (incl. a 375px phone); stacked only in
+            slots narrower than 16rem so the button never overflows the card. */}
+        <div className="flex flex-col items-start gap-2 @3xs:flex-row @3xs:gap-3">
+          <FileLink
             href={url}
-            target="_blank"
-            rel="noreferrer"
-            aria-label={`Ver arquivo: ${label}`}
-            className="text-sm text-sky-600 hover:underline dark:text-sky-400"
+            aria-label={linkAriaLabel ?? `Ver arquivo: ${label}`}
+            className="min-w-0"
           >
-            Ver arquivo
-          </a>
+            {linkText ?? 'Ver arquivo'}
+          </FileLink>
           <Button
             type="button"
             variant="secondary"
             aria-label={`Substituir ${label}`}
+            className="shrink-0"
             onClick={() => setReplacing(true)}
           >
             Substituir
