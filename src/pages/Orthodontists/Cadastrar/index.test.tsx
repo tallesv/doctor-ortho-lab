@@ -85,6 +85,7 @@ describe('CadastrarOrtodontistaPage', () => {
 
     const pendingButton = await screen.findByRole('button', { name: 'Incluindo...' })
     expect(pendingButton).toBeDisabled()
+    expect(pendingButton.querySelector('.animate-spin')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Incluir conta' })).not.toBeInTheDocument()
   })
 
