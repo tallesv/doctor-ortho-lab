@@ -16,7 +16,7 @@ const mockedUseAuth = vi.mocked(useAuth)
 
 const RAW_SERVICE_ORDER = {
   id: 3,
-  branch_id: 3,
+  branch_id: 7,
   orthodontist_id: 1,
   order_number: 'OS-2026-001',
   status: 'sent',
@@ -36,7 +36,7 @@ const RAW_SERVICE_ORDER = {
   image3: null,
   created_at: '2026-08-08T10:00:00.000Z',
   updated_at: '2026-08-08T10:00:00.000Z',
-  branch: { id: 3, documentation_center_id: 4, name: 'Filial Paulista' },
+  branch: { id: 7, documentation_center_id: 4, name: 'Filial Paulista' },
   orthodontist: {
     id: 1,
     name: 'Dr. Exemplo',
@@ -118,11 +118,11 @@ const CENTRO_LIST_HANDLERS = [
   http.get('*/users/:firebaseId/branches', () =>
     HttpResponse.json([
       { id: 2, documentation_center_id: 4, name: 'Filial Centro' },
-      { id: 3, documentation_center_id: 4, name: 'Filial Paulista' },
+      { id: 7, documentation_center_id: 4, name: 'Filial Paulista' },
     ]),
   ),
   http.get('*/branches/:branchId/service_orders', ({ params }) =>
-    HttpResponse.json(params.branchId === '3' ? [RAW_SERVICE_ORDER] : []),
+    HttpResponse.json(params.branchId === '7' ? [RAW_SERVICE_ORDER] : []),
   ),
   http.get('*/users/:firebaseId', () => HttpResponse.json({ credit_amount: 10 })),
 ]
@@ -347,7 +347,7 @@ describe('RealServiceOrderDetailPage', () => {
 
       expect(await screen.findByRole('link', { name: 'Voltar' })).toHaveAttribute(
         'href',
-        '/centro/ordens-de-servico?branchId=3',
+        '/centro/ordens-de-servico?branchId=7',
       )
     })
 
@@ -381,13 +381,13 @@ describe('RealServiceOrderDetailPage', () => {
     it('returns Centro from "Ver" back to the same branch, highlighted, with its table listed', async () => {
       const user = userEvent.setup()
       server.use(...CENTRO_LIST_HANDLERS)
-      renderApp('/centro/ordens-de-servico?branchId=3')
+      renderApp('/centro/ordens-de-servico?branchId=7')
 
       await user.click(await screen.findByRole('link', { name: 'Ver' }))
       await user.click(await screen.findByRole('link', { name: 'Voltar' }))
 
       expect(screen.getByTestId('location')).toHaveTextContent(
-        /^\/centro\/ordens-de-servico\?branchId=3$/,
+        /^\/centro\/ordens-de-servico\?branchId=7$/,
       )
       expect(await screen.findByRole('button', { name: 'Filial Paulista' })).toHaveAttribute(
         'aria-pressed',
@@ -408,7 +408,7 @@ describe('RealServiceOrderDetailPage', () => {
       await user.click(await screen.findByRole('link', { name: 'Voltar' }))
 
       expect(screen.getByTestId('location')).toHaveTextContent(
-        /^\/centro\/ordens-de-servico\?branchId=3$/,
+        /^\/centro\/ordens-de-servico\?branchId=7$/,
       )
       expect(await screen.findByRole('button', { name: 'Filial Paulista' })).toHaveAttribute(
         'aria-pressed',
