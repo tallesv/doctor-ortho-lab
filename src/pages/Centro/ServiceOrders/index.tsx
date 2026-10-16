@@ -3,6 +3,10 @@ import { useAuth } from '@/hooks/auth'
 import { branchHooks } from '@/shared/api/Branches'
 import { realServiceOrdersByBranchHooks } from '@/shared/api/RealServiceOrders'
 import { useUserCreditQuery } from '@/shared/api/Users/useUserCreditQuery'
+import {
+  useNotificationsQuery,
+  useMarkNotificationsReadMutation,
+} from '@/shared/api/Notifications'
 import { formatDateOnly } from '@/utils/formatDateOnly'
 import Table from '@/components/Table'
 import { ServiceOrderStatusBadge, ServiceOrderNumberBadge } from '@/components/ServiceOrderBadges'
@@ -16,6 +20,10 @@ export default function CentroServiceOrdersPage() {
     user?.uid ? { firebaseId: user.uid } : undefined,
   )
   const { data: userCredit } = useUserCreditQuery(user?.uid)
+  const { data: notifications } = useNotificationsQuery(user?.uid)
+  const markBranchNotificationsRead = useMarkNotificationsReadMutation(user?.uid)
+
+  const unreadByBranch = notifications?.unreadByBranch ?? {}
 
   const selectedBranchId = searchParams.get('branchId') ?? undefined
 
@@ -30,6 +38,11 @@ export default function CentroServiceOrdersPage() {
 
   function handleBranchSelect(branchId: string) {
     setSearchParams({ branchId })
+    // Abrir a filial conta como ter visto as novidades dela: o destaque e a
+    // parcela correspondente do sininho somem juntos.
+    if (unreadByBranch[branchId]) {
+      markBranchNotificationsRead.mutate(branchId)
+    }
   }
 
   return (
@@ -63,6 +76,7 @@ export default function CentroServiceOrdersPage() {
         <div className="mt-2 flex flex-wrap gap-3">
           {branches?.map((branch) => {
             const isSelected = branch.id === selectedBranchId
+            const unread = unreadByBranch[branch.id] ?? 0
             return (
               <button
                 key={branch.id}
@@ -70,13 +84,24 @@ export default function CentroServiceOrdersPage() {
                 aria-pressed={isSelected}
                 onClick={() => handleBranchSelect(branch.id)}
                 className={cn(
-                  'min-w-[180px] cursor-pointer rounded-lg border px-5 py-4 text-left text-base font-semibold transition-colors',
+                  'relative min-w-[180px] cursor-pointer rounded-lg border px-5 py-4 text-left text-base font-semibold transition-colors',
                   isSelected
                     ? 'border-sky-500 bg-sky-50 text-sky-700 dark:bg-sky-950 dark:text-sky-300'
                     : 'border-gray-200 bg-white text-gray-900 hover:border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:hover:border-gray-600',
+                  // Atualização na filial: a borda âmbar aparece mesmo para quem
+                  // não distingue a cor do contador, que é só reforço.
+                  unread > 0 && 'border-amber-400 dark:border-amber-500',
                 )}
               >
                 {branch.name}
+                {unread > 0 && (
+                  <span
+                    aria-label={`${unread} ${unread === 1 ? 'novidade' : 'novidades'}`}
+                    className="absolute -top-2 -right-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-400 px-1.5 text-xs font-bold text-amber-950"
+                  >
+                    {unread > 9 ? '9+' : unread}
+                  </span>
+                )}
               </button>
             )
           })}

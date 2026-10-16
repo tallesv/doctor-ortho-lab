@@ -60,7 +60,25 @@ const server = setupServer(
     return HttpResponse.json([])
   }),
   http.get('*/users/:firebaseId', () => HttpResponse.json({ credit_amount: 42 })),
+  // O sininho e o destaque de filial compartilham esta chamada; por padrão,
+  // nada pendente, para os testes que não tratam de notificação.
+  http.get('*/users/:firebaseId/notifications', () =>
+    HttpResponse.json({ unread_count: 0, unread_by_branch: {}, notifications: [] }),
+  ),
 )
+
+/** Substitui a resposta padrão de notificações por uma com pendências. */
+function withUnread(unreadByBranch: Record<string, number>) {
+  server.use(
+    http.get('*/users/:firebaseId/notifications', () =>
+      HttpResponse.json({
+        unread_count: Object.values(unreadByBranch).reduce((total, n) => total + n, 0),
+        unread_by_branch: unreadByBranch,
+        notifications: [],
+      }),
+    ),
+  )
+}
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }))
 afterEach(() => server.resetHandlers())
@@ -85,6 +103,69 @@ function renderPage(initialPath = '/centro/ordens-de-servico') {
 }
 
 describe('CentroServiceOrdersPage', () => {
+  it('highlights a branch that has unread updates, and leaves the others plain', async () => {
+    withUnread({ 'branch-1': 2 })
+    renderPage()
+
+    const highlighted = await screen.findByRole('button', { name: /Unidade Matriz/ })
+    expect(within(highlighted).getByLabelText('2 novidades')).toBeInTheDocument()
+    expect(highlighted.className).toContain('border-amber-400')
+
+    const plain = screen.getByRole('button', { name: 'Unidade Sul' })
+    expect(plain.className).not.toContain('border-amber-400')
+  })
+
+  it('uses the singular wording for a single update', async () => {
+    withUnread({ 'branch-2': 1 })
+    renderPage()
+
+    const highlighted = await screen.findByRole('button', { name: /Unidade Sul/ })
+    expect(within(highlighted).getByLabelText('1 novidade')).toBeInTheDocument()
+  })
+
+  it('caps the branch counter at 9+', async () => {
+    withUnread({ 'branch-1': 12 })
+    renderPage()
+
+    const highlighted = await screen.findByRole('button', { name: /Unidade Matriz/ })
+    expect(within(highlighted).getByText('9+')).toBeInTheDocument()
+  })
+
+  it('marks the branch notifications read when that branch is opened', async () => {
+    const user = userEvent.setup()
+    withUnread({ 'branch-1': 2 })
+
+    let readAllBody: unknown
+    server.use(
+      http.post('*/users/:firebaseId/notifications/read_all', async ({ request }) => {
+        readAllBody = await request.json()
+        return new HttpResponse(null, { status: 204 })
+      }),
+    )
+
+    renderPage()
+    await user.click(await screen.findByRole('button', { name: /Unidade Matriz/ }))
+
+    await waitFor(() => expect(readAllBody).toEqual({ branch_id: 'branch-1' }))
+  })
+
+  it('does not call read_all for a branch with nothing unread', async () => {
+    const user = userEvent.setup()
+    const readAll = vi.fn()
+    server.use(
+      http.post('*/users/:firebaseId/notifications/read_all', () => {
+        readAll()
+        return new HttpResponse(null, { status: 204 })
+      }),
+    )
+
+    renderPage()
+    await user.click(await screen.findByRole('button', { name: 'Unidade Sul' }))
+
+    await waitFor(() => expect(screen.getByText('OS-2026-020')).toBeInTheDocument())
+    expect(readAll).not.toHaveBeenCalled()
+  })
+
   it('shows the branch cards, no default selection, and no new-OS button on first render, but does show the account credit balance', async () => {
     renderPage()
 

@@ -8,6 +8,9 @@ import { useAuth } from '@/hooks/auth'
 // Required stub — see the "Why test files mock @/config/firebase" note in src/test/setup.ts.
 vi.mock('@/config/firebase', () => ({ auth: {} }))
 vi.mock('@/hooks/auth')
+// O sininho é coberto por src/components/NotificationBell.test.tsx; aqui ele
+// entraria só para exigir um QueryClientProvider que este teste não monta.
+vi.mock('@/components/NotificationBell', () => ({ default: () => null }))
 
 const mockedUseAuth = vi.mocked(useAuth)
 

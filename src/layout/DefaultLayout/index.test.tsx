@@ -9,6 +9,7 @@ import { ProtectedRoute } from '@/routes/ProtectedRoute'
 
 // Required stub — see the "Why test files mock @/config/firebase" note in src/test/setup.ts.
 vi.mock('@/config/firebase', () => ({ auth: { currentUser: null } }))
+vi.mock('@/components/NotificationBell', () => ({ default: () => null }))
 vi.mock('firebase/auth', () => ({
   onAuthStateChanged: vi.fn(),
   signInWithEmailAndPassword: vi.fn(),

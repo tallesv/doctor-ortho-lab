@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { Menu, Sun, Moon } from 'lucide-react'
 import Wordmark from '@/components/Wordmark'
+import NotificationBell from '@/components/NotificationBell'
 import { useTheme } from '@/hooks/useTheme'
 import { useAuth } from '@/hooks/auth'
 
@@ -60,6 +61,7 @@ export default function Navbar({ onToggleSidebar }: NavbarProps) {
         </Link>
       </div>
       <div className="flex items-center gap-3">
+        <NotificationBell />
         <button
           type="button"
           onClick={toggleTheme}
