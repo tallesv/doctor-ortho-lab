@@ -3,9 +3,12 @@ import Table, { type TableSort } from '@/components/Table'
 import { realServiceOrdersHooks } from '@/shared/api/RealServiceOrders'
 import { ServiceOrderStatusBadge, ServiceOrderNumberBadge } from '@/components/ServiceOrderBadges'
 import { formatDateTime } from '@/utils/formatDateTime'
+import UpdatedDot from '@/components/UpdatedDot'
+import { useNotificationsQuery } from '@/shared/api/Notifications'
+import { useAuth } from '@/hooks/auth'
 import type { RealServiceOrder } from '@/@types'
 
-const SORT_KEYS = ['createdAt', 'updatedAt']
+const SORT_KEYS = ['branch', 'orthodontist', 'orderNumber', 'status', 'createdAt', 'updatedAt']
 const DEFAULT_SORT: TableSort = { key: 'updatedAt', direction: 'desc' }
 
 function parseSort(searchParams: URLSearchParams): TableSort {
@@ -24,6 +27,9 @@ function parsePage(searchParams: URLSearchParams): number {
 
 export default function AdminQueuePage() {
   const { data: serviceOrders, isLoading, isError } = realServiceOrdersHooks.useList()
+  const { user } = useAuth()
+  const { data: notifications } = useNotificationsQuery(user?.uid)
+  const unreadByServiceOrder = notifications?.unreadByServiceOrder ?? {}
   const [searchParams, setSearchParams] = useSearchParams()
   const sort = parseSort(searchParams)
   const page = parsePage(searchParams)
@@ -58,21 +64,34 @@ export default function AdminQueuePage() {
         columns={[
           {
             header: 'Filial',
-            cell: (os) => os.branch.name,
+            cell: (os) => (
+              <span className="flex items-center gap-2">
+                <UpdatedDot count={unreadByServiceOrder[os.id]} />
+                {os.branch.name}
+              </span>
+            ),
             cellClassName: 'text-gray-900 dark:text-gray-100',
+            sortKey: 'branch',
+            sortValue: (os) => os.branch.name,
           },
           {
             header: 'Ortodontista',
             cell: (os) => os.orthodontist.name,
             cellClassName: 'text-gray-900 dark:text-gray-100',
+            sortKey: 'orthodontist',
+            sortValue: (os) => os.orthodontist.name,
           },
           {
             header: 'Ordem de Serviço',
             cell: (os) => <ServiceOrderNumberBadge orderNumber={os.orderNumber} />,
+            sortKey: 'orderNumber',
+            sortValue: (os) => os.orderNumber,
           },
           {
             header: 'Status',
             cell: (os) => <ServiceOrderStatusBadge status={os.status} />,
+            sortKey: 'status',
+            sortValue: (os) => os.status,
           },
           {
             header: 'Criado em',

@@ -6,8 +6,10 @@ import { MemoryRouter, Routes, Route, useLocation } from 'react-router'
 import { setupServer } from 'msw/node'
 import { http, HttpResponse } from 'msw'
 import AdminQueuePage from './index'
+import { useAuth } from '@/hooks/auth'
 
 vi.mock('@/config/firebase', () => ({ auth: { currentUser: null } }))
+vi.mock('@/hooks/auth')
 
 const RAW_SERVICE_ORDERS = [
   {
@@ -96,7 +98,31 @@ function makeManyOrders(count: number) {
   }))
 }
 
-const server = setupServer(http.get('*/service_orders', () => HttpResponse.json(RAW_SERVICE_ORDERS)))
+const server = setupServer(
+  http.get('*/service_orders', () => HttpResponse.json(RAW_SERVICE_ORDERS)),
+  // Sem pendências por padrão; os testes da bolinha substituem este handler.
+  http.get('*/users/:firebaseId/notifications', () =>
+    HttpResponse.json({
+      unread_count: 0,
+      unread_by_branch: {},
+      unread_by_service_order: {},
+      notifications: [],
+    }),
+  ),
+)
+
+function withUnreadServiceOrders(unreadByServiceOrder: Record<string, number>) {
+  server.use(
+    http.get('*/users/:firebaseId/notifications', () =>
+      HttpResponse.json({
+        unread_count: Object.values(unreadByServiceOrder).reduce((total, n) => total + n, 0),
+        unread_by_branch: {},
+        unread_by_service_order: unreadByServiceOrder,
+        notifications: [],
+      }),
+    ),
+  )
+}
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }))
 afterEach(() => server.resetHandlers())
@@ -108,6 +134,13 @@ function LocationDisplay() {
 }
 
 function renderPage(initialEntries = ['/admin']) {
+  vi.mocked(useAuth).mockReturnValue({
+    user: { uid: 'firebase_admin' } as never,
+    role: 'admin',
+    loading: false,
+    signIn: vi.fn(),
+    signOut: vi.fn(),
+  })
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
     <QueryClientProvider client={queryClient}>
@@ -122,6 +155,49 @@ function renderPage(initialEntries = ['/admin']) {
 }
 
 describe('AdminQueuePage', () => {
+  it('marks the rows whose service order has unread updates', async () => {
+    withUnreadServiceOrders({ '3': 1 })
+    renderPage()
+
+    expect(await screen.findByRole('status', { name: '1 atualização recente' })).toBeInTheDocument()
+  })
+
+  it('leaves the queue unmarked when nothing is unread', async () => {
+    renderPage()
+
+    await waitFor(() => expect(screen.getByText('OS-2026-001')).toBeInTheDocument())
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  })
+
+  it('offers sortable headers for every meaningful column', async () => {
+    renderPage()
+
+    await waitFor(() => expect(screen.getByText('OS-2026-001')).toBeInTheDocument())
+    for (const header of [
+      'Filial',
+      'Ortodontista',
+      'Ordem de Serviço',
+      'Status',
+      'Criado em',
+      'Atualizado em',
+    ]) {
+      expect(screen.getByRole('button', { name: new RegExp(header) })).toBeInTheDocument()
+    }
+  })
+
+  it('records a newly sortable column in the URL', async () => {
+    const user = userEvent.setup()
+    renderPage()
+
+    await waitFor(() => expect(screen.getByText('OS-2026-001')).toBeInTheDocument())
+    await user.click(screen.getByRole('button', { name: /Ortodontista/ }))
+
+    await waitFor(() =>
+      expect(screen.getByTestId('location')).toHaveTextContent('sortBy=orthodontist'),
+    )
+    expect(screen.getByTestId('location')).toHaveTextContent('sortOrder=asc')
+  })
+
   it('shows a loading state before the orders arrive', () => {
     renderPage()
     expect(screen.getByText('Carregando...')).toBeInTheDocument()

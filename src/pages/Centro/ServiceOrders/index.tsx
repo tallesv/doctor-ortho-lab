@@ -8,10 +8,23 @@ import {
   useMarkNotificationsReadMutation,
 } from '@/shared/api/Notifications'
 import { formatDateOnly } from '@/utils/formatDateOnly'
-import Table from '@/components/Table'
+import Table, { type TableSort } from '@/components/Table'
+import UpdatedDot from '@/components/UpdatedDot'
 import { ServiceOrderStatusBadge, ServiceOrderNumberBadge } from '@/components/ServiceOrderBadges'
 import { cn } from '@/utils/cn'
 import type { RealServiceOrder } from '@/@types'
+
+const SORT_KEYS = ['orderNumber', 'orthodontist', 'requestDate', 'status']
+const DEFAULT_SORT: TableSort = { key: 'requestDate', direction: 'desc' }
+
+function parseSort(searchParams: URLSearchParams): TableSort {
+  const key = searchParams.get('sortBy')
+  const direction = searchParams.get('sortOrder')
+  if (!SORT_KEYS.includes(key ?? '') || (direction !== 'asc' && direction !== 'desc')) {
+    return DEFAULT_SORT
+  }
+  return { key: key as TableSort['key'], direction }
+}
 
 export default function CentroServiceOrdersPage() {
   const { user } = useAuth()
@@ -24,8 +37,19 @@ export default function CentroServiceOrdersPage() {
   const markBranchNotificationsRead = useMarkNotificationsReadMutation(user?.uid)
 
   const unreadByBranch = notifications?.unreadByBranch ?? {}
+  const unreadByServiceOrder = notifications?.unreadByServiceOrder ?? {}
 
   const selectedBranchId = searchParams.get('branchId') ?? undefined
+  const sort = parseSort(searchParams)
+
+  function handleSortChange(nextSort: TableSort) {
+    setSearchParams((current) => {
+      const next = new URLSearchParams(current)
+      next.set('sortBy', nextSort.key)
+      next.set('sortOrder', nextSort.direction)
+      return next
+    })
+  }
 
   const {
     data: serviceOrders,
@@ -37,7 +61,11 @@ export default function CentroServiceOrdersPage() {
   )
 
   function handleBranchSelect(branchId: string) {
-    setSearchParams({ branchId })
+    setSearchParams((current) => {
+      const next = new URLSearchParams(current)
+      next.set('branchId', branchId)
+      return next
+    })
     // Abrir a filial conta como ter visto as novidades dela: o destaque e a
     // parcela correspondente do sininho somem juntos.
     if (unreadByBranch[branchId]) {
@@ -137,21 +165,34 @@ export default function CentroServiceOrdersPage() {
             columns={[
               {
                 header: 'Ordem de Serviço',
-                cell: (os) => <ServiceOrderNumberBadge orderNumber={os.orderNumber} />,
+                cell: (os) => (
+                  <span className="flex items-center gap-2">
+                    <UpdatedDot count={unreadByServiceOrder[os.id]} />
+                    <ServiceOrderNumberBadge orderNumber={os.orderNumber} />
+                  </span>
+                ),
+                sortKey: 'orderNumber',
+                sortValue: (os) => os.orderNumber,
               },
               {
                 header: 'Ortodontista',
                 cell: (os) => os.orthodontist.name,
                 cellClassName: 'text-gray-900 dark:text-gray-100',
+                sortKey: 'orthodontist',
+                sortValue: (os) => os.orthodontist.name,
               },
               {
                 header: 'Enviado em',
                 cell: (os) => formatDateOnly(os.requestDate),
                 cellClassName: 'text-gray-900 dark:text-gray-100',
+                sortKey: 'requestDate',
+                sortValue: (os) => os.requestDate,
               },
               {
                 header: 'Status',
                 cell: (os) => <ServiceOrderStatusBadge status={os.status} />,
+                sortKey: 'status',
+                sortValue: (os) => os.status,
               },
               {
                 header: '',
@@ -171,6 +212,8 @@ export default function CentroServiceOrdersPage() {
             isError={isError}
             errorText="Não foi possível carregar as ordens de serviço."
             emptyText="Nenhuma ordem de serviço enviada para esta filial."
+            sort={sort}
+            onSortChange={handleSortChange}
           />
         </>
       )}

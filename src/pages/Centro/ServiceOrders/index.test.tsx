@@ -63,17 +63,29 @@ const server = setupServer(
   // O sininho e o destaque de filial compartilham esta chamada; por padrão,
   // nada pendente, para os testes que não tratam de notificação.
   http.get('*/users/:firebaseId/notifications', () =>
-    HttpResponse.json({ unread_count: 0, unread_by_branch: {}, notifications: [] }),
+    HttpResponse.json({
+      unread_count: 0,
+      unread_by_branch: {},
+      unread_by_service_order: {},
+      notifications: [],
+    }),
   ),
+  // marcar como lida é efeito colateral de abrir a filial; os testes que o
+  // verificam substituem este handler para inspecionar o corpo enviado.
+  http.post('*/users/:firebaseId/notifications/read_all', () => new HttpResponse(null, { status: 204 })),
 )
 
 /** Substitui a resposta padrão de notificações por uma com pendências. */
-function withUnread(unreadByBranch: Record<string, number>) {
+function withUnread(
+  unreadByBranch: Record<string, number>,
+  unreadByServiceOrder: Record<string, number> = {},
+) {
   server.use(
     http.get('*/users/:firebaseId/notifications', () =>
       HttpResponse.json({
         unread_count: Object.values(unreadByBranch).reduce((total, n) => total + n, 0),
         unread_by_branch: unreadByBranch,
+        unread_by_service_order: unreadByServiceOrder,
         notifications: [],
       }),
     ),
@@ -103,6 +115,50 @@ function renderPage(initialPath = '/centro/ordens-de-servico') {
 }
 
 describe('CentroServiceOrdersPage', () => {
+  it('marks only the service order rows that have unread updates', async () => {
+    const user = userEvent.setup()
+    // branch-1 devolve só a OS-2026-010, de id 10
+    withUnread({ 'branch-1': 1 }, { '10': 2 })
+    renderPage()
+
+    await user.click(await screen.findByRole('button', { name: /Unidade Matriz/ }))
+    await waitFor(() => expect(screen.getByText('OS-2026-010')).toBeInTheDocument())
+
+    expect(screen.getByRole('status', { name: '2 atualizações recentes' })).toBeInTheDocument()
+  })
+
+  it('leaves rows without updates unmarked', async () => {
+    const user = userEvent.setup()
+    withUnread({ 'branch-1': 1 }, { '999': 1 })
+    renderPage()
+
+    await user.click(await screen.findByRole('button', { name: /Unidade Matriz/ }))
+    await waitFor(() => expect(screen.getByText('OS-2026-010')).toBeInTheDocument())
+
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  })
+
+  it('offers sortable headers on the service order table', async () => {
+    renderPage('/centro/ordens-de-servico?branchId=branch-1')
+
+    await waitFor(() => expect(screen.getByText('OS-2026-010')).toBeInTheDocument())
+    for (const header of ['Ordem de Serviço', 'Ortodontista', 'Enviado em', 'Status']) {
+      expect(screen.getByRole('button', { name: new RegExp(header) })).toBeInTheDocument()
+    }
+  })
+
+  it('records the chosen sort in the URL, keeping the selected branch', async () => {
+    const user = userEvent.setup()
+    renderPage('/centro/ordens-de-servico?branchId=branch-2')
+
+    await waitFor(() => expect(screen.getByText('OS-2026-020')).toBeInTheDocument())
+    await user.click(screen.getByRole('button', { name: /Enviado em/ }))
+
+    // continua na filial 2: a ordenação não derruba a seleção
+    await waitFor(() => expect(screen.getByText('OS-2026-020')).toBeInTheDocument())
+    expect(screen.queryByText('Nenhuma filial selecionada')).not.toBeInTheDocument()
+  })
+
   it('highlights a branch that has unread updates, and leaves the others plain', async () => {
     withUnread({ 'branch-1': 2 })
     renderPage()
