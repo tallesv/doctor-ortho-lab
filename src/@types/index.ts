@@ -13,3 +13,4 @@ export type {
 export type { RealUser } from './RealUser'
 export type { RealPatient } from './RealPatient'
 export type { CreditOrder, CreateCreditOrderInput } from './CreditOrder'
+export type { NotificationItem, NotificationEvent, NotificationsResponse } from './Notification'
