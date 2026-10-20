@@ -217,4 +217,53 @@ describe('AuthProvider / useAuth', () => {
     })
     expect(screen.getByText('user:admin')).toBeInTheDocument()
   })
+
+  it.each([
+    ['pending', false],
+    ['rejected', false],
+    ['pending', true],
+  ])(
+    'signs out with the approval message for a %s account (admin: %s)',
+    async (status, admin) => {
+      mockedSignOut.mockResolvedValue(undefined)
+      vi.mocked(fetch).mockResolvedValue(
+        jsonResponse({ user_type: 'documentation_center', admin, status }),
+      )
+      mockedOnAuthStateChanged.mockImplementation((_auth, callback) => {
+        ;(callback as (user: unknown) => void)({ uid: '1' })
+        return () => {}
+      })
+
+      render(
+        <AuthProvider>
+          <Consumer />
+        </AuthProvider>,
+      )
+
+      await waitFor(() => expect(mockedSignOut).toHaveBeenCalled())
+      expect(toast.error).toHaveBeenCalledWith(
+        'Sua conta ainda não foi aprovada. Aguarde a aprovação de um administrador ou verifique seu e-mail.',
+      )
+    },
+  )
+
+  it('maps an approved documentation_center normally', async () => {
+    vi.mocked(fetch).mockResolvedValue(
+      jsonResponse({ user_type: 'documentation_center', admin: false, status: 'approved' }),
+    )
+    mockedOnAuthStateChanged.mockImplementation((_auth, callback) => {
+      ;(callback as (user: unknown) => void)({ uid: '1' })
+      return () => {}
+    })
+
+    render(
+      <AuthProvider>
+        <Consumer />
+      </AuthProvider>,
+    )
+
+    await waitFor(() =>
+      expect(screen.getByText('user:documentation_center')).toBeInTheDocument(),
+    )
+  })
 })

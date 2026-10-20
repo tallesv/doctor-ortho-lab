@@ -20,11 +20,26 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined)
 
+interface UserRecord {
+  user_type: string
+  admin: boolean
+  status?: string
+}
+
+const NOT_APPROVED_MESSAGE =
+  'Sua conta ainda não foi aprovada. Aguarde a aprovação de um administrador ou verifique seu e-mail.'
+
+// Only an explicit pending/rejected blocks: a record without `status` (API
+// predating the approval migration) keeps today's behavior.
+function isAwaitingApproval(userRecord: UserRecord) {
+  return userRecord.status === 'pending' || userRecord.status === 'rejected'
+}
+
 // The main app's broader user_type enum includes several values unrelated to
 // this module (manager, medic, staff, auxiliar, aluno — clinic-side roles);
 // only these two carry meaning here. `admin` is a separate, manually-set
 // flag, independent of user_type, and always takes priority when present.
-function mapUserRecordToRole(userRecord: { user_type: string; admin: boolean }): Role | null {
+function mapUserRecordToRole(userRecord: UserRecord): Role | null {
   if (userRecord.admin === true) return 'admin'
   if (userRecord.user_type === 'documentation_center') return 'documentation_center'
   if (userRecord.user_type === 'dentist') return 'admin'
@@ -51,11 +66,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
 
       let resolvedRole: Role | null = null
+      let awaitingApproval = false
       try {
-        const userRecord = await api<{ user_type: string; admin: boolean }>(
-          `/users/${firebaseUser.uid}`,
-        )
-        resolvedRole = mapUserRecordToRole(userRecord)
+        const userRecord = await api<UserRecord>(`/users/${firebaseUser.uid}`)
+        // Checked before the role, and regardless of `admin`: a pending
+        // center must not get in, even with an admin flag set on itself.
+        awaitingApproval = isAwaitingApproval(userRecord)
+        if (!awaitingApproval) resolvedRole = mapUserRecordToRole(userRecord)
       } catch (error) {
         console.error("Failed to fetch the signed-in user's role", error)
       }
@@ -70,7 +87,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // lookup failed — either way, sign out rather than leave a signed-in
         // user with no role: GuestRoute only checks `user`, not `role`, so
         // that combination bounces forever between `/` and `/login`.
-        toast.error('Não foi possível acessar sua conta. Tente novamente ou contate o suporte.')
+        toast.error(
+          awaitingApproval
+            ? NOT_APPROVED_MESSAGE
+            : 'Não foi possível acessar sua conta. Tente novamente ou contate o suporte.',
+        )
         try {
           await firebaseSignOut(auth)
         } catch (signOutError) {
