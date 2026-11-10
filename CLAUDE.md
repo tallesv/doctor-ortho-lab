@@ -31,6 +31,7 @@ Backend: same Rails app as the main Doctor Ortho product, extended with a namesp
 | HTTP Client | Native `fetch`, wrapped by TanStack Query hooks |
 | Auth & Storage | Firebase (Auth + Storage) |
 | Styling | Tailwind CSS v4 (`@tailwindcss/vite`, CSS-first config, no `tailwind.config.js`) |
+| i18n | `i18next` + `react-i18next` (config in `src/config/i18n.ts`) |
 | UI Components | Build from scratch with Tailwind |
 
 ## Development Commands
@@ -53,7 +54,8 @@ src/
 ├── client/
 │   └── api.ts        # fetch wrapper (env-aware baseURL)
 ├── config/
-│   └── firebase.ts   # Firebase initialization
+│   ├── firebase.ts   # Firebase initialization
+│   └── i18n.ts       # i18next setup (language detection, document lang)
 ├── hooks/
 │   ├── auth.tsx       # Auth context + useAuth hook (Firebase session)
 │   └── useTheme.tsx   # Light/dark mode
@@ -74,6 +76,7 @@ src/
 │   │                      # not createResourceHooks-based — the real endpoint's body is
 │   │                      # flat/unwrapped, same reasoning as useCreateBranchServiceOrder
 │   └── CreditOrders/      # bespoke hooks for the PagSeguro-backed buy-credits flow
+├── locales/           # UI strings: {pt-BR,en,es}/<namespace>.json (auth, serviceOrders, branches, credits, orthodontists, admin, common)
 ├── pages/             # Page components (one folder per route)
 ├── components/        # Reusable UI components
 │   └── Form/          # Input, Checkbox, etc.
@@ -106,6 +109,8 @@ Confirmed: Documentation Center is a top-level `user_type` value on the existing
 
 Confirmed: the backend does not verify the Firebase ID token server-side — every endpoint identifies its subject purely by a `firebaseId`/`:id` path or body parameter, trusting the client entirely. `ProtectedRoute`'s own security comment already documents this as a client-side-only convenience rather than a real boundary; this is now confirmed as the actual backend behavior for this module, not a hypothetical open question.
 
+Profile `locale` is synced by `src/hooks/useSyncUserLocale.ts` (called from `AuthProvider`) and shared with doctor-ortho; `api()` sends it as `X-Locale`.
+
 ### Routing Groups
 
 | Group | Layout | Guard |
@@ -128,7 +133,7 @@ Confirmed: the backend does not verify the Firebase ID token server-side — eve
 ## UI Guidelines
 
 - Use **Tailwind CSS v4** as the primary and only styling solution. Build components from scratch — no component library. **Deliberate exception (2026-09-24):** `react-credit-cards-2` is used for the live card preview on the buy-credits form (`src/pages/Centro/Credits/BuyCreditsModal.tsx`) — a from-scratch version was built first and worked, but Talles tested both and preferred the library's visual/UX polish (live brand detection, flip animation). This is the only external UI dependency in the app; its own compiled CSS (`react-credit-cards-2/dist/es/styles-compiled.css`) is imported directly in that one file rather than restyled with Tailwind. Don't treat this as license to reach for other UI libraries — it was a one-off, explicitly requested trade after comparing both options.
-- All UI text is in **Brazilian Portuguese (pt-BR)**.
+- UI text lives in `src/locales/{pt-BR,en,es}/` (pt-BR is the default and the source of truth for keys); every new string needs all three. `noHardcodedPortuguese.test.ts` guards it.
 - **Design reference:** `Dr_Orto_Prototype_dc.html` + `LogoDrOrtho.png` — not any earlier teal/gold mockup. Key tokens:
   - Logo gradient: `linear-gradient(45deg, #123fcb 0%, #00b7f2 100%)`; wordmark "Doctor" `#2563eb` + "Ortho" `#0ea5e9`
   - Primary action color: `#0ea5e9`
