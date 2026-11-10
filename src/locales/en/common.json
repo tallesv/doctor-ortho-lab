@@ -5,5 +5,9 @@
     "es": "Español"
   },
   "languageSelector": "Language",
-  "notApprovedMessage": "Your account has not been approved yet. Wait for an administrator's approval or check your email."
+  "notApprovedMessage": "Your account has not been approved yet. Wait for an administrator's approval or check your email.",
+  "status": {
+    "sent": "Sent",
+    "answered": "Answered"
+  }
 }

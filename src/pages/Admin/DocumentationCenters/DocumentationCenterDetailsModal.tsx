@@ -1,3 +1,4 @@
+import { getCurrentLanguage } from '@/config/i18n'
 import Modal from '@/components/Modal'
 import { branchHooks } from '@/shared/api/Branches'
 import { useDocumentationCenterDetailsQuery } from '@/shared/api/Users/useDocumentationCenterDetailsQuery'
@@ -101,7 +102,7 @@ export default function DocumentationCenterDetailsModal({
                   >
                     <span className="text-gray-900 dark:text-gray-100">{branch.name}</span>
                     <span className="text-gray-500 dark:text-gray-400">
-                      {new Date(branch.createdAt).toLocaleDateString('pt-BR')}
+                      {new Date(branch.createdAt).toLocaleDateString(getCurrentLanguage())}
                     </span>
                   </li>
                 ))}

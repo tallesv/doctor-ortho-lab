@@ -1,3 +1,4 @@
+import { getCurrentLanguage } from '@/config/i18n'
 import { useState } from 'react'
 import { Pencil } from 'lucide-react'
 import { useAuth } from '@/hooks/auth'
@@ -36,7 +37,7 @@ export default function CentroBranchesPage() {
           },
           {
             header: 'Criado em',
-            cell: (branch) => new Date(branch.createdAt).toLocaleDateString('pt-BR'),
+            cell: (branch) => new Date(branch.createdAt).toLocaleDateString(getCurrentLanguage()),
             cellClassName: 'text-gray-900 dark:text-gray-100',
           },
           {

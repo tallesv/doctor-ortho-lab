@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { renderHook, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
@@ -10,6 +10,7 @@ import {
   EmailAlreadyInUseError,
 } from './useCreateOrthodontistAccountMutation'
 import { api } from '@/client/api'
+import i18n from '@/config/i18n'
 
 // Required stub — see the "Why test files mock @/config/firebase" note in src/test/setup.ts.
 vi.mock('@/config/firebase', () => ({
@@ -71,6 +72,28 @@ describe('useCreateOrthodontistAccountMutation', () => {
     vi.mocked(toast.success).mockReset()
     vi.mocked(toast.error).mockReset()
     vi.mocked(toast.warning).mockReset()
+  })
+
+  afterEach(async () => {
+    await i18n.changeLanguage('pt-BR')
+  })
+
+  it('sends the reset email in the app language and no locale in the body', async () => {
+    await i18n.changeLanguage('es')
+    const auth = {} as { languageCode?: string }
+    mockedInitializeAuth.mockReturnValue(auth as never)
+    mockedCreateUser.mockResolvedValue({ user: { delete: deleteUserMock(), uid: 'u1' } } as never)
+    mockedApi.mockResolvedValue(undefined)
+    mockedSendReset.mockImplementation((a) => {
+      expect((a as typeof auth).languageCode).toBe('es')
+      return Promise.resolve()
+    })
+    const { Wrapper } = createWrapper()
+    const { result } = renderHook(() => useCreateOrthodontistAccountMutation(), { wrapper: Wrapper })
+    result.current.mutate(INPUT)
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+    expect(mockedSendReset).toHaveBeenCalled()
+    expect(JSON.parse(mockedApi.mock.calls[0][1]!.body as string)).not.toHaveProperty('locale')
   })
 
   it('creates the Firebase user, posts to /users, sends the reset email, invalidates users, and shows success', async () => {

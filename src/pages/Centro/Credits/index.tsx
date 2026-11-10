@@ -8,8 +8,7 @@ import { formatDateTime } from '@/utils/formatDateTime'
 import BuyCreditsModal from './BuyCreditsModal'
 import { CreditOrderStatusBadge } from './CreditOrderStatusBadge'
 import type { CreditOrder } from '@/@types'
-
-const currencyFormatter = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
+import { formatBRL } from '@/utils/formatCurrency'
 
 export default function CentroCreditsPage() {
   const { user } = useAuth()
@@ -54,7 +53,7 @@ export default function CentroCreditsPage() {
           },
           {
             header: 'Valor',
-            cell: (order) => currencyFormatter.format(Number(order.value)),
+            cell: (order) => formatBRL(Number(order.value)),
             cellClassName: 'text-gray-900 dark:text-gray-100',
           },
           {

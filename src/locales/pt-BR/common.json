@@ -5,5 +5,9 @@
     "es": "Español"
   },
   "languageSelector": "Idioma",
-  "notApprovedMessage": "Sua conta ainda não foi aprovada. Aguarde a aprovação de um administrador ou verifique seu e-mail."
+  "notApprovedMessage": "Sua conta ainda não foi aprovada. Aguarde a aprovação de um administrador ou verifique seu e-mail.",
+  "status": {
+    "sent": "Enviado",
+    "answered": "Respondido"
+  }
 }

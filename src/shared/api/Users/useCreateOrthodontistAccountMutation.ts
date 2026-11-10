@@ -9,6 +9,7 @@ import {
 import { toast } from 'sonner'
 import { api } from '@/client/api'
 import { app } from '@/config/firebase'
+import { getCurrentLanguage } from '@/config/i18n'
 
 export interface CreateOrthodontistAccountInput {
   name: string
@@ -78,6 +79,7 @@ export function useCreateOrthodontistAccountMutation() {
         }
 
         try {
+          secondaryAuth.languageCode = getCurrentLanguage()
           await sendPasswordResetEmail(secondaryAuth, email)
         } catch {
           // Both accounts already exist correctly at this point — no

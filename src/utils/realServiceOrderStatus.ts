@@ -1,10 +1,6 @@
 import type { RealServiceOrderStatus } from '@/@types'
-
-const REAL_STATUS_LABEL: Record<RealServiceOrderStatus, string> = {
-  sent: 'Enviado',
-  answered: 'Respondido',
-}
+import i18n from '@/config/i18n'
 
 export function getRealStatusLabel(status: RealServiceOrderStatus): string {
-  return REAL_STATUS_LABEL[status]
+  return i18n.t(`common:status.${status}`)
 }

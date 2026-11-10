@@ -13,6 +13,7 @@ import { useCreateCreditOrderMutation } from '@/shared/api/CreditOrders/useCreat
 import { useUserCreditQuery } from '@/shared/api/Users/useUserCreditQuery'
 import { encryptCardPagSeguro } from '@/utils/pagSeguro'
 import { formatCpf } from '@/utils/cpf'
+import { formatBRL } from '@/utils/formatCurrency'
 
 // eslint-disable-next-line react-refresh/only-export-components -- package definitions kept alongside their only consumer, per this file's own doc comment
 export const CREDIT_PACKAGES = [
@@ -54,7 +55,6 @@ function formatCardNumberDisplay(value: string): string {
   return value.replace(/\D/g, '').slice(0, 16).replace(/(\d{4})(?=\d)/g, '$1 ')
 }
 
-const currencyFormatter = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
 
 export default function BuyCreditsModal({ open, onClose }: BuyCreditsModalProps) {
   const { user } = useAuth()
@@ -151,7 +151,7 @@ export default function BuyCreditsModal({ open, onClose }: BuyCreditsModalProps)
                   {pkg.quantity} créditos
                 </span>
                 <span className="block text-xs text-gray-600 dark:text-gray-400">
-                  {currencyFormatter.format(pkg.value)}
+                  {formatBRL(pkg.value)}
                 </span>
               </span>
             </label>
@@ -164,19 +164,19 @@ export default function BuyCreditsModal({ open, onClose }: BuyCreditsModalProps)
           <p>
             {selectedPackage.quantity} créditos —{' '}
             <span className="text-gray-400 line-through">
-              {currencyFormatter.format(selectedPackage.value)}
+              {formatBRL(selectedPackage.value)}
             </span>
           </p>
           <p>
             Desconto de {discountPercentage}% aplicado — total:{' '}
             <span className="font-semibold text-gray-900 dark:text-gray-100">
-              {currencyFormatter.format(discountedValue)}
+              {formatBRL(discountedValue)}
             </span>
           </p>
         </div>
       ) : (
         <p className="mb-4 text-sm text-gray-600 dark:text-gray-400">
-          {selectedPackage.quantity} créditos — {currencyFormatter.format(selectedPackage.value)}
+          {selectedPackage.quantity} créditos — {formatBRL(selectedPackage.value)}
         </p>
       )}
 
