@@ -1,0 +1,136 @@
+{
+  "awaitingUpload": "Aguardando envio",
+  "dentition": {
+    "permanent": "Permanente",
+    "mixed": "Mista",
+    "deciduous": "Decídua"
+  },
+  "opinion": {
+    "orthodontic": "Ortodôntico",
+    "ortho_surgical": "Orto-cirúrgico",
+    "orthopedic": "Ortopédico"
+  },
+  "gender": {
+    "male": "Masculino",
+    "female": "Feminino"
+  },
+  "list": {
+    "title": "Ordens de Serviço",
+    "description": "O assistente automático receberá a documentação e fornecerá uma segunda opinião sobre o diagnóstico, bem como sobre as possibilidades de abordagens e diagnósticos exclusivamente ortodônticos.",
+    "branchesError": "Não foi possível carregar as filiais.",
+    "branches": "FILIAIS",
+    "selectBranch": "Selecione uma filial para ver e criar suas ordens de serviço.",
+    "updates_one": "{{count}} novidade",
+    "updates_other": "{{count}} novidades",
+    "creditsAvailable": "Créditos disponíveis:",
+    "buyCredits": "Comprar créditos",
+    "newOrder": "+ Nova Ordem de Serviço",
+    "columns": {
+      "order": "Ordem de Serviço",
+      "orthodontist": "Ortodontista",
+      "sentOn": "Enviado em",
+      "status": "Status"
+    },
+    "view": "Ver",
+    "loadError": "Não foi possível carregar as ordens de serviço.",
+    "empty": "Nenhuma ordem de serviço enviada para esta filial.",
+    "noBranchTitle": "Nenhuma filial selecionada",
+    "noBranchBody": "Escolha uma das filiais acima para visualizar as ordens de serviço enviadas e criar novas solicitações."
+  },
+  "new": {
+    "title": "Assistente Automático - Perfil centro de documentação",
+    "creditNote": "Para cada nova solicitação será consumido 1 crédito.",
+    "section": "Nova Solicitação",
+    "orthodontist": "Ortodontista",
+    "orthodontistNotFound": "Ortodontista não encontrado.",
+    "patient": "Paciente",
+    "addPatient": "+ Cadastrar novo paciente",
+    "selectExistingPatient": "Selecionar paciente existente",
+    "selectOrthodontistFirst": "Selecione um ortodontista primeiro",
+    "patientOption": "{{name}} ({{age}} anos)",
+    "patientName": "Nome do Paciente",
+    "patientAge": "Idade do Paciente",
+    "sex": "Sexo",
+    "orderNumber": "Ordem de Serviço / Número / Registro",
+    "dentition": "Dentição",
+    "comingSoon": "(Em Breve)",
+    "opinionLegend": "Selecione a opção de opinião de planejamento desejada",
+    "opinionHint": "(apenas pacientes na dentição permanente completa)",
+    "upperArchScan": "Envio do escaneamento do arco superior",
+    "lowerArchScan": "Envio do escaneamento do arco inferior",
+    "cephalometric": "Envio telerradiografia de perfil",
+    "additionalImages": "Imagens Adicionais",
+    "optional": "{{label}} (opcional)",
+    "submit": "Enviar",
+    "submitting": "Enviando...",
+    "errors": {
+      "patientsLoad": "Não foi possível carregar a lista de pacientes.",
+      "branchLoad": "Não foi possível carregar os dados da filial.",
+      "orthodontistsLoad": "Não foi possível carregar a lista de ortodontistas.",
+      "creditLoad": "Não foi possível carregar o saldo de créditos.",
+      "noCredits": "Você não possui créditos suficientes.",
+      "creditUse": "Não foi possível utilizar seu crédito. Tente novamente.",
+      "patientCreate": "Não foi possível cadastrar o paciente. Tente novamente.",
+      "upload": "Não foi possível enviar os arquivos. Tente novamente."
+    },
+    "validation": {
+      "selectOrthodontist": "Selecione um ortodontista.",
+      "selectPatient": "Selecione um paciente.",
+      "patientNameRequired": "Por favor insira o nome completo do paciente",
+      "patientNameFull": "Por favor insira nome e sobrenome",
+      "ageRequired": "Informe a idade do paciente.",
+      "ageInteger": "A idade deve ser um número inteiro.",
+      "ageRange": "A idade deve estar entre 0 e 129.",
+      "genderRequired": "Selecione o sexo do paciente.",
+      "numberRequired": "Informe o número da ordem de serviço.",
+      "upperArch": "Envie o escaneamento do arco superior.",
+      "lowerArch": "Envie o escaneamento do arco inferior.",
+      "cephalometric": "Envie a telerradiografia de perfil.",
+      "image1": "Envie a imagem panorâmica.",
+      "image2": "Envie as fotografias faciais."
+    }
+  },
+  "detail": {
+    "title": "Assistente Automático - {{branch}}",
+    "subtitle": "{{name}} · {{email}} · OS {{number}}",
+    "loadError": "Não foi possível carregar a ordem de serviço.",
+    "request": "Dados da requisição",
+    "patientName": "Nome do Paciente",
+    "age": "Idade",
+    "dentition": "Dentição",
+    "opinion": "Opinião de planejamento",
+    "sentOn": "Enviado em",
+    "status": "Status",
+    "examFiles": {
+      "upperArch": "Arco superior",
+      "lowerArch": "Arco inferior",
+      "profileTeleradiography": "Telerradiografia"
+    }
+  },
+  "reports": {
+    "title": "Relatório de Programação",
+    "reportSummaryUrl": {
+      "label": "Relatório do Sumário",
+      "linkText": "Clique aqui para baixar o arquivo do relatório"
+    },
+    "reportUrl": {
+      "label": "Alternativa do Plano de Tratamento",
+      "linkText": "Clique aqui para ver o plano alternativo"
+    }
+  },
+  "images": {
+    "title": "Imagens"
+  },
+  "file": {
+    "view": "Ver arquivo",
+    "viewAria": "Ver arquivo: {{label}}",
+    "replace": "Substituir",
+    "replaceAria": "Substituir {{label}}",
+    "send": "Enviar",
+    "sendAria": "Enviar {{label}}",
+    "sending": "Enviando...",
+    "cancel": "Cancelar",
+    "cancelAria": "Cancelar substituição de {{label}}",
+    "sendError": "Não foi possível enviar o arquivo. Tente novamente."
+  }
+}

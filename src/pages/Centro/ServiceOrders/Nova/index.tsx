@@ -37,10 +37,10 @@ const newServiceOrderSchema = z
     // attached, that fatal abort silently swallowed every
     // patient/patientName/age/patientGender message from `superRefine`
     // before this fix.
-    orthodontist: z.custom<RealUser>(
-      (val) => val !== null && val !== undefined,
-      { message: 'Selecione um ortodontista.', fatal: false },
-    ),
+    orthodontist: z.custom<RealUser>((val) => val !== null && val !== undefined, {
+      message: 'new.validation.selectOrthodontist',
+      fatal: false,
+    }),
     patientMode: z.enum(['existing', 'new']),
     patient: z.custom<RealPatient>().optional(),
     patientName: z.string().trim().optional(),
@@ -56,10 +56,10 @@ const newServiceOrderSchema = z
     age: z.preprocess(
       (val) => (typeof val === 'number' && Number.isNaN(val) ? undefined : val),
       z
-        .number({ invalid_type_error: 'Informe a idade do paciente.' })
-        .int('A idade deve ser um número inteiro.')
-        .min(0, 'A idade deve estar entre 0 e 129.')
-        .max(129, 'A idade deve estar entre 0 e 129.')
+        .number({ invalid_type_error: 'new.validation.ageRequired' })
+        .int('new.validation.ageInteger')
+        .min(0, 'new.validation.ageRange')
+        .max(129, 'new.validation.ageRange')
         .optional(),
     ),
     // Same fix as `age`: an unchecked radio group registered via RHF
@@ -69,26 +69,26 @@ const newServiceOrderSchema = z
       (val) => (val === null ? undefined : val),
       z.enum(['Masculino', 'Feminino']).optional(),
     ),
-    number: z.string().min(1, 'Informe o número da ordem de serviço.'),
+    number: z.string().min(1, 'new.validation.numberRequired'),
     planningOpinion: z.enum(['orthodontic', 'ortho_surgical', 'orthopedic']),
     upperArchScan: z.instanceof(File, {
-      message: 'Envie o escaneamento do arco superior.',
+      message: 'new.validation.upperArch',
       fatal: false,
     }),
     lowerArchScan: z.instanceof(File, {
-      message: 'Envie o escaneamento do arco inferior.',
+      message: 'new.validation.lowerArch',
       fatal: false,
     }),
     cephalometric: z.instanceof(File, {
-      message: 'Envie a telerradiografia de perfil.',
+      message: 'new.validation.cephalometric',
       fatal: false,
     }),
     image1: z.instanceof(File, {
-      message: 'Envie a imagem panorâmica.',
+      message: 'new.validation.image1',
       fatal: false,
     }),
     image2: z.instanceof(File, {
-      message: 'Envie as fotografias faciais.',
+      message: 'new.validation.image2',
       fatal: false,
     }),
     image3: z.instanceof(File).optional(),
@@ -99,7 +99,7 @@ const newServiceOrderSchema = z
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           path: ['patient'],
-          message: 'Selecione um paciente.',
+          message: 'new.validation.selectPatient',
         })
       }
       return
@@ -109,44 +109,45 @@ const newServiceOrderSchema = z
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['patientName'],
-        message: 'Por favor insira o nome completo do paciente',
+        message: 'new.validation.patientNameRequired',
       })
     } else if (!FULL_NAME_PATTERN.test(values.patientName)) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['patientName'],
-        message: 'Por favor insira nome e sobrenome',
+        message: 'new.validation.patientNameFull',
       })
     }
     if (values.age === undefined) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['age'],
-        message: 'Informe a idade do paciente.',
+        message: 'new.validation.ageRequired',
       })
     }
     if (!values.patientGender) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['patientGender'],
-        message: 'Selecione o sexo do paciente.',
+        message: 'new.validation.genderRequired',
       })
     }
   })
 
+// Zod messages are `serviceOrders` keys, translated at render so on-screen errors follow language changes.
 type NewServiceOrderFormValues = z.infer<typeof newServiceOrderSchema>
 
 export default function NewServiceOrderPage() {
-  const { t } = useTranslation()
+  const { t } = useTranslation('serviceOrders')
   const { user } = useAuth()
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
+  const tError = (message?: string) => (message ? t(message as never) : undefined)
   const branchId = searchParams.get('branchId') ?? ''
 
-  const {
-    data: branches,
-    isError: isBranchesError,
-  } = branchHooks.useList(user?.uid ? { firebaseId: user.uid } : undefined)
+  const { data: branches, isError: isBranchesError } = branchHooks.useList(
+    user?.uid ? { firebaseId: user.uid } : undefined,
+  )
   const branch = branches?.find((b) => b.id === branchId)
 
   const {
@@ -368,20 +369,18 @@ export default function NewServiceOrderPage() {
         image2,
         image3,
       },
-      { onSuccess: () => navigate(`/centro/ordens-de-servico?branchId=${branchId}`) },
+      {
+        onSuccess: () => navigate(`/centro/ordens-de-servico?branchId=${branchId}`),
+      },
     )
   }
 
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <h1 className="text-xl font-semibold text-gray-900 dark:text-gray-100">
-          Assistente Automático - Perfil centro de documentação
-        </h1>
+        <h1 className="text-xl font-semibold text-gray-900 dark:text-gray-100">{t('new.title')}</h1>
         <p className="text-sm text-gray-600 dark:text-gray-400">{branch?.name}</p>
-        <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-          Para cada nova solicitação será consumido 1 crédito.
-        </p>
+        <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">{t('new.creditNote')}</p>
       </div>
 
       <form
@@ -390,7 +389,7 @@ export default function NewServiceOrderPage() {
         className="flex flex-col gap-6 rounded-lg border border-gray-200 bg-white p-6 dark:border-gray-700 dark:bg-gray-800"
       >
         <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
-          Nova Solicitação
+          {t('new.section')}
         </h2>
 
         <Controller
@@ -398,7 +397,7 @@ export default function NewServiceOrderPage() {
           control={control}
           render={({ field }) => (
             <SearchSelect<RealUser>
-              label="Ortodontista"
+              label={t('new.orthodontist')}
               options={orthodontists ?? []}
               isLoading={isLoadingOrthodontists}
               getOptionKey={(o) => o.id}
@@ -407,8 +406,8 @@ export default function NewServiceOrderPage() {
               value={field.value ?? null}
               onChange={field.onChange}
               error={
-                errors.orthodontist?.message ??
-                (orthodontistNotFound ? 'Ortodontista não encontrado.' : undefined)
+                tError(errors.orthodontist?.message) ??
+                (orthodontistNotFound ? t('new.orthodontistNotFound') : undefined)
               }
             />
           )}
@@ -416,15 +415,17 @@ export default function NewServiceOrderPage() {
 
         <div className="flex flex-col gap-3">
           <div className="flex items-center justify-between">
-            <span className="text-sm font-medium text-gray-700 dark:text-gray-300">Paciente</span>
+            <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
+              {t('new.patient')}
+            </span>
             <button
               type="button"
               onClick={handleTogglePatientMode}
               className="cursor-pointer text-sm font-medium text-sky-600 hover:underline dark:text-sky-400"
             >
               {watchedPatientMode === 'existing'
-                ? '+ Cadastrar novo paciente'
-                : 'Selecionar paciente existente'}
+                ? t('new.addPatient')
+                : t('new.selectExistingPatient')}
             </button>
           </div>
 
@@ -434,19 +435,17 @@ export default function NewServiceOrderPage() {
               control={control}
               render={({ field }) => (
                 <SearchSelect<RealPatient>
-                  label="Paciente"
+                  label={t('new.patient')}
                   options={patients ?? []}
                   isLoading={isLoadingPatients}
                   disabled={!watchedOrthodontist}
-                  placeholder={
-                    !watchedOrthodontist ? 'Selecione um ortodontista primeiro' : undefined
-                  }
+                  placeholder={!watchedOrthodontist ? t('new.selectOrthodontistFirst') : undefined}
                   getOptionKey={(p) => p.id}
-                  getOptionLabel={(p) => `${p.name} (${p.age} anos)`}
+                  getOptionLabel={(p) => t('new.patientOption', { name: p.name, age: p.age })}
                   getOptionSearchText={(p) => p.name}
                   value={field.value ?? null}
                   onChange={field.onChange}
-                  error={errors.patient?.message}
+                  error={tError(errors.patient?.message)}
                 />
               )}
             />
@@ -454,96 +453,94 @@ export default function NewServiceOrderPage() {
             <div className="flex flex-col gap-4">
               <div className="grid gap-4 sm:grid-cols-2">
                 <Input
-                  label="Nome do Paciente"
+                  label={t('new.patientName')}
                   {...register('patientName')}
-                  error={errors.patientName?.message}
+                  error={tError(errors.patientName?.message)}
                 />
                 <Input
-                  label="Idade do Paciente"
+                  label={t('new.patientAge')}
                   type="number"
                   min={0}
                   max={129}
                   {...register('age', { valueAsNumber: true })}
-                  error={errors.age?.message}
+                  error={tError(errors.age?.message)}
                 />
               </div>
               <fieldset className="flex flex-col gap-2">
                 <legend className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                  Sexo
+                  {t('new.sex')}
                 </legend>
                 <div className="flex flex-wrap gap-4 text-sm text-gray-700 dark:text-gray-300">
                   <label className="flex items-center gap-2">
                     <input type="radio" value="Masculino" {...register('patientGender')} />
-                    Masculino
+                    {t('gender.male')}
                   </label>
                   <label className="flex items-center gap-2">
                     <input type="radio" value="Feminino" {...register('patientGender')} />
-                    Feminino
+                    {t('gender.female')}
                   </label>
                 </div>
                 {errors.patientGender?.message && (
-                  <p className="text-xs text-red-500">{errors.patientGender.message}</p>
+                  <p className="text-xs text-red-500">{tError(errors.patientGender.message)}</p>
                 )}
               </fieldset>
             </div>
           )}
 
           {watchedPatientMode === 'existing' && isPatientsError && (
-            <p className="text-sm text-red-600 dark:text-red-400">
-              Não foi possível carregar a lista de pacientes.
-            </p>
+            <p className="text-sm text-red-600 dark:text-red-400">{t('new.errors.patientsLoad')}</p>
           )}
         </div>
 
         <Input
-          label="Ordem de Serviço / Número / Registro"
+          label={t('new.orderNumber')}
           {...register('number')}
-          error={errors.number?.message}
+          error={tError(errors.number?.message)}
         />
 
         {/* Deliberately NOT registered with React Hook Form / Zod: only "Permanente"
-            is selectable today, so `dentition` is hardcoded in onSubmit. When "Mista"
-            and "Decídua" ship, register this field with RHF and add it to the Zod
+            is selectable today, so `dentition` is hardcoded in onSubmit. When "Mixed"
+            and "Deciduous" ship, register this field with RHF and add it to the Zod
             schema instead of hardcoding the value in the submit payload. */}
         <fieldset className="flex flex-col gap-2">
           <legend className="text-sm font-medium text-gray-700 dark:text-gray-300">
-            Dentição
+            {t('new.dentition')}
           </legend>
           <div className="flex flex-wrap gap-4 text-sm text-gray-700 dark:text-gray-300">
             <label className="flex items-center gap-2">
               <input type="radio" name="dentition" value="permanente" defaultChecked />
-              Permanente
+              {t('dentition.permanent')}
             </label>
             <label className="flex items-center gap-2 text-gray-400 dark:text-gray-500">
               <input type="radio" name="dentition" value="mista" disabled />
-              Mista <span className="text-xs">(Em Breve)</span>
+              {t('dentition.mixed')} <span className="text-xs">{t('new.comingSoon')}</span>
             </label>
             <label className="flex items-center gap-2 text-gray-400 dark:text-gray-500">
               <input type="radio" name="dentition" value="decidua" disabled />
-              Decídua <span className="text-xs">(Em Breve)</span>
+              {t('dentition.deciduous')} <span className="text-xs">{t('new.comingSoon')}</span>
             </label>
           </div>
         </fieldset>
 
         <fieldset className="flex flex-col gap-2">
           <legend className="text-sm font-medium text-gray-700 dark:text-gray-300">
-            Selecione a opção de opinião de planejamento desejada
+            {t('new.opinionLegend')}
             <span className="ml-1 text-xs text-gray-500 dark:text-gray-400">
-              (apenas pacientes na dentição permanente completa)
+              {t('new.opinionHint')}
             </span>
           </legend>
           <div className="flex flex-wrap gap-4 text-sm text-gray-700 dark:text-gray-300">
             <label className="flex items-center gap-2">
               <input type="radio" value="orthodontic" {...register('planningOpinion')} />
-              Ortodôntico
+              {t('opinion.orthodontic')}
             </label>
             <label className="flex items-center gap-2">
               <input type="radio" value="ortho_surgical" {...register('planningOpinion')} />
-              Orto-cirúrgico
+              {t('opinion.ortho_surgical')}
             </label>
             <label className="flex items-center gap-2">
               <input type="radio" value="orthopedic" {...register('planningOpinion')} />
-              Ortopédico
+              {t('opinion.orthopedic')}
             </label>
           </div>
         </fieldset>
@@ -554,10 +551,10 @@ export default function NewServiceOrderPage() {
             control={control}
             render={({ field }) => (
               <FileUpload
-                label="Envio do escaneamento do arco superior"
+                label={t('new.upperArchScan')}
                 value={field.value ?? null}
                 onChange={field.onChange}
-                error={errors.upperArchScan?.message}
+                error={tError(errors.upperArchScan?.message)}
               />
             )}
           />
@@ -566,10 +563,10 @@ export default function NewServiceOrderPage() {
             control={control}
             render={({ field }) => (
               <FileUpload
-                label="Envio do escaneamento do arco inferior"
+                label={t('new.lowerArchScan')}
                 value={field.value ?? null}
                 onChange={field.onChange}
-                error={errors.lowerArchScan?.message}
+                error={tError(errors.lowerArchScan?.message)}
               />
             )}
           />
@@ -578,10 +575,10 @@ export default function NewServiceOrderPage() {
             control={control}
             render={({ field }) => (
               <FileUpload
-                label="Envio telerradiografia de perfil"
+                label={t('new.cephalometric')}
                 value={field.value ?? null}
                 onChange={field.onChange}
-                error={errors.cephalometric?.message}
+                error={tError(errors.cephalometric?.message)}
               />
             )}
           />
@@ -589,7 +586,7 @@ export default function NewServiceOrderPage() {
 
         <fieldset className="flex flex-col gap-2">
           <legend className="text-sm font-medium text-gray-700 dark:text-gray-300">
-            Imagens Adicionais
+            {t('new.additionalImages')}
           </legend>
           <div className="grid gap-4 sm:grid-cols-3">
             {IMAGE_FIELDS.map(({ field, labelKey, optional }) => (
@@ -599,11 +596,17 @@ export default function NewServiceOrderPage() {
                 control={control}
                 render={({ field: rhfField }) => (
                   <FileUpload
-                    label={optional ? `${t(labelKey)} (opcional)` : t(labelKey)}
+                    label={
+                      optional
+                        ? t('new.optional', {
+                            label: t(labelKey, { ns: 'common' }),
+                          })
+                        : t(labelKey, { ns: 'common' })
+                    }
                     value={rhfField.value ?? null}
                     onChange={rhfField.onChange}
                     accept="image/*"
-                    error={errors[field]?.message}
+                    error={tError(errors[field]?.message)}
                   />
                 )}
               />
@@ -612,47 +615,35 @@ export default function NewServiceOrderPage() {
         </fieldset>
 
         {isBranchesError && (
-          <p className="text-sm text-red-600 dark:text-red-400">
-            Não foi possível carregar os dados da filial.
-          </p>
+          <p className="text-sm text-red-600 dark:text-red-400">{t('new.errors.branchLoad')}</p>
         )}
         {isOrthodontistsError && (
           <p className="text-sm text-red-600 dark:text-red-400">
-            Não foi possível carregar a lista de ortodontistas.
+            {t('new.errors.orthodontistsLoad')}
           </p>
         )}
         {isCreditError && (
-          <p className="text-sm text-red-600 dark:text-red-400">
-            Não foi possível carregar o saldo de créditos.
-          </p>
+          <p className="text-sm text-red-600 dark:text-red-400">{t('new.errors.creditLoad')}</p>
         )}
         {/* Only claim "no credits" once the credit balance has actually
             resolved — it's undefined on first render, which would otherwise
             show a false zero-balance error during the loading window. */}
         {!isCreditError && !isLoadingCredit && !hasCredits && (
-          <p className="text-sm text-red-600 dark:text-red-400">
-            Você não possui créditos suficientes.
-          </p>
+          <p className="text-sm text-red-600 dark:text-red-400">{t('new.errors.noCredits')}</p>
         )}
         {creditError && (
-          <p className="text-sm text-red-600 dark:text-red-400">
-            Não foi possível utilizar seu crédito. Tente novamente.
-          </p>
+          <p className="text-sm text-red-600 dark:text-red-400">{t('new.errors.creditUse')}</p>
         )}
         {patientError && (
-          <p className="text-sm text-red-600 dark:text-red-400">
-            Não foi possível cadastrar o paciente. Tente novamente.
-          </p>
+          <p className="text-sm text-red-600 dark:text-red-400">{t('new.errors.patientCreate')}</p>
         )}
         {uploadError && (
-          <p className="text-sm text-red-600 dark:text-red-400">
-            Não foi possível enviar os arquivos. Tente novamente.
-          </p>
+          <p className="text-sm text-red-600 dark:text-red-400">{t('new.errors.upload')}</p>
         )}
 
         <div className="flex justify-end gap-2">
           <Button type="submit" disabled={!canSubmit} isLoading={isSubmitting}>
-            {isSubmitting ? 'Enviando...' : 'Enviar'}
+            {isSubmitting ? t('new.submitting') : t('new.submit')}
           </Button>
         </div>
       </form>

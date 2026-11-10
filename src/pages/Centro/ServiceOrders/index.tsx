@@ -1,12 +1,10 @@
 import { Link, useSearchParams } from 'react-router'
+import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/hooks/auth'
 import { branchHooks } from '@/shared/api/Branches'
 import { realServiceOrdersByBranchHooks } from '@/shared/api/RealServiceOrders'
 import { useUserCreditQuery } from '@/shared/api/Users/useUserCreditQuery'
-import {
-  useNotificationsQuery,
-  useMarkNotificationsReadMutation,
-} from '@/shared/api/Notifications'
+import { useNotificationsQuery, useMarkNotificationsReadMutation } from '@/shared/api/Notifications'
 import { formatDateOnly } from '@/utils/formatDateOnly'
 import Table, { type TableSort } from '@/components/Table'
 import UpdatedDot from '@/components/UpdatedDot'
@@ -27,6 +25,7 @@ function parseSort(searchParams: URLSearchParams): TableSort {
 }
 
 export default function CentroServiceOrdersPage() {
+  const { t } = useTranslation('serviceOrders')
   const { user } = useAuth()
   const [searchParams, setSearchParams] = useSearchParams()
   const { data: branches, isError: isBranchesError } = branchHooks.useList(
@@ -75,30 +74,24 @@ export default function CentroServiceOrdersPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="text-xl font-semibold text-gray-900 dark:text-gray-100">Ordens de Serviço</h1>
+      <h1 className="text-xl font-semibold text-gray-900 dark:text-gray-100">{t('list.title')}</h1>
 
       <div className="rounded-lg border border-gray-200 bg-white px-4 py-3 dark:border-gray-700 dark:bg-gray-800">
-        <p className="text-sm text-gray-600 dark:text-gray-400">
-          O assistente automático receberá a documentação e fornecerá uma segunda opinião sobre o
-          diagnóstico, bem como sobre as possibilidades de abordagens e diagnósticos exclusivamente
-          ortodônticos.
-        </p>
+        <p className="text-sm text-gray-600 dark:text-gray-400">{t('list.description')}</p>
       </div>
 
       {isBranchesError && (
         <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-900 dark:bg-red-950 dark:text-red-300">
-          Não foi possível carregar as filiais.
+          {t('list.branchesError')}
         </div>
       )}
 
       <div>
         <div className="flex flex-wrap items-baseline gap-2">
           <span className="text-xs font-semibold tracking-wide text-gray-700 dark:text-gray-300">
-            FILIAIS
+            {t('list.branches')}
           </span>
-          <span className="text-xs text-gray-500 dark:text-gray-400">
-            Selecione uma filial para ver e criar suas ordens de serviço.
-          </span>
+          <span className="text-xs text-gray-500 dark:text-gray-400">{t('list.selectBranch')}</span>
         </div>
 
         <div className="mt-2 flex flex-wrap gap-3">
@@ -124,7 +117,7 @@ export default function CentroServiceOrdersPage() {
                 {branch.name}
                 {unread > 0 && (
                   <span
-                    aria-label={`${unread} ${unread === 1 ? 'novidade' : 'novidades'}`}
+                    aria-label={t('list.updates', { count: unread })}
                     className="absolute -top-2 -right-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-400 px-1.5 text-xs font-bold text-amber-950"
                   >
                     {unread > 9 ? '9+' : unread}
@@ -139,13 +132,13 @@ export default function CentroServiceOrdersPage() {
       {userCredit && (
         <div className="flex items-center justify-between rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-300">
           <span>
-            Créditos disponíveis: <strong>{userCredit.creditAmount ?? 0}</strong>
+            {t('list.creditsAvailable')} <strong>{userCredit.creditAmount ?? 0}</strong>
           </span>
           <Link
             to="/centro/creditos"
             className="font-medium text-sky-600 hover:underline dark:text-sky-400"
           >
-            Comprar créditos
+            {t('list.buyCredits')}
           </Link>
         </div>
       )}
@@ -157,14 +150,14 @@ export default function CentroServiceOrdersPage() {
               to={`/centro/ordens-de-servico/nova?branchId=${selectedBranchId}`}
               className="rounded-lg bg-sky-500 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-600"
             >
-              + Nova Ordem de Serviço
+              {t('list.newOrder')}
             </Link>
           </div>
 
           <Table<RealServiceOrder>
             columns={[
               {
-                header: 'Ordem de Serviço',
+                header: t('list.columns.order'),
                 cell: (os) => (
                   <span className="flex items-center gap-2">
                     <UpdatedDot count={unreadByServiceOrder[os.id]} />
@@ -175,21 +168,21 @@ export default function CentroServiceOrdersPage() {
                 sortValue: (os) => os.orderNumber,
               },
               {
-                header: 'Ortodontista',
+                header: t('list.columns.orthodontist'),
                 cell: (os) => os.orthodontist.name,
                 cellClassName: 'text-gray-900 dark:text-gray-100',
                 sortKey: 'orthodontist',
                 sortValue: (os) => os.orthodontist.name,
               },
               {
-                header: 'Enviado em',
+                header: t('list.columns.sentOn'),
                 cell: (os) => formatDateOnly(os.requestDate),
                 cellClassName: 'text-gray-900 dark:text-gray-100',
                 sortKey: 'requestDate',
                 sortValue: (os) => os.requestDate,
               },
               {
-                header: 'Status',
+                header: t('list.columns.status'),
                 cell: (os) => <ServiceOrderStatusBadge status={os.status} />,
                 sortKey: 'status',
                 sortValue: (os) => os.status,
@@ -201,7 +194,7 @@ export default function CentroServiceOrdersPage() {
                     to={`/centro/ordens-de-servico/${os.id}`}
                     className="text-sm font-medium text-sky-600 hover:underline dark:text-sky-400"
                   >
-                    Ver
+                    {t('list.view')}
                   </Link>
                 ),
               },
@@ -210,8 +203,8 @@ export default function CentroServiceOrdersPage() {
             getRowKey={(os) => os.id}
             isLoading={isLoading}
             isError={isError}
-            errorText="Não foi possível carregar as ordens de serviço."
-            emptyText="Nenhuma ordem de serviço enviada para esta filial."
+            errorText={t('list.loadError')}
+            emptyText={t('list.empty')}
             sort={sort}
             onSortChange={handleSortChange}
           />
@@ -221,12 +214,9 @@ export default function CentroServiceOrdersPage() {
       {!selectedBranchId && (
         <div className="rounded-lg border border-dashed border-gray-300 px-6 py-16 text-center dark:border-gray-700">
           <p className="text-sm font-semibold text-gray-900 dark:text-gray-100">
-            Nenhuma filial selecionada
+            {t('list.noBranchTitle')}
           </p>
-          <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-            Escolha uma das filiais acima para visualizar as ordens de serviço enviadas e criar
-            novas solicitações.
-          </p>
+          <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">{t('list.noBranchBody')}</p>
         </div>
       )}
     </div>

@@ -1,18 +1,20 @@
+import type { ParseKeys } from 'i18next'
+
 export const REPORT_FIELDS: {
   field: 'reportSummaryUrl' | 'reportUrl'
-  label: string
+  labelKey: ParseKeys<'serviceOrders'>
   /** Visible text of the file link (the label stays as the heading above it). */
-  linkText: string
+  linkTextKey: ParseKeys<'serviceOrders'>
 }[] = [
   {
     field: 'reportSummaryUrl',
-    label: 'Relatório do Sumário',
-    linkText: 'Clique aqui para baixar o arquivo do relatório',
+    labelKey: 'reports.reportSummaryUrl.label',
+    linkTextKey: 'reports.reportSummaryUrl.linkText',
   },
   {
     field: 'reportUrl',
-    label: 'Alternativa do Plano de Tratamento',
-    linkText: 'Clique aqui para ver o plano alternativo',
+    labelKey: 'reports.reportUrl.label',
+    linkTextKey: 'reports.reportUrl.linkText',
   },
 ]
 

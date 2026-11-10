@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import Button from '@/components/Button'
 import FileUpload from '@/components/Form/FileUpload'
 import FileLink from '@/components/FileLink'
@@ -25,13 +26,14 @@ export default function EditableFileSlot({
   linkText,
   linkAriaLabel,
 }: EditableFileSlotProps) {
+  const { t } = useTranslation('serviceOrders')
   const [file, setFile] = useState<File | null>(null)
   const [replacing, setReplacing] = useState(false)
   const [isSending, setIsSending] = useState(false)
   const [error, setError] = useState(false)
 
   const editing = !url || replacing
-  const actionLabel = url ? 'Substituir' : 'Enviar'
+  const actionLabel = url ? t('file.replace') : t('file.send')
 
   function handleCancel() {
     setFile(null)
@@ -63,19 +65,19 @@ export default function EditableFileSlot({
         <div className="flex flex-col items-start gap-2 @3xs:flex-row @3xs:gap-3">
           <FileLink
             href={url}
-            aria-label={linkAriaLabel ?? `Ver arquivo: ${label}`}
+            aria-label={linkAriaLabel ?? t('file.viewAria', { label })}
             className="min-w-0"
           >
-            {linkText ?? 'Ver arquivo'}
+            {linkText ?? t('file.view')}
           </FileLink>
           <Button
             type="button"
             variant="secondary"
-            aria-label={`Substituir ${label}`}
+            aria-label={t('file.replaceAria', { label })}
             className="shrink-0"
             onClick={() => setReplacing(true)}
           >
-            Substituir
+            {t('file.replace')}
           </Button>
         </div>
       </div>
@@ -85,30 +87,26 @@ export default function EditableFileSlot({
   return (
     <div className="flex flex-col gap-2">
       <FileUpload label={label} value={file} onChange={setFile} accept={accept} />
-      {error && (
-        <p className="text-xs text-red-600 dark:text-red-400">
-          Não foi possível enviar o arquivo. Tente novamente.
-        </p>
-      )}
+      {error && <p className="text-xs text-red-600 dark:text-red-400">{t('file.sendError')}</p>}
       <div className="flex gap-2">
         <Button
           type="button"
           disabled={!file}
           isLoading={isSending}
-          aria-label={`${actionLabel} ${label}`}
+          aria-label={url ? t('file.replaceAria', { label }) : t('file.sendAria', { label })}
           onClick={handleSend}
         >
-          {isSending ? 'Enviando...' : actionLabel}
+          {isSending ? t('file.sending') : actionLabel}
         </Button>
         {url && (
           <Button
             type="button"
             variant="secondary"
             disabled={isSending}
-            aria-label={`Cancelar substituição de ${label}`}
+            aria-label={t('file.cancelAria', { label })}
             onClick={handleCancel}
           >
-            Cancelar
+            {t('file.cancel')}
           </Button>
         )}
       </div>

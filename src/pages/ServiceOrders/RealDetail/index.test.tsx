@@ -8,6 +8,7 @@ import { http, HttpResponse } from 'msw'
 import RealServiceOrderDetailPage from './index'
 import CentroServiceOrdersPage from '@/pages/Centro/ServiceOrders'
 import { useAuth } from '@/hooks/auth'
+import i18n from '@/config/i18n'
 
 vi.mock('@/config/firebase', () => ({ auth: { currentUser: null } }))
 vi.mock('@/hooks/auth')
@@ -132,6 +133,21 @@ function sectionHeadings() {
 }
 
 describe('RealServiceOrderDetailPage', () => {
+  it('renders in English when the language is en', async () => {
+    await i18n.changeLanguage('en')
+    try {
+      renderDetail('3')
+
+      expect(
+        await screen.findByRole('heading', { name: 'Automatic assistant - Filial Paulista' }),
+      ).toBeInTheDocument()
+      expect(screen.getByRole('heading', { name: 'Planning report' })).toBeInTheDocument()
+      expect(screen.getAllByText('Awaiting upload').length).toBeGreaterThanOrEqual(2)
+    } finally {
+      await i18n.changeLanguage('pt-BR')
+    }
+  })
+
   it('renders the request data from the real API shape', async () => {
     renderDetail('3')
 
