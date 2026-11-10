@@ -1,0 +1,29 @@
+{
+  "reportsTitle": "Relatórios",
+  "queue": {
+    "branch": "Filial",
+    "updatedAt": "Atualizado em",
+    "loadError": "Não foi possível carregar as ordens de serviço.",
+    "empty": "Nenhuma ordem de serviço encontrada."
+  },
+  "centers": {
+    "viewDetails": "Ver detalhes de {{name}}",
+    "loadError": "Não foi possível carregar os centros de documentação.",
+    "empty": "Nenhum centro de documentação encontrado."
+  },
+  "modal": {
+    "notAvailable": "N/A",
+    "detailsError": "Não foi possível carregar os dados do centro.",
+    "creditBalance": "Saldo de créditos",
+    "specialty": "Especialidade",
+    "address": "Endereço",
+    "street": "Rua",
+    "number": "Número",
+    "neighborhood": "Bairro",
+    "city": "Cidade",
+    "state": "Estado",
+    "postalCode": "CEP",
+    "branchesError": "Não foi possível carregar as filiais.",
+    "noBranches": "Nenhuma filial cadastrada."
+  }
+}

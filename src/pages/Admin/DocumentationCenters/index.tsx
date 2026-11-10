@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Eye } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import Table from '@/components/Table'
 import { useDocumentationCentersQuery } from '@/shared/api/Users/useDocumentationCentersQuery'
 import { formatDateTime } from '@/utils/formatDateTime'
@@ -7,6 +8,7 @@ import DocumentationCenterDetailsModal from './DocumentationCenterDetailsModal'
 import type { RealUser } from '@/@types'
 
 export default function AdminDocumentationCentersPage() {
+  const { t } = useTranslation(['admin', 'common', 'orthodontists', 'branches', 'credits'])
   const { data: documentationCenters, isLoading, isError } = useDocumentationCentersQuery()
   const [selectedCenter, setSelectedCenter] = useState<RealUser | null>(null)
 
@@ -14,39 +16,39 @@ export default function AdminDocumentationCentersPage() {
     <div className="flex flex-col gap-4">
       <div>
         <h1 className="text-xl font-semibold text-gray-900 dark:text-gray-100">
-          Centros de Documentação
+          {t('common:nav.documentationCenters')}
         </h1>
       </div>
 
       <Table<RealUser>
         columns={[
           {
-            header: 'Nome',
+            header: t('orthodontists:name'),
             cell: (center) => center.name,
             cellClassName: 'text-gray-900 dark:text-gray-100',
           },
           {
-            header: 'E-mail',
+            header: t('orthodontists:email'),
             cell: (center) => center.email,
             cellClassName: 'text-gray-900 dark:text-gray-100',
           },
           {
-            header: 'Criado em',
+            header: t('branches:columns.createdAt'),
             cell: (center) => (center.createdAt ? formatDateTime(center.createdAt) : '—'),
             cellClassName: 'text-gray-900 dark:text-gray-100',
           },
           {
-            header: 'Créditos',
+            header: t('common:nav.credits'),
             cell: (center) => String(center.creditAmount ?? 0),
             cellClassName: 'text-gray-900 dark:text-gray-100',
           },
           {
-            header: 'Ações',
+            header: t('branches:columns.actions'),
             cell: (center) => (
               <button
                 type="button"
                 onClick={() => setSelectedCenter(center)}
-                aria-label={`Ver detalhes de ${center.name}`}
+                aria-label={t('centers.viewDetails', { name: center.name })}
                 className="cursor-pointer rounded-md p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600 dark:hover:bg-gray-700 dark:hover:text-gray-300"
               >
                 <Eye size={16} />
@@ -58,8 +60,8 @@ export default function AdminDocumentationCentersPage() {
         getRowKey={(center) => center.id}
         isLoading={isLoading}
         isError={isError}
-        errorText="Não foi possível carregar os centros de documentação."
-        emptyText="Nenhum centro de documentação encontrado."
+        errorText={t('centers.loadError')}
+        emptyText={t('centers.empty')}
       />
 
       <DocumentationCenterDetailsModal

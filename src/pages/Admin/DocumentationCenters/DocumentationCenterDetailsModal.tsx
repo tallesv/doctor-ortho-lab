@@ -1,4 +1,5 @@
 import { getCurrentLanguage } from '@/config/i18n'
+import { useTranslation } from 'react-i18next'
 import Modal from '@/components/Modal'
 import { branchHooks } from '@/shared/api/Branches'
 import { useDocumentationCenterDetailsQuery } from '@/shared/api/Users/useDocumentationCenterDetailsQuery'
@@ -10,10 +11,11 @@ interface DocumentationCenterDetailsModalProps {
 }
 
 function Field({ label, value }: { label: string; value: string }) {
+  const { t } = useTranslation('admin')
   return (
     <div>
       <p className="text-sm font-medium text-gray-500 dark:text-gray-400">{label}</p>
-      <p className="text-sm text-gray-900 dark:text-gray-300">{value || 'N/A'}</p>
+      <p className="text-sm text-gray-900 dark:text-gray-300">{value || t('modal.notAvailable')}</p>
     </div>
   )
 }
@@ -28,6 +30,7 @@ export default function DocumentationCenterDetailsModal({
   center,
   onClose,
 }: DocumentationCenterDetailsModalProps) {
+  const { t } = useTranslation(['admin', 'common', 'orthodontists'])
   const {
     data: details,
     isLoading: isLoadingDetails,
@@ -47,33 +50,33 @@ export default function DocumentationCenterDetailsModal({
       {center && (
         <div className="flex flex-col gap-6">
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <Field label="Nome" value={center.name} />
-            <Field label="E-mail" value={center.email} />
+            <Field label={t('orthodontists:name')} value={center.name} />
+            <Field label={t('orthodontists:email')} value={center.email} />
           </div>
 
           {isDetailsError && (
             <p className="text-sm text-red-600 dark:text-red-400">
-              Não foi possível carregar os dados do centro.
+              {t('modal.detailsError')}
             </p>
           )}
           {!isDetailsError && !isLoadingDetails && details && (
             <>
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                <Field label="Saldo de créditos" value={String(details.creditAmount ?? 0)} />
-                <Field label="Especialidade" value={details.specialty} />
+                <Field label={t('modal.creditBalance')} value={String(details.creditAmount ?? 0)} />
+                <Field label={t('modal.specialty')} value={details.specialty} />
               </div>
 
               <div>
                 <h3 className="mb-3 text-sm font-semibold text-gray-900 dark:text-gray-100">
-                  Endereço
+                  {t('modal.address')}
                 </h3>
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                  <Field label="Rua" value={details.street} />
-                  <Field label="Número" value={details.number} />
-                  <Field label="Bairro" value={details.neighborhood} />
-                  <Field label="Cidade" value={details.city} />
-                  <Field label="Estado" value={details.state} />
-                  <Field label="CEP" value={formatPostalCode(details.postalCode)} />
+                  <Field label={t('modal.street')} value={details.street} />
+                  <Field label={t('modal.number')} value={details.number} />
+                  <Field label={t('modal.neighborhood')} value={details.neighborhood} />
+                  <Field label={t('modal.city')} value={details.city} />
+                  <Field label={t('modal.state')} value={details.state} />
+                  <Field label={t('modal.postalCode')} value={formatPostalCode(details.postalCode)} />
                 </div>
               </div>
             </>
@@ -81,16 +84,16 @@ export default function DocumentationCenterDetailsModal({
 
           <div>
             <h3 className="mb-3 text-sm font-semibold text-gray-900 dark:text-gray-100">
-              Filiais
+              {t('common:nav.branches')}
             </h3>
             {isBranchesError && (
               <p className="text-sm text-red-600 dark:text-red-400">
-                Não foi possível carregar as filiais.
+                {t('modal.branchesError')}
               </p>
             )}
             {!isBranchesError && !isLoadingBranches && branches?.length === 0 && (
               <p className="text-sm text-gray-500 dark:text-gray-400">
-                Nenhuma filial cadastrada.
+                {t('modal.noBranches')}
               </p>
             )}
             {!isBranchesError && branches && branches.length > 0 && (

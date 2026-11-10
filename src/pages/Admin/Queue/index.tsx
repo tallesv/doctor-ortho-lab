@@ -1,4 +1,5 @@
 import { Link, useSearchParams } from 'react-router'
+import { useTranslation } from 'react-i18next'
 import Table, { type TableSort } from '@/components/Table'
 import { realServiceOrdersHooks } from '@/shared/api/RealServiceOrders'
 import { ServiceOrderStatusBadge, ServiceOrderNumberBadge } from '@/components/ServiceOrderBadges'
@@ -26,6 +27,7 @@ function parsePage(searchParams: URLSearchParams): number {
 }
 
 export default function AdminQueuePage() {
+  const { t } = useTranslation(['admin', 'common', 'serviceOrders', 'branches'])
   const { data: serviceOrders, isLoading, isError } = realServiceOrdersHooks.useList()
   const { user } = useAuth()
   const { data: notifications } = useNotificationsQuery(user?.uid)
@@ -56,14 +58,14 @@ export default function AdminQueuePage() {
     <div className="flex flex-col gap-4">
       <div>
         <h1 className="text-xl font-semibold text-gray-900 dark:text-gray-100">
-          Fila de Solicitações
+          {t('common:nav.queue')}
         </h1>
       </div>
 
       <Table<RealServiceOrder>
         columns={[
           {
-            header: 'Filial',
+            header: t('queue.branch'),
             cell: (os) => (
               <span className="flex items-center gap-2">
                 <UpdatedDot count={unreadByServiceOrder[os.id]} />
@@ -75,33 +77,33 @@ export default function AdminQueuePage() {
             sortValue: (os) => os.branch.name,
           },
           {
-            header: 'Ortodontista',
+            header: t('serviceOrders:list.columns.orthodontist'),
             cell: (os) => os.orthodontist.name,
             cellClassName: 'text-gray-900 dark:text-gray-100',
             sortKey: 'orthodontist',
             sortValue: (os) => os.orthodontist.name,
           },
           {
-            header: 'Ordem de Serviço',
+            header: t('serviceOrders:list.columns.order'),
             cell: (os) => <ServiceOrderNumberBadge orderNumber={os.orderNumber} />,
             sortKey: 'orderNumber',
             sortValue: (os) => os.orderNumber,
           },
           {
-            header: 'Status',
+            header: t('serviceOrders:list.columns.status'),
             cell: (os) => <ServiceOrderStatusBadge status={os.status} />,
             sortKey: 'status',
             sortValue: (os) => os.status,
           },
           {
-            header: 'Criado em',
+            header: t('branches:columns.createdAt'),
             cell: (os) => formatDateTime(os.createdAt),
             cellClassName: 'text-gray-900 dark:text-gray-100',
             sortKey: 'createdAt',
             sortValue: (os) => new Date(os.createdAt),
           },
           {
-            header: 'Atualizado em',
+            header: t('queue.updatedAt'),
             cell: (os) => formatDateTime(os.updatedAt),
             cellClassName: 'text-gray-900 dark:text-gray-100',
             sortKey: 'updatedAt',
@@ -114,7 +116,7 @@ export default function AdminQueuePage() {
                 to={`/admin/relatorios/${os.id}`}
                 className="text-sm font-medium text-sky-600 hover:underline dark:text-sky-400"
               >
-                Ver
+                {t('serviceOrders:list.view')}
               </Link>
             ),
           },
@@ -123,8 +125,8 @@ export default function AdminQueuePage() {
         getRowKey={(os) => os.id}
         isLoading={isLoading}
         isError={isError}
-        errorText="Não foi possível carregar as ordens de serviço."
-        emptyText="Nenhuma ordem de serviço encontrada."
+        errorText={t('queue.loadError')}
+        emptyText={t('queue.empty')}
         sort={sort}
         onSortChange={handleSortChange}
         page={page}

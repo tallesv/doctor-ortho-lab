@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeAll, afterEach, afterAll } from 'vitest'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter, Routes, Route, useLocation } from 'react-router'
@@ -7,6 +7,7 @@ import { setupServer } from 'msw/node'
 import { http, HttpResponse } from 'msw'
 import AdminQueuePage from './index'
 import { useAuth } from '@/hooks/auth'
+import i18n from '@/config/i18n'
 
 vi.mock('@/config/firebase', () => ({ auth: { currentUser: null } }))
 vi.mock('@/hooks/auth')
@@ -333,6 +334,20 @@ describe('AdminQueuePage', () => {
 
     expect(screen.getByTestId('location')).toHaveTextContent('sortBy=createdAt')
     expect(screen.getByTestId('location')).toHaveTextContent('sortOrder=asc')
+  })
+
+  it('shows English column headers when the language is en', async () => {
+    await i18n.changeLanguage('en')
+    try {
+      renderPage()
+      await waitFor(() => expect(screen.getByText('Filial Paulista')).toBeInTheDocument())
+      for (const name of ['Branch', 'Orthodontist', 'Service order', 'Created on', 'Last updated']) {
+        expect(screen.getByRole('button', { name: new RegExp(name) })).toBeInTheDocument()
+      }
+    } finally {
+      cleanup()
+      await i18n.changeLanguage('pt-BR')
+    }
   })
 
   describe('pagination via the page query param', () => {

@@ -4,9 +4,7 @@ import { describe, expect, it } from 'vitest'
 
 // Areas whose UI text has not been moved to src/locales yet. Each i18n task
 // removes its own entries; the list must end empty.
-export const PENDING_AREAS: string[] = [
-  'src/pages/Admin/',
-]
+export const PENDING_AREAS: string[] = []
 
 // Files whose Portuguese is data, not UI, so it must stay as written. Every
 // entry needs a reason. For single lines, end the line with `// i18n-ignore`.

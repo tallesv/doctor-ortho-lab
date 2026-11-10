@@ -1,0 +1,29 @@
+{
+  "reportsTitle": "Informes",
+  "queue": {
+    "branch": "Sucursal",
+    "updatedAt": "Última actualización",
+    "loadError": "No se pudieron cargar las órdenes de servicio.",
+    "empty": "No se encontraron órdenes de servicio."
+  },
+  "centers": {
+    "viewDetails": "Ver detalles de {{name}}",
+    "loadError": "No se pudieron cargar los centros de documentación.",
+    "empty": "No se encontraron centros de documentación."
+  },
+  "modal": {
+    "notAvailable": "N/D",
+    "detailsError": "No se pudieron cargar los datos del centro.",
+    "creditBalance": "Saldo de créditos",
+    "specialty": "Especialidad",
+    "address": "Dirección",
+    "street": "Calle",
+    "number": "Número",
+    "neighborhood": "Barrio",
+    "city": "Ciudad",
+    "state": "Estado",
+    "postalCode": "Código postal (CEP)",
+    "branchesError": "No se pudieron cargar las sucursales.",
+    "noBranches": "No hay sucursales registradas."
+  }
+}
