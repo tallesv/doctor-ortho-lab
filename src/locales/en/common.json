@@ -1,1 +1,9 @@
-{ "languages": { "pt-BR": "Português", "en": "English", "es": "Español" } }
+{
+  "languages": {
+    "pt-BR": "Português",
+    "en": "English",
+    "es": "Español"
+  },
+  "languageSelector": "Language",
+  "notApprovedMessage": "Your account has not been approved yet. Wait for an administrator's approval or check your email."
+}

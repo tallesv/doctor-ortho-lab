@@ -1,1 +1,9 @@
-{ "languages": { "pt-BR": "Português", "en": "English", "es": "Español" } }
+{
+  "languages": {
+    "pt-BR": "Português",
+    "en": "English",
+    "es": "Español"
+  },
+  "languageSelector": "Idioma",
+  "notApprovedMessage": "Su cuenta aún no ha sido aprobada. Espere la aprobación de un administrador o revise su correo electrónico."
+}

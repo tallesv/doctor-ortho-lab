@@ -9,6 +9,8 @@ import { toast } from 'sonner'
 import { auth } from '@/config/firebase'
 import { api } from '@/client/api'
 import type { Role } from '@/@types'
+import i18n from '@/config/i18n'
+import { useSyncUserLocale } from '@/hooks/useSyncUserLocale'
 
 interface AuthContextValue {
   user: FirebaseUser | null
@@ -24,10 +26,8 @@ interface UserRecord {
   user_type: string
   admin: boolean
   status?: string
+  locale?: string | null
 }
-
-const NOT_APPROVED_MESSAGE =
-  'Sua conta ainda não foi aprovada. Aguarde a aprovação de um administrador ou verifique seu e-mail.'
 
 // Only an explicit pending/rejected blocks: a record without `status` (API
 // predating the approval migration) keeps today's behavior.
@@ -49,7 +49,11 @@ function mapUserRecordToRole(userRecord: UserRecord): Role | null {
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<FirebaseUser | null>(null)
   const [role, setRole] = useState<Role | null>(null)
+  const [locale, setLocale] = useState<string | null | undefined>()
   const [loading, setLoading] = useState(true)
+
+  // Only for a signed-in user whose role resolved (not one about to be signed out).
+  useSyncUserLocale(role ? user?.uid : undefined, locale)
 
   useEffect(() => {
     let latestRequestId = 0
@@ -61,18 +65,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       if (!firebaseUser) {
         setRole(null)
+        setLocale(undefined)
         setLoading(false)
         return
       }
 
       let resolvedRole: Role | null = null
       let awaitingApproval = false
+      let resolvedLocale: string | null | undefined
       try {
         const userRecord = await api<UserRecord>(`/users/${firebaseUser.uid}`)
         // Checked before the role, and regardless of `admin`: a pending
         // center must not get in, even with an admin flag set on itself.
         awaitingApproval = isAwaitingApproval(userRecord)
         if (!awaitingApproval) resolvedRole = mapUserRecordToRole(userRecord)
+        resolvedLocale = userRecord.locale
       } catch (error) {
         console.error("Failed to fetch the signed-in user's role", error)
       }
@@ -89,7 +96,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // that combination bounces forever between `/` and `/login`.
         toast.error(
           awaitingApproval
-            ? NOT_APPROVED_MESSAGE
+            ? i18n.t('notApprovedMessage')
             : 'Não foi possível acessar sua conta. Tente novamente ou contate o suporte.',
         )
         try {
@@ -102,6 +109,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return
       }
 
+      setLocale(resolvedLocale)
       setRole(resolvedRole)
       setLoading(false)
     })

@@ -3,6 +3,7 @@ import { render, screen, waitFor, act } from '@testing-library/react'
 import { onAuthStateChanged, signOut } from 'firebase/auth'
 import { toast } from 'sonner'
 import { AuthProvider, useAuth } from './auth'
+import i18n, { getCurrentLanguage } from '@/config/i18n'
 
 // Required stub — see the "Why test files mock @/config/firebase" note in src/test/setup.ts.
 vi.mock('@/config/firebase', () => ({ auth: { currentUser: null } }))
@@ -49,6 +50,25 @@ describe('AuthProvider / useAuth', () => {
       </AuthProvider>,
     )
     expect(screen.getByText('loading')).toBeInTheDocument()
+  })
+
+  it('applies the profile locale from the user record after sign-in', async () => {
+    vi.mocked(fetch).mockResolvedValue(
+      jsonResponse({ user_type: 'documentation_center', admin: false, locale: 'es' }),
+    )
+    mockedOnAuthStateChanged.mockImplementation((_auth, callback) => {
+      ;(callback as (user: unknown) => void)({ uid: '1' })
+      return () => {}
+    })
+
+    render(
+      <AuthProvider>
+        <Consumer />
+      </AuthProvider>,
+    )
+
+    await waitFor(() => expect(getCurrentLanguage()).toBe('es'))
+    await i18n.changeLanguage('pt-BR')
   })
 
   it('resolves admin role when the user record has admin: true, regardless of user_type', async () => {
