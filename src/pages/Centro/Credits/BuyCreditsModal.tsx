@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { useForm, Controller } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
+import { useTranslation } from 'react-i18next'
+import i18n from '@/config/i18n'
 import { toast } from 'sonner'
 import Cards from 'react-credit-cards-2'
 import 'react-credit-cards-2/dist/es/styles-compiled.css'
@@ -27,21 +29,21 @@ const MONTH_OPTIONS = Array.from({ length: 12 }, (_, i) => String(i + 1).padStar
 const YEAR_OPTIONS = Array.from({ length: 15 }, (_, i) => String(CURRENT_YEAR + i))
 
 const buyCreditsSchema = z.object({
-  packageQuantity: z.string().min(1, 'Selecione a quantidade de créditos.'),
+  packageQuantity: z.string().min(1, 'validation.packageRequired'),
   cardNumber: z
     .string()
-    .min(1, 'Digite o número do cartão.')
+    .min(1, 'validation.cardNumberRequired')
     .transform((v) => v.replace(/\s+/g, ''))
-    .refine((v) => /^\d{16}$/.test(v), 'Cartão inválido.'),
-  cardHolder: z.string().min(1, 'Digite o nome no cartão.'),
+    .refine((v) => /^\d{16}$/.test(v), 'validation.cardNumberInvalid'),
+  cardHolder: z.string().min(1, 'validation.cardHolderRequired'),
   cardTaxId: z
     .string()
-    .min(1, 'Por favor insira o CPF do titular do cartão de crédito.')
+    .min(1, 'validation.taxIdRequired')
     .transform((v) => v.replace(/\D/g, ''))
-    .refine((v) => v.length === 11, 'CPF incorreto.'),
-  expMonth: z.string().min(1, 'Selecione o mês de expiração.'),
-  expYear: z.string().min(1, 'Selecione o ano de expiração.'),
-  securityCode: z.string().regex(/^\d{3,4}$/, 'CVV inválido.'),
+    .refine((v) => v.length === 11, 'validation.taxIdInvalid'),
+  expMonth: z.string().min(1, 'validation.monthRequired'),
+  expYear: z.string().min(1, 'validation.yearRequired'),
+  securityCode: z.string().regex(/^\d{3,4}$/, 'validation.cvvInvalid'),
 })
 
 type BuyCreditsFormValues = z.infer<typeof buyCreditsSchema>
@@ -57,6 +59,8 @@ function formatCardNumberDisplay(value: string): string {
 
 
 export default function BuyCreditsModal({ open, onClose }: BuyCreditsModalProps) {
+  const { t } = useTranslation('credits')
+  const tError = (message?: string) => (message ? t(message as never) : undefined)
   const { user } = useAuth()
   const {
     register,
@@ -121,7 +125,7 @@ export default function BuyCreditsModal({ open, onClose }: BuyCreditsModalProps)
         return
       }
 
-      toast.success('Créditos adicionados com sucesso!')
+      toast.success(i18n.t('credits:modal.success'))
       handleClose()
     } catch {
       setIsEncrypting(false)
@@ -132,10 +136,10 @@ export default function BuyCreditsModal({ open, onClose }: BuyCreditsModalProps)
   const isSubmitting = isEncrypting || createOrder.isPending
 
   return (
-    <Modal open={open} onClose={handleClose} title="Comprar Créditos">
+    <Modal open={open} onClose={handleClose} title={t('buy')}>
       <fieldset className="mb-4">
         <legend className="mb-2 text-sm font-medium text-gray-700 dark:text-gray-300">
-          Selecione a quantidade de créditos
+          {t('modal.selectQuantity')}
         </legend>
         <div className="grid grid-cols-3 gap-2">
           {CREDIT_PACKAGES.map((pkg) => (
@@ -148,7 +152,7 @@ export default function BuyCreditsModal({ open, onClose }: BuyCreditsModalProps)
               />
               <span className="block rounded-lg border border-gray-300 px-2 py-2 text-center text-sm peer-checked:border-sky-500 peer-checked:ring-2 peer-checked:ring-sky-400 dark:border-gray-600">
                 <span className="block font-semibold text-gray-900 dark:text-gray-100">
-                  {pkg.quantity} créditos
+                  {t('modal.packageLabel', { quantity: pkg.quantity })}
                 </span>
                 <span className="block text-xs text-gray-600 dark:text-gray-400">
                   {formatBRL(pkg.value)}
@@ -162,13 +166,13 @@ export default function BuyCreditsModal({ open, onClose }: BuyCreditsModalProps)
       {discountPercentage > 0 ? (
         <div className="mb-4 text-sm text-gray-600 dark:text-gray-400">
           <p>
-            {selectedPackage.quantity} créditos —{' '}
+            {t('modal.packageLine', { quantity: selectedPackage.quantity })}{' '}
             <span className="text-gray-400 line-through">
               {formatBRL(selectedPackage.value)}
             </span>
           </p>
           <p>
-            Desconto de {discountPercentage}% aplicado — total:{' '}
+            {t('modal.discountLine', { percent: discountPercentage })}{' '}
             <span className="font-semibold text-gray-900 dark:text-gray-100">
               {formatBRL(discountedValue)}
             </span>
@@ -176,7 +180,8 @@ export default function BuyCreditsModal({ open, onClose }: BuyCreditsModalProps)
         </div>
       ) : (
         <p className="mb-4 text-sm text-gray-600 dark:text-gray-400">
-          {selectedPackage.quantity} créditos — {formatBRL(selectedPackage.value)}
+          {t('modal.packageLine', { quantity: selectedPackage.quantity })}{' '}
+          {formatBRL(selectedPackage.value)}
         </p>
       )}
 
@@ -186,7 +191,7 @@ export default function BuyCreditsModal({ open, onClose }: BuyCreditsModalProps)
           name={watchedValues.cardHolder ?? ''}
           expiry={`${watchedValues.expMonth ?? ''}${(watchedValues.expYear ?? '').slice(-2)}`}
           cvc={watchedValues.securityCode ?? ''}
-          placeholders={{ name: 'NOME COMPLETO' }}
+          placeholders={{ name: t('modal.cardHolderPlaceholder') }}
         />
       </div>
 
@@ -196,22 +201,22 @@ export default function BuyCreditsModal({ open, onClose }: BuyCreditsModalProps)
           control={control}
           render={({ field }) => (
             <Input
-              label="Número do cartão"
+              label={t('modal.cardNumber')}
               inputMode="numeric"
               name={field.name}
               ref={field.ref}
               onBlur={field.onBlur}
               value={formatCardNumberDisplay(field.value ?? '')}
               onChange={(e) => field.onChange(e.target.value)}
-              error={errors.cardNumber?.message}
+              error={tError(errors.cardNumber?.message)}
             />
           )}
         />
 
         <Input
-          label="Nome no cartão"
+          label={t('modal.cardHolder')}
           {...register('cardHolder')}
-          error={errors.cardHolder?.message}
+          error={tError(errors.cardHolder?.message)}
         />
 
         <Controller
@@ -219,14 +224,14 @@ export default function BuyCreditsModal({ open, onClose }: BuyCreditsModalProps)
           control={control}
           render={({ field }) => (
             <Input
-              label="CPF do titular do cartão"
+              label={t('modal.cardTaxId')}
               inputMode="numeric"
               name={field.name}
               ref={field.ref}
               onBlur={field.onBlur}
               value={formatCpf(field.value ?? '')}
               onChange={(e) => field.onChange(e.target.value)}
-              error={errors.cardTaxId?.message}
+              error={tError(errors.cardTaxId?.message)}
             />
           )}
         />
@@ -237,7 +242,7 @@ export default function BuyCreditsModal({ open, onClose }: BuyCreditsModalProps)
               htmlFor="expMonth"
               className="text-sm font-medium text-gray-700 dark:text-gray-300"
             >
-              Mês
+              {t('modal.month')}
             </label>
             <select
               id="expMonth"
@@ -252,7 +257,7 @@ export default function BuyCreditsModal({ open, onClose }: BuyCreditsModalProps)
               ))}
             </select>
             {errors.expMonth && (
-              <p className="text-xs text-red-500">{errors.expMonth.message}</p>
+              <p className="text-xs text-red-500">{tError(errors.expMonth.message)}</p>
             )}
           </div>
 
@@ -261,7 +266,7 @@ export default function BuyCreditsModal({ open, onClose }: BuyCreditsModalProps)
               htmlFor="expYear"
               className="text-sm font-medium text-gray-700 dark:text-gray-300"
             >
-              Ano
+              {t('modal.year')}
             </label>
             <select
               id="expYear"
@@ -275,25 +280,25 @@ export default function BuyCreditsModal({ open, onClose }: BuyCreditsModalProps)
                 </option>
               ))}
             </select>
-            {errors.expYear && <p className="text-xs text-red-500">{errors.expYear.message}</p>}
+            {errors.expYear && <p className="text-xs text-red-500">{tError(errors.expYear.message)}</p>}
           </div>
 
           <Input
-            label="CVV"
+            label={t('modal.cvv')}
             inputMode="numeric"
             {...register('securityCode')}
-            error={errors.securityCode?.message}
+            error={tError(errors.securityCode?.message)}
           />
         </div>
 
         {paymentError && (
           <p className="text-sm text-red-600 dark:text-red-400">
-            Pagamento recusado. Verifique os dados do cartão e tente novamente.
+            {t('modal.paymentDeclined')}
           </p>
         )}
 
         <Button type="submit" isLoading={isSubmitting} className="mt-2">
-          {isSubmitting ? 'Processando...' : 'Confirmar compra'}
+          {isSubmitting ? t('modal.processing') : t('modal.confirm')}
         </Button>
       </form>
     </Modal>

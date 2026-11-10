@@ -1,0 +1,46 @@
+{
+  "title": "Créditos",
+  "buy": "Comprar Créditos",
+  "available": "Créditos disponíveis:",
+  "balanceError": "Não foi possível carregar o saldo de créditos.",
+  "historyError": "Não foi possível carregar o histórico de compras.",
+  "empty": "Nenhuma compra realizada ainda.",
+  "columns": {
+    "date": "Data",
+    "quantity": "Quantidade",
+    "value": "Valor",
+    "status": "Status"
+  },
+  "status": {
+    "PAID": "Pago",
+    "DECLINED": "Recusado"
+  },
+  "modal": {
+    "selectQuantity": "Selecione a quantidade de créditos",
+    "packageLabel": "{{quantity}} créditos",
+    "packageLine": "{{quantity}} créditos —",
+    "discountLine": "Desconto de {{percent}}% aplicado — total:",
+    "cardNumber": "Número do cartão",
+    "cardHolder": "Nome no cartão",
+    "cardHolderPlaceholder": "NOME COMPLETO",
+    "cardTaxId": "CPF do titular do cartão",
+    "month": "Mês",
+    "year": "Ano",
+    "cvv": "CVV",
+    "paymentDeclined": "Pagamento recusado. Verifique os dados do cartão e tente novamente.",
+    "success": "Créditos adicionados com sucesso!",
+    "processing": "Processando...",
+    "confirm": "Confirmar compra"
+  },
+  "validation": {
+    "packageRequired": "Selecione a quantidade de créditos.",
+    "cardNumberRequired": "Digite o número do cartão.",
+    "cardNumberInvalid": "Cartão inválido.",
+    "cardHolderRequired": "Digite o nome no cartão.",
+    "taxIdRequired": "Por favor insira o CPF do titular do cartão de crédito.",
+    "taxIdInvalid": "CPF incorreto.",
+    "monthRequired": "Selecione o mês de expiração.",
+    "yearRequired": "Selecione o ano de expiração.",
+    "cvvInvalid": "CVV inválido."
+  }
+}

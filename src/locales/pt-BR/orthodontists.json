@@ -1,0 +1,11 @@
+{
+  "title": "Cadastrar Ortodontista",
+  "name": "Nome",
+  "email": "E-mail",
+  "nameRequired": "Informe o nome.",
+  "emailRequired": "Informe o e-mail.",
+  "emailInvalid": "E-mail inválido.",
+  "clear": "Limpar",
+  "submit": "Incluir conta",
+  "submitting": "Incluindo..."
+}

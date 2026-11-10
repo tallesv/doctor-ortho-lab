@@ -6,9 +6,6 @@ import { describe, expect, it } from 'vitest'
 // removes its own entries; the list must end empty.
 export const PENDING_AREAS: string[] = [
   'src/pages/Admin/',
-  'src/pages/Centro/Branches/',
-  'src/pages/Centro/Credits/',
-  'src/pages/Orthodontists/',
 ]
 
 // Files whose Portuguese is data, not UI, so it must stay as written. Every

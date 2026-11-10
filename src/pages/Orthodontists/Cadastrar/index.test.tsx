@@ -8,6 +8,8 @@ import {
   createUserWithEmailAndPassword,
   sendPasswordResetEmail,
 } from 'firebase/auth'
+import { act } from 'react'
+import i18n from '@/config/i18n'
 import CadastrarOrtodontistaPage from './index'
 
 // Required stub — see the "Why test files mock @/config/firebase" note in src/test/setup.ts.
@@ -147,5 +149,20 @@ describe('CadastrarOrtodontistaPage', () => {
     await user.click(screen.getByRole('button', { name: 'Incluir conta' }))
 
     expect(await screen.findByText('Este e-mail já possui uma conta.')).toBeInTheDocument()
+  })
+
+  it('re-translates a visible validation error when the language changes', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await user.click(screen.getByRole('button', { name: 'Incluir conta' }))
+    expect(await screen.findByText('Informe o nome.')).toBeInTheDocument()
+
+    try {
+      await act(() => i18n.changeLanguage('en'))
+      expect(screen.getByText('Enter the name.')).toBeInTheDocument()
+      expect(screen.queryByText('Informe o nome.')).not.toBeInTheDocument()
+    } finally {
+      await act(() => i18n.changeLanguage('pt-BR'))
+    }
   })
 })

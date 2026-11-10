@@ -1,0 +1,11 @@
+{
+  "title": "Register Orthodontist",
+  "name": "Name",
+  "email": "Email",
+  "nameRequired": "Enter the name.",
+  "emailRequired": "Enter the email.",
+  "emailInvalid": "Invalid email.",
+  "clear": "Clear",
+  "submit": "Add account",
+  "submitting": "Adding..."
+}

@@ -1,0 +1,18 @@
+{
+  "title": "Branches",
+  "add": "+ Branch",
+  "newTitle": "New Branch",
+  "editTitle": "Edit Branch",
+  "nameLabel": "Branch name",
+  "nameRequired": "Enter the branch name.",
+  "save": "Save",
+  "saving": "Saving...",
+  "editAria": "Edit {{name}}",
+  "columns": {
+    "name": "Name",
+    "createdAt": "Created on",
+    "actions": "Actions"
+  },
+  "loadError": "Could not load the branches.",
+  "empty": "No branches registered."
+}

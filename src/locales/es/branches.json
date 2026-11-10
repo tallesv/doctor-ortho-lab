@@ -1,0 +1,18 @@
+{
+  "title": "Sucursales",
+  "add": "+ Sucursal",
+  "newTitle": "Nueva sucursal",
+  "editTitle": "Editar sucursal",
+  "nameLabel": "Nombre de la sucursal",
+  "nameRequired": "Ingresa el nombre de la sucursal.",
+  "save": "Guardar",
+  "saving": "Guardando...",
+  "editAria": "Editar {{name}}",
+  "columns": {
+    "name": "Nombre",
+    "createdAt": "Creado el",
+    "actions": "Acciones"
+  },
+  "loadError": "No se pudieron cargar las sucursales.",
+  "empty": "No hay sucursales registradas."
+}

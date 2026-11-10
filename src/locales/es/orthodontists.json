@@ -1,0 +1,11 @@
+{
+  "title": "Registrar ortodoncista",
+  "name": "Nombre",
+  "email": "Correo electrónico",
+  "nameRequired": "Ingresa el nombre.",
+  "emailRequired": "Ingresa el correo electrónico.",
+  "emailInvalid": "Correo electrónico inválido.",
+  "clear": "Limpiar",
+  "submit": "Agregar cuenta",
+  "submitting": "Agregando..."
+}

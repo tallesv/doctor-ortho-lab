@@ -1,0 +1,18 @@
+{
+  "title": "Filiais",
+  "add": "+ Filial",
+  "newTitle": "Nova Filial",
+  "editTitle": "Editar Filial",
+  "nameLabel": "Nome da filial",
+  "nameRequired": "Informe o nome da filial.",
+  "save": "Salvar",
+  "saving": "Salvando...",
+  "editAria": "Editar {{name}}",
+  "columns": {
+    "name": "Nome",
+    "createdAt": "Criado em",
+    "actions": "Ações"
+  },
+  "loadError": "Não foi possível carregar as filiais.",
+  "empty": "Nenhuma filial cadastrada."
+}

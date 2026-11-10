@@ -1,9 +1,5 @@
+import { useTranslation } from 'react-i18next'
 import { cn } from '@/utils/cn'
-
-const STATUS_LABELS: Record<string, string> = {
-  PAID: 'Pago',
-  DECLINED: 'Recusado',
-}
 
 const STATUS_BADGE_CLASSNAME: Record<string, string> = {
   PAID: 'bg-green-100 text-green-800 dark:bg-green-800 dark:text-green-200',
@@ -15,6 +11,7 @@ interface CreditOrderStatusBadgeProps {
 }
 
 export function CreditOrderStatusBadge({ status }: CreditOrderStatusBadgeProps) {
+  const { t } = useTranslation('credits')
   return (
     <span
       className={cn(
@@ -23,7 +20,7 @@ export function CreditOrderStatusBadge({ status }: CreditOrderStatusBadgeProps) 
           'bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-200',
       )}
     >
-      {STATUS_LABELS[status] ?? status}
+      {t(`status.${status}`, { defaultValue: status })}
     </span>
   )
 }

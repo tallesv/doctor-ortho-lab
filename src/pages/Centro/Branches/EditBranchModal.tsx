@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
+import { useTranslation } from 'react-i18next'
 import Modal from '@/components/Modal'
 import Input from '@/components/Form/Input'
 import Button from '@/components/Button'
@@ -9,7 +10,7 @@ import { branchHooks } from '@/shared/api/Branches'
 import type { Branch } from '@/@types'
 
 const branchSchema = z.object({
-  name: z.string().min(1, 'Informe o nome da filial.'),
+  name: z.string().min(1, 'nameRequired'),
 })
 
 type BranchFormValues = z.infer<typeof branchSchema>
@@ -20,6 +21,8 @@ interface EditBranchModalProps {
 }
 
 export default function EditBranchModal({ branch, onClose }: EditBranchModalProps) {
+  const { t } = useTranslation('branches')
+  const tError = (message?: string) => (message ? t(message as never) : undefined)
   const {
     register,
     handleSubmit,
@@ -38,11 +41,11 @@ export default function EditBranchModal({ branch, onClose }: EditBranchModalProp
   }
 
   return (
-    <Modal open={Boolean(branch)} onClose={onClose} title="Editar Filial">
+    <Modal open={Boolean(branch)} onClose={onClose} title={t('editTitle')}>
       <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
-        <Input label="Nome da filial" {...register('name')} error={errors.name?.message} />
+        <Input label={t('nameLabel')} {...register('name')} error={tError(errors.name?.message)} />
         <Button type="submit" isLoading={isPending} className="mt-2">
-          {isPending ? 'Salvando...' : 'Salvar'}
+          {isPending ? t('saving') : t('save')}
         </Button>
       </form>
     </Modal>

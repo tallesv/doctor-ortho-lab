@@ -1,0 +1,46 @@
+{
+  "title": "Credits",
+  "buy": "Buy credits",
+  "available": "Available credits:",
+  "balanceError": "Could not load the credit balance.",
+  "historyError": "Could not load the purchase history.",
+  "empty": "No purchases yet.",
+  "columns": {
+    "date": "Date",
+    "quantity": "Quantity",
+    "value": "Amount",
+    "status": "Status"
+  },
+  "status": {
+    "PAID": "Paid",
+    "DECLINED": "Declined"
+  },
+  "modal": {
+    "selectQuantity": "Select the number of credits",
+    "packageLabel": "{{quantity}} credits",
+    "packageLine": "{{quantity}} credits —",
+    "discountLine": "{{percent}}% discount applied — total:",
+    "cardNumber": "Card number",
+    "cardHolder": "Name on card",
+    "cardHolderPlaceholder": "FULL NAME",
+    "cardTaxId": "Cardholder CPF",
+    "month": "Month",
+    "year": "Year",
+    "cvv": "CVV",
+    "paymentDeclined": "Purchase not approved, please check your card details.",
+    "success": "Credits added!",
+    "processing": "Processing...",
+    "confirm": "Confirm purchase"
+  },
+  "validation": {
+    "packageRequired": "Select the number of credits.",
+    "cardNumberRequired": "Enter the card number",
+    "cardNumberInvalid": "Invalid card.",
+    "cardHolderRequired": "Enter the name on the card",
+    "taxIdRequired": "Please enter the credit card holder's CPF.",
+    "taxIdInvalid": "Incorrect CPF.",
+    "monthRequired": "Select the expiration month.",
+    "yearRequired": "Select the expiration year.",
+    "cvvInvalid": "Invalid CVV."
+  }
+}
