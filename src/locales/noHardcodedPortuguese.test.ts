@@ -5,13 +5,10 @@ import { describe, expect, it } from 'vitest'
 // Areas whose UI text has not been moved to src/locales yet. Each i18n task
 // removes its own entries; the list must end empty.
 export const PENDING_AREAS: string[] = [
-  'src/@types/',
-  'src/components/',
-  'src/hooks/',
-  'src/layout/',
-  'src/pages/',
-  'src/shared/',
-  'src/utils/',
+  'src/pages/Admin/',
+  'src/pages/Centro/',
+  'src/pages/Orthodontists/',
+  'src/pages/ServiceOrders/',
 ]
 
 // Files whose Portuguese is data, not UI, so it must stay as written. Every

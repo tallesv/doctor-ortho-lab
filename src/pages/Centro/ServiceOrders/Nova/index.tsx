@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
+import { useTranslation } from 'react-i18next'
 import { useForm, Controller } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
@@ -136,6 +137,7 @@ const newServiceOrderSchema = z
 type NewServiceOrderFormValues = z.infer<typeof newServiceOrderSchema>
 
 export default function NewServiceOrderPage() {
+  const { t } = useTranslation()
   const { user } = useAuth()
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
@@ -590,14 +592,14 @@ export default function NewServiceOrderPage() {
             Imagens Adicionais
           </legend>
           <div className="grid gap-4 sm:grid-cols-3">
-            {IMAGE_FIELDS.map(({ field, label, optional }) => (
+            {IMAGE_FIELDS.map(({ field, labelKey, optional }) => (
               <Controller
                 key={field}
                 name={field}
                 control={control}
                 render={({ field: rhfField }) => (
                   <FileUpload
-                    label={optional ? `${label} (opcional)` : label}
+                    label={optional ? `${t(labelKey)} (opcional)` : t(labelKey)}
                     value={rhfField.value ?? null}
                     onChange={rhfField.onChange}
                     accept="image/*"

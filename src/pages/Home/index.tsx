@@ -1,14 +1,16 @@
 import { Link } from 'react-router'
+import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/hooks/auth'
 import { getAccessiblePaths } from '@/layout/getAccessiblePaths'
 
 export default function HomePage() {
+  const { t } = useTranslation()
   const { role } = useAuth()
   const items = getAccessiblePaths(role)
 
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="text-xl font-semibold text-gray-900 dark:text-gray-100">Início</h1>
+      <h1 className="text-xl font-semibold text-gray-900 dark:text-gray-100">{t('home.title')}</h1>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {items.map((item) => {
@@ -21,7 +23,7 @@ export default function HomePage() {
             >
               <Icon className="h-5 w-5 shrink-0 text-sky-500" />
               <span className="text-sm font-medium text-gray-900 dark:text-gray-100">
-                {item.label}
+                {t(item.labelKey)}
               </span>
             </Link>
           )

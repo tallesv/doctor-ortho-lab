@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { ArrowUp, ArrowDown, ArrowUpDown } from 'lucide-react'
 import Button from '@/components/Button'
 import { cn } from '@/utils/cn'
@@ -45,7 +46,7 @@ export default function Table<T>({
   getRowKey,
   isLoading,
   isError,
-  loadingText = 'Carregando...',
+  loadingText,
   errorText,
   emptyText,
   pageSize = 10,
@@ -54,6 +55,7 @@ export default function Table<T>({
   page: controlledPage,
   onPageChange,
 }: TableProps<T>) {
+  const { t } = useTranslation()
   const isPageControlled = controlledPage !== undefined
   const [internalPage, setInternalPage] = useState(1)
   const page = isPageControlled ? controlledPage : internalPage
@@ -155,7 +157,7 @@ export default function Table<T>({
                   colSpan={columns.length}
                   className="px-4 py-6 text-center text-gray-500 dark:text-gray-400"
                 >
-                  {loadingText}
+                  {loadingText ?? t('loading')}
                 </td>
               </tr>
             )}
@@ -195,7 +197,7 @@ export default function Table<T>({
       {totalPages > 1 && (
         <div className="flex items-center justify-between gap-4 text-sm text-gray-600 dark:text-gray-400">
           <span>
-            Mostrando {rangeStart}–{rangeEnd} de {totalRows}
+            {t('table.showing', { start: rangeStart, end: rangeEnd, total: totalRows })}
           </span>
           <div className="flex items-center gap-3">
             <Button
@@ -203,17 +205,17 @@ export default function Table<T>({
               onClick={() => goToPage(Math.max(currentPage - 1, 1))}
               disabled={currentPage <= 1}
             >
-              Anterior
+              {t('table.previous')}
             </Button>
             <span>
-              Página {currentPage} de {totalPages}
+              {t('table.pageOf', { page: currentPage, total: totalPages })}
             </span>
             <Button
               type="button"
               onClick={() => goToPage(Math.min(currentPage + 1, totalPages))}
               disabled={currentPage >= totalPages}
             >
-              Próxima
+              {t('table.next')}
             </Button>
           </div>
         </div>

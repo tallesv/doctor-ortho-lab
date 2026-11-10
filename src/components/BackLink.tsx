@@ -1,4 +1,5 @@
 import { Link } from 'react-router'
+import { useTranslation } from 'react-i18next'
 import { ArrowLeft } from 'lucide-react'
 import { cn } from '@/utils/cn'
 
@@ -13,6 +14,7 @@ interface BackLinkProps {
  * new tab.
  */
 export default function BackLink({ to, className }: BackLinkProps) {
+  const { t } = useTranslation()
   return (
     <Link
       to={to}
@@ -23,7 +25,7 @@ export default function BackLink({ to, className }: BackLinkProps) {
       )}
     >
       <ArrowLeft size={16} aria-hidden="true" />
-      Voltar
+      {t('back')}
     </Link>
   )
 }

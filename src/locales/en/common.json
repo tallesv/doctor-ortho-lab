@@ -9,5 +9,86 @@
   "status": {
     "sent": "Sent",
     "answered": "Answered"
-  }
+  },
+  "loading": "Loading...",
+  "back": "Back",
+  "underConstruction": "Under construction.",
+  "home": {
+    "title": "Home"
+  },
+  "nav": {
+    "serviceOrders": "Service Orders",
+    "branches": "Branches",
+    "registerOrthodontist": "Register Orthodontist",
+    "credits": "Credits",
+    "queue": "Request Queue",
+    "documentationCenters": "Documentation Centers"
+  },
+  "navbar": {
+    "toggleSidebar": "Toggle sidebar",
+    "toggleTheme": "Toggle theme",
+    "userMenu": "User menu",
+    "signOut": "Sign out",
+    "signingOut": "Signing out..."
+  },
+  "notifications": {
+    "title": "Notifications",
+    "ariaUnread_one": "Notifications: {{count}} unread",
+    "ariaUnread_other": "Notifications: {{count}} unread",
+    "markAllRead": "Mark all as read",
+    "empty": "No notifications for now.",
+    "answered": "Service order answered",
+    "created": "New service order"
+  },
+  "updatedDot_one": "{{count}} recent update",
+  "updatedDot_other": "{{count}} recent updates",
+  "table": {
+    "showing": "Showing {{start}}–{{end}} of {{total}}",
+    "previous": "Previous",
+    "next": "Next",
+    "pageOf": "Page {{page}} of {{total}}"
+  },
+  "fileUpload": {
+    "select": "Select file: {{label}}",
+    "remove": "Remove {{name}}",
+    "drop": "Drag a file here or click to select"
+  },
+  "modal": {
+    "close": "Close"
+  },
+  "searchSelect": {
+    "noResults": "No results found."
+  },
+  "imageFields": {
+    "image1": "Panoramic Image",
+    "image2": "Facial Photographs",
+    "image3": "Intraoral Photographs"
+  },
+  "resources": {
+    "branch": {
+      "created": "Branch created successfully.",
+      "createFailed": "Could not create the branch.",
+      "updated": "Branch updated successfully.",
+      "updateFailed": "Could not update the branch.",
+      "deleted": "Branch removed successfully.",
+      "deleteFailed": "Could not remove the branch."
+    },
+    "serviceOrder": {
+      "created": "Service order created successfully.",
+      "createFailed": "Could not create the service order.",
+      "updated": "Service order updated successfully.",
+      "updateFailed": "Could not update the service order.",
+      "deleted": "Service order removed successfully.",
+      "deleteFailed": "Could not remove the service order."
+    }
+  },
+  "users": {
+    "preRegistered": "Orthodontist pre-registered successfully.",
+    "preRegisterFailed": "Could not pre-register the orthodontist.",
+    "emailInUse": "This email already has an account.",
+    "accountCreated": "Account created successfully. We sent an email so the new user can set a password.",
+    "accountCreatedNoEmail": "Account created, but the email could not be sent. Ask the user to use \"Forgot password\" on the login screen.",
+    "accountCreateFailed": "Could not create the account."
+  },
+  "loadingStatus": "Loading"
 }

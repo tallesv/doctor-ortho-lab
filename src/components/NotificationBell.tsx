@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
+import { useTranslation } from 'react-i18next'
 import { Bell, FilePlus2, CheckCircle2 } from 'lucide-react'
 import { useAuth } from '@/hooks/auth'
 import {
@@ -11,13 +12,8 @@ import { formatDateTime } from '@/utils/formatDateTime'
 import { cn } from '@/utils/cn'
 import type { NotificationItem } from '@/@types'
 
-function describe(notification: NotificationItem): string {
-  return notification.event === 'answered'
-    ? 'Ordem de serviço respondida'
-    : 'Nova ordem de serviço'
-}
-
 export default function NotificationBell() {
+  const { t } = useTranslation()
   const { user, role } = useAuth()
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
@@ -65,7 +61,7 @@ export default function NotificationBell() {
         type="button"
         onClick={() => setOpen((prev) => !prev)}
         aria-label={
-          unreadCount > 0 ? `Notificações: ${unreadCount} não lidas` : 'Notificações'
+          unreadCount > 0 ? t('notifications.ariaUnread', { count: unreadCount }) : t('notifications.title')
         }
         aria-expanded={open}
         aria-haspopup="menu"
@@ -86,7 +82,7 @@ export default function NotificationBell() {
         >
           <div className="flex items-center justify-between border-b border-gray-200 px-3 py-2 dark:border-gray-700">
             <span className="text-sm font-semibold text-gray-900 dark:text-gray-100">
-              Notificações
+              {t('notifications.title')}
             </span>
             {unreadCount > 0 && (
               <button
@@ -94,14 +90,14 @@ export default function NotificationBell() {
                 onClick={() => markAllRead.mutate(undefined)}
                 className="cursor-pointer text-xs font-medium text-sky-600 hover:underline dark:text-sky-400"
               >
-                Marcar todas como lidas
+                {t('notifications.markAllRead')}
               </button>
             )}
           </div>
 
           {notifications.length === 0 ? (
             <p className="px-3 py-6 text-center text-sm text-gray-500 dark:text-gray-400">
-              Nenhuma notificação por enquanto.
+              {t('notifications.empty')}
             </p>
           ) : (
             <ul className="max-h-96 overflow-y-auto">
@@ -132,7 +128,7 @@ export default function NotificationBell() {
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block text-sm font-medium text-gray-900 dark:text-gray-100">
-                        {describe(notification)}
+                        {t(notification.event === 'answered' ? 'notifications.answered' : 'notifications.created')}
                       </span>
                       <span className="block truncate text-xs text-gray-600 dark:text-gray-300">
                         {notification.serviceOrder.orderNumber} ·{' '}

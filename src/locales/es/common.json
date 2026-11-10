@@ -5,9 +5,90 @@
     "es": "Español"
   },
   "languageSelector": "Idioma",
-  "notApprovedMessage": "Su cuenta aún no ha sido aprobada. Espere la aprobación de un administrador o revise su correo electrónico.",
+  "notApprovedMessage": "Tu cuenta aún no ha sido aprobada. Espera la aprobación de un administrador o revisa tu correo electrónico.",
   "status": {
     "sent": "Enviado",
     "answered": "Respondido"
-  }
+  },
+  "loading": "Cargando...",
+  "back": "Volver",
+  "underConstruction": "En construcción.",
+  "home": {
+    "title": "Inicio"
+  },
+  "nav": {
+    "serviceOrders": "Órdenes de Servicio",
+    "branches": "Sucursales",
+    "registerOrthodontist": "Registrar Ortodoncista",
+    "credits": "Créditos",
+    "queue": "Cola de Solicitudes",
+    "documentationCenters": "Centros de Documentación"
+  },
+  "navbar": {
+    "toggleSidebar": "Alternar menú lateral",
+    "toggleTheme": "Alternar tema",
+    "userMenu": "Menú de usuario",
+    "signOut": "Salir",
+    "signingOut": "Saliendo..."
+  },
+  "notifications": {
+    "title": "Notificaciones",
+    "ariaUnread_one": "Notificaciones: {{count}} sin leer",
+    "ariaUnread_other": "Notificaciones: {{count}} sin leer",
+    "markAllRead": "Marcar todas como leídas",
+    "empty": "No hay notificaciones por ahora.",
+    "answered": "Orden de servicio respondida",
+    "created": "Nueva orden de servicio"
+  },
+  "updatedDot_one": "{{count}} actualización reciente",
+  "updatedDot_other": "{{count}} actualizaciones recientes",
+  "table": {
+    "showing": "Mostrando {{start}}–{{end}} de {{total}}",
+    "previous": "Anterior",
+    "next": "Siguiente",
+    "pageOf": "Página {{page}} de {{total}}"
+  },
+  "fileUpload": {
+    "select": "Seleccionar archivo: {{label}}",
+    "remove": "Quitar {{name}}",
+    "drop": "Arrastra un archivo aquí o haz clic para seleccionar"
+  },
+  "modal": {
+    "close": "Cerrar"
+  },
+  "searchSelect": {
+    "noResults": "No se encontraron resultados."
+  },
+  "imageFields": {
+    "image1": "Imagen Panorámica",
+    "image2": "Fotografías Faciales",
+    "image3": "Fotografías Intraorales"
+  },
+  "resources": {
+    "branch": {
+      "created": "Sucursal registrada con éxito.",
+      "createFailed": "No se pudo registrar la sucursal.",
+      "updated": "Sucursal actualizada con éxito.",
+      "updateFailed": "No se pudo actualizar la sucursal.",
+      "deleted": "Sucursal eliminada con éxito.",
+      "deleteFailed": "No se pudo eliminar la sucursal."
+    },
+    "serviceOrder": {
+      "created": "Orden de servicio registrada con éxito.",
+      "createFailed": "No se pudo registrar la orden de servicio.",
+      "updated": "Orden de servicio actualizada con éxito.",
+      "updateFailed": "No se pudo actualizar la orden de servicio.",
+      "deleted": "Orden de servicio eliminada con éxito.",
+      "deleteFailed": "No se pudo eliminar la orden de servicio."
+    }
+  },
+  "users": {
+    "preRegistered": "Ortodoncista preregistrado con éxito.",
+    "preRegisterFailed": "No se pudo preregistrar al ortodoncista.",
+    "emailInUse": "Este correo electrónico ya tiene una cuenta.",
+    "accountCreated": "Cuenta creada con éxito. Enviamos un correo para que el nuevo usuario defina su contraseña.",
+    "accountCreatedNoEmail": "Cuenta creada, pero no se pudo enviar el correo. Pide al usuario que use \"Olvidé mi contraseña\" en la pantalla de inicio de sesión.",
+    "accountCreateFailed": "No se pudo crear la cuenta."
+  },
+  "loadingStatus": "Cargando"
 }

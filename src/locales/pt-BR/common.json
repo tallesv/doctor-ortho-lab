@@ -9,5 +9,86 @@
   "status": {
     "sent": "Enviado",
     "answered": "Respondido"
-  }
+  },
+  "loading": "Carregando...",
+  "back": "Voltar",
+  "underConstruction": "Em construção.",
+  "home": {
+    "title": "Início"
+  },
+  "nav": {
+    "serviceOrders": "Ordens de Serviço",
+    "branches": "Filiais",
+    "registerOrthodontist": "Cadastrar Ortodontista",
+    "credits": "Créditos",
+    "queue": "Fila de Solicitações",
+    "documentationCenters": "Centros de Documentação"
+  },
+  "navbar": {
+    "toggleSidebar": "Alternar menu lateral",
+    "toggleTheme": "Alternar tema",
+    "userMenu": "Menu do usuário",
+    "signOut": "Sair",
+    "signingOut": "Saindo..."
+  },
+  "notifications": {
+    "title": "Notificações",
+    "ariaUnread_one": "Notificações: {{count}} não lidas",
+    "ariaUnread_other": "Notificações: {{count}} não lidas",
+    "markAllRead": "Marcar todas como lidas",
+    "empty": "Nenhuma notificação por enquanto.",
+    "answered": "Ordem de serviço respondida",
+    "created": "Nova ordem de serviço"
+  },
+  "updatedDot_one": "{{count}} atualização recente",
+  "updatedDot_other": "{{count}} atualizações recentes",
+  "table": {
+    "showing": "Mostrando {{start}}–{{end}} de {{total}}",
+    "previous": "Anterior",
+    "next": "Próxima",
+    "pageOf": "Página {{page}} de {{total}}"
+  },
+  "fileUpload": {
+    "select": "Selecionar arquivo: {{label}}",
+    "remove": "Remover {{name}}",
+    "drop": "Arraste um arquivo aqui ou clique para selecionar"
+  },
+  "modal": {
+    "close": "Fechar"
+  },
+  "searchSelect": {
+    "noResults": "Nenhum resultado encontrado."
+  },
+  "imageFields": {
+    "image1": "Imagem Panorâmica",
+    "image2": "Fotografias Faciais",
+    "image3": "Fotografias Intraorais"
+  },
+  "resources": {
+    "branch": {
+      "created": "Cadastro de filial realizado com sucesso.",
+      "createFailed": "Não foi possível cadastrar filial.",
+      "updated": "Atualização de filial realizada com sucesso.",
+      "updateFailed": "Não foi possível atualizar filial.",
+      "deleted": "Remoção de filial realizada com sucesso.",
+      "deleteFailed": "Não foi possível remover filial."
+    },
+    "serviceOrder": {
+      "created": "Cadastro de ordem de serviço realizado com sucesso.",
+      "createFailed": "Não foi possível cadastrar ordem de serviço.",
+      "updated": "Atualização de ordem de serviço realizada com sucesso.",
+      "updateFailed": "Não foi possível atualizar ordem de serviço.",
+      "deleted": "Remoção de ordem de serviço realizada com sucesso.",
+      "deleteFailed": "Não foi possível remover ordem de serviço."
+    }
+  },
+  "users": {
+    "preRegistered": "Ortodontista pré-cadastrado com sucesso.",
+    "preRegisterFailed": "Não foi possível pré-cadastrar o ortodontista.",
+    "emailInUse": "Este e-mail já possui uma conta.",
+    "accountCreated": "Conta criada com sucesso. Enviamos um e-mail para o novo usuário definir a senha.",
+    "accountCreatedNoEmail": "Conta criada, mas não foi possível enviar o e-mail. Peça para o usuário usar \"Esqueci minha senha\" na tela de login.",
+    "accountCreateFailed": "Não foi possível criar a conta."
+  },
+  "loadingStatus": "Carregando"
 }

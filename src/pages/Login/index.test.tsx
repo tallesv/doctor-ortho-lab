@@ -1,10 +1,11 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Routes, Route } from 'react-router'
 import { toast } from 'sonner'
 import LoginPage from './index'
 import { useAuth } from '@/hooks/auth'
+import i18n from '@/config/i18n'
 
 // Required stub — see the "Why test files mock @/config/firebase" note in src/test/setup.ts.
 vi.mock('@/config/firebase', () => ({ auth: {} }))
@@ -34,6 +35,20 @@ function renderPage(signIn = vi.fn()) {
 describe('LoginPage', () => {
   beforeEach(() => {
     vi.mocked(toast.error).mockReset()
+  })
+
+  afterEach(async () => {
+    await i18n.changeLanguage('pt-BR')
+  })
+
+  it('renders in English with an English validation error', async () => {
+    await i18n.changeLanguage('en')
+    const user = userEvent.setup()
+    renderPage()
+
+    await user.click(screen.getByRole('button', { name: 'Sign in' }))
+
+    expect(await screen.findByText('Enter your email.')).toBeInTheDocument()
   })
 
   it('shows validation errors when submitting empty fields', async () => {

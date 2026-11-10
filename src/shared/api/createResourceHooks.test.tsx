@@ -66,7 +66,7 @@ function createWrapper() {
 }
 
 describe('createResourceHooks', () => {
-  const widgetHooks = createResourceHooks<Widget>('widgets', { entityLabel: 'Widget' })
+  const widgetHooks = createResourceHooks<Widget>('widgets', { entityKey: 'branch' })
 
   it('produces the expected query key shape', () => {
     expect(widgetHooks.keys.all).toEqual(['widgets'])
@@ -96,7 +96,7 @@ describe('createResourceHooks', () => {
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
 
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['widgets'] })
-    expect(toast.success).toHaveBeenCalledWith('Cadastro de widget realizado com sucesso.')
+    expect(toast.success).toHaveBeenCalledWith('Cadastro de filial realizado com sucesso.')
   })
 })
 
@@ -104,7 +104,7 @@ describe('createResourceHooks — generalizes to a multi-field resource with an 
   type CreateTicketInput = Omit<Ticket, 'id' | 'createdAt'>
 
   const ticketHooks = createResourceHooks<Ticket, CreateTicketInput>('tickets', {
-    entityLabel: 'Ticket',
+    entityKey: 'branch',
   })
 
   it('useList resolves the resource type, including its status field', async () => {
@@ -141,7 +141,7 @@ describe('createResourceHooks — real-backend shape (paramKey + collectionPath)
   }
 
   const itemHooks = createResourceHooks<Item, CreateItemInput>('items', {
-    entityLabel: 'Item',
+    entityKey: 'branch',
     paramKey: 'item',
     collectionPath: '/scopes/{scopeId}/items',
   })

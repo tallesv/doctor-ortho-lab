@@ -4,20 +4,20 @@ import { getAccessiblePaths } from './getAccessiblePaths'
 describe('getAccessiblePaths', () => {
   it('returns only items accessible to the documentation_center role', () => {
     const items = getAccessiblePaths('documentation_center')
-    expect(items.map((item) => item.label)).toEqual([
-      'Ordens de Serviço',
-      'Filiais',
-      'Cadastrar Ortodontista',
-      'Créditos',
+    expect(items.map((item) => item.labelKey)).toEqual([
+      'nav.serviceOrders',
+      'nav.branches',
+      'nav.registerOrthodontist',
+      'nav.credits',
     ])
   })
 
   it('returns only items accessible to the admin role', () => {
     const items = getAccessiblePaths('admin')
-    expect(items.map((item) => item.label)).toEqual([
-      'Fila de Solicitações',
-      'Centros de Documentação',
-      'Cadastrar Ortodontista',
+    expect(items.map((item) => item.labelKey)).toEqual([
+      'nav.queue',
+      'nav.documentationCenters',
+      'nav.registerOrthodontist',
     ])
   })
 

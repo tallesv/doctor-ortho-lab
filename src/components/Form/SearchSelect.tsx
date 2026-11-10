@@ -1,4 +1,5 @@
 import { useId, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { cn } from '@/utils/cn'
 
 interface SearchSelectProps<T> {
@@ -28,6 +29,7 @@ export default function SearchSelect<T>({
   isLoading,
   disabled,
 }: SearchSelectProps<T>) {
+  const { t } = useTranslation()
   const inputId = useId()
   const errorId = `${inputId}-error`
   const [query, setQuery] = useState('')
@@ -69,7 +71,7 @@ export default function SearchSelect<T>({
         autoComplete="off"
         disabled={isLoading || disabled}
         value={displayValue}
-        placeholder={isLoading ? 'Carregando...' : placeholder}
+        placeholder={isLoading ? t('loading') : placeholder}
         onChange={(event) => {
           setQuery(event.target.value)
           setIsOpen(true)
@@ -92,7 +94,7 @@ export default function SearchSelect<T>({
         <ul className="absolute top-full z-10 mt-1 max-h-60 w-full overflow-auto rounded-lg border border-gray-200 bg-white py-1 shadow-lg dark:border-gray-700 dark:bg-gray-800">
           {filteredOptions.length === 0 && (
             <li className="px-3 py-2 text-sm text-gray-500 dark:text-gray-400">
-              Nenhum resultado encontrado.
+              {t('searchSelect.noResults')}
             </li>
           )}
           {filteredOptions.map((option) => (

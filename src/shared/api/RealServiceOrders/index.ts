@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { api, ApiError } from '@/client/api'
+import i18n from '@/config/i18n'
 import { keysToCamelCase, keysToSnakeCase } from '@/shared/api/caseTransform'
 import { createResourceHooks } from '@/shared/api/createResourceHooks'
 import type { RealServiceOrder, CreateBranchServiceOrderInput } from '@/@types'
@@ -12,7 +13,7 @@ import type { RealServiceOrder, CreateBranchServiceOrderInput } from '@/@types'
 export const realServiceOrdersByBranchHooks = createResourceHooks<RealServiceOrder>(
   'service_orders',
   {
-    entityLabel: 'Ordem de Serviço',
+    entityKey: 'serviceOrder',
     paramKey: 'service_order',
     collectionPath: '/branches/{branchId}/service_orders',
   },
@@ -25,7 +26,7 @@ export const realServiceOrdersByBranchHooks = createResourceHooks<RealServiceOrd
 // already-flat path every hook set's `useGet` resolves to. Centro never
 // uses this hook set — the Admin queue page is its only consumer.
 export const realServiceOrdersHooks = createResourceHooks<RealServiceOrder>('service_orders', {
-  entityLabel: 'Ordem de Serviço',
+  entityKey: 'serviceOrder',
   paramKey: 'service_order',
 })
 
@@ -57,7 +58,7 @@ export function useCreateBranchServiceOrder() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: realServiceOrdersByBranchHooks.keys.all })
-      toast.success('Cadastro de ordem de serviço realizado com sucesso.')
+      toast.success(i18n.t('resources.serviceOrder.created'))
     },
     onError: (error) => {
       // The orthodontist-not-found case gets its own inline message under
@@ -67,7 +68,7 @@ export function useCreateBranchServiceOrder() {
       // than "something went wrong."
       const isOrthodontistNotFound = error instanceof ApiError && [404, 422].includes(error.status)
       if (!isOrthodontistNotFound) {
-        toast.error('Não foi possível cadastrar ordem de serviço.')
+        toast.error(i18n.t('resources.serviceOrder.createFailed'))
       }
     },
   })

@@ -1,4 +1,5 @@
 import { useNavigate } from 'react-router'
+import { useTranslation } from 'react-i18next'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
@@ -9,13 +10,16 @@ import Input from '@/components/Form/Input'
 import { getDoctorOrthoForgotPasswordUrl, getDoctorOrthoSignUpUrl } from '@/utils/externalLinks'
 
 const loginSchema = z.object({
-  email: z.string().min(1, 'Informe o e-mail.').email('E-mail inválido.'),
-  password: z.string().min(1, 'Informe a senha.'),
+  email: z.string().min(1, 'login.emailRequired').email('login.emailInvalid'),
+  password: z.string().min(1, 'login.passwordRequired'),
 })
 
 type LoginFormValues = z.infer<typeof loginSchema>
 
+// Zod messages are `auth` keys, translated at render so on-screen errors follow language changes.
 export default function LoginPage() {
+  const { t } = useTranslation('auth')
+  const tError = (message?: string) => (message ? t(message as never) : undefined)
   const navigate = useNavigate()
   const { signIn } = useAuth()
   const {
@@ -30,31 +34,31 @@ export default function LoginPage() {
       navigate('/', { replace: true })
     } catch (error) {
       console.error('Sign-in failed', error)
-      toast.error('E-mail ou senha inválidos.')
+      toast.error(t('login.signInFailed'))
     }
   }
 
   return (
     <div>
-      <h1 className="text-xl font-semibold text-gray-900 dark:text-gray-100">Entrar</h1>
-      <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">Acesse sua conta Dr. Orto.</p>
+      <h1 className="text-xl font-semibold text-gray-900 dark:text-gray-100">{t('login.title')}</h1>
+      <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">{t('login.subtitle')}</p>
 
       <form onSubmit={handleSubmit(onSubmit)} className="mt-5 flex flex-col gap-4">
         <Input
-          label="E-mail"
+          label={t('login.email')}
           type="email"
           placeholder="nome@clinica.com.br"
           autoComplete="email"
           {...register('email')}
-          error={errors.email?.message}
+          error={tError(errors.email?.message)}
         />
         <Input
-          label="Senha"
+          label={t('login.password')}
           type="password"
           placeholder="••••••••"
           autoComplete="current-password"
           {...register('password')}
-          error={errors.password?.message}
+          error={tError(errors.password?.message)}
         />
 
         <div className="flex justify-end">
@@ -62,22 +66,22 @@ export default function LoginPage() {
             href={getDoctorOrthoForgotPasswordUrl()}
             className="text-sm font-medium text-sky-600 hover:underline dark:text-sky-400"
           >
-            Esqueci minha senha
+            {t('login.forgotPassword')}
           </a>
         </div>
 
         <Button type="submit" isLoading={isSubmitting} className="w-full">
-          Entrar
+          {t('login.submit')}
         </Button>
       </form>
 
       <p className="mt-4 text-center text-sm text-gray-600 dark:text-gray-400">
-        Centro de Documentação ainda não tem conta?{' '}
+        {t('login.noAccount')}{' '}
         <a
           href={getDoctorOrthoSignUpUrl()}
           className="font-medium text-sky-600 hover:underline dark:text-sky-400"
         >
-          Cadastre-se
+          {t('login.signUp')}
         </a>
       </p>
     </div>

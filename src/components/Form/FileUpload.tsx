@@ -1,4 +1,5 @@
 import { useId, useRef, useState, type DragEvent, type KeyboardEvent, type MouseEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import { cn } from '@/utils/cn'
 
 interface FileUploadProps {
@@ -10,6 +11,7 @@ interface FileUploadProps {
 }
 
 export default function FileUpload({ label, value, onChange, error, accept }: FileUploadProps) {
+  const { t } = useTranslation()
   const inputId = useId()
   const errorId = `${inputId}-error`
   const inputRef = useRef<HTMLInputElement>(null)
@@ -47,7 +49,7 @@ export default function FileUpload({ label, value, onChange, error, accept }: Fi
       <div
         role="button"
         tabIndex={0}
-        aria-label={`Selecionar arquivo: ${label}`}
+        aria-label={t('fileUpload.select', { label })}
         aria-describedby={error ? errorId : undefined}
         onClick={openPicker}
         onKeyDown={handleKeyDown}
@@ -71,7 +73,7 @@ export default function FileUpload({ label, value, onChange, error, accept }: Fi
             <button
               type="button"
               onClick={handleRemove}
-              aria-label={`Remover ${value.name}`}
+              aria-label={t('fileUpload.remove', { name: value.name })}
               className="cursor-pointer text-gray-500 hover:text-red-500 dark:text-gray-400"
             >
               ✕
@@ -79,7 +81,7 @@ export default function FileUpload({ label, value, onChange, error, accept }: Fi
           </div>
         ) : (
           <span className="text-gray-500 dark:text-gray-400">
-            Arraste um arquivo aqui ou clique para selecionar
+            {t('fileUpload.drop')}
           </span>
         )}
         <input

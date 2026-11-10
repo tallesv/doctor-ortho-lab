@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { cn } from '@/utils/cn'
 
 interface UpdatedDotProps {
@@ -14,9 +15,10 @@ interface UpdatedDotProps {
  * bolinha parada, que continua cumprindo o papel de marcar a linha.
  */
 export default function UpdatedDot({ count = 0, className }: UpdatedDotProps) {
+  const { t } = useTranslation()
   if (count <= 0) return null
 
-  const label = count === 1 ? '1 atualização recente' : `${count} atualizações recentes`
+  const label = t('updatedDot', { count })
 
   return (
     <span

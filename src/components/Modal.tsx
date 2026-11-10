@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { X } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 
 const SIZE_CLASSES = {
   md: 'max-w-md',
@@ -15,6 +16,7 @@ interface ModalProps {
 }
 
 export default function Modal({ open, onClose, title, children, size = 'md' }: ModalProps) {
+  const { t } = useTranslation()
   const panelRef = useRef<HTMLDivElement>(null)
   const previouslyFocusedRef = useRef<HTMLElement | null>(null)
   // Backdrop-click-to-close must require BOTH the mousedown and the click to
@@ -75,7 +77,7 @@ export default function Modal({ open, onClose, title, children, size = 'md' }: M
           <button
             type="button"
             onClick={onClose}
-            aria-label="Fechar"
+            aria-label={t('modal.close')}
             className="cursor-pointer rounded-md p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600 dark:hover:bg-gray-700 dark:hover:text-gray-300"
           >
             <X size={18} />

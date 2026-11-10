@@ -1,10 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
+import i18n from '@/config/i18n'
 import { api } from '@/client/api'
 import { keysToCamelCase, keysToSnakeCase } from './caseTransform'
 
 interface ResourceHooksOptions {
-  entityLabel: string
+  /** Picks the `common:resources.<entityKey>.*` toast messages (whole sentences: gender differs per language). */
+  entityKey: 'branch' | 'serviceOrder'
   /**
    * When set, useCreate/useUpdate wrap the request body under this key
    * (Rails strong-params convention, e.g. `{ branch: { name } }`), and every
@@ -103,10 +105,10 @@ export function createResourceHooks<
       },
       onSuccess: () => {
         queryClient.invalidateQueries({ queryKey: keys.all })
-        toast.success(`Cadastro de ${options.entityLabel.toLowerCase()} realizado com sucesso.`)
+        toast.success(i18n.t(`resources.${options.entityKey}.created`))
       },
       onError: () => {
-        toast.error(`Não foi possível cadastrar ${options.entityLabel.toLowerCase()}.`)
+        toast.error(i18n.t(`resources.${options.entityKey}.createFailed`))
       },
     })
   }
@@ -124,10 +126,10 @@ export function createResourceHooks<
       },
       onSuccess: () => {
         queryClient.invalidateQueries({ queryKey: keys.all })
-        toast.success(`Atualização de ${options.entityLabel.toLowerCase()} realizada com sucesso.`)
+        toast.success(i18n.t(`resources.${options.entityKey}.updated`))
       },
       onError: () => {
-        toast.error(`Não foi possível atualizar ${options.entityLabel.toLowerCase()}.`)
+        toast.error(i18n.t(`resources.${options.entityKey}.updateFailed`))
       },
     })
   }
@@ -138,10 +140,10 @@ export function createResourceHooks<
       mutationFn: (id: string) => api<void>(`/${resource}/${id}`, { method: 'DELETE' }),
       onSuccess: () => {
         queryClient.invalidateQueries({ queryKey: keys.all })
-        toast.success(`Remoção de ${options.entityLabel.toLowerCase()} realizada com sucesso.`)
+        toast.success(i18n.t(`resources.${options.entityKey}.deleted`))
       },
       onError: () => {
-        toast.error(`Não foi possível remover ${options.entityLabel.toLowerCase()}.`)
+        toast.error(i18n.t(`resources.${options.entityKey}.deleteFailed`))
       },
     })
   }

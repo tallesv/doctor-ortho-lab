@@ -1,4 +1,5 @@
 import { NavLink } from 'react-router'
+import { useTranslation } from 'react-i18next'
 import { getAccessiblePaths } from '@/layout/getAccessiblePaths'
 import { cn } from '@/utils/cn'
 import type { Role } from '@/@types'
@@ -9,6 +10,7 @@ interface SidebarProps {
 }
 
 export default function Sidebar({ role, collapsed }: SidebarProps) {
+  const { t } = useTranslation()
   const items = getAccessiblePaths(role)
 
   return (
@@ -18,7 +20,7 @@ export default function Sidebar({ role, collapsed }: SidebarProps) {
         collapsed ? 'w-16' : 'w-[232px]',
       )}
     >
-      {items.map(({ label, path, icon: Icon }) => (
+      {items.map(({ labelKey, path, icon: Icon }) => (
         <NavLink
           key={path}
           to={path}
@@ -26,8 +28,8 @@ export default function Sidebar({ role, collapsed }: SidebarProps) {
           // Kept in both states: when collapsed the <span> label is gone and
           // only the icon remains, so the link would otherwise have no
           // accessible name.
-          aria-label={label}
-          title={label}
+          aria-label={t(labelKey)}
+          title={t(labelKey)}
           className={({ isActive }) =>
             cn(
               'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium',
@@ -38,7 +40,7 @@ export default function Sidebar({ role, collapsed }: SidebarProps) {
           }
         >
           <Icon size={18} />
-          {!collapsed && <span>{label}</span>}
+          {!collapsed && <span>{t(labelKey)}</span>}
         </NavLink>
       ))}
     </nav>

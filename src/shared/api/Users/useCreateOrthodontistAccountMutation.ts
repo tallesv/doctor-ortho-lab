@@ -9,7 +9,7 @@ import {
 import { toast } from 'sonner'
 import { api } from '@/client/api'
 import { app } from '@/config/firebase'
-import { getCurrentLanguage } from '@/config/i18n'
+import i18n, { getCurrentLanguage } from '@/config/i18n'
 
 export interface CreateOrthodontistAccountInput {
   name: string
@@ -54,7 +54,7 @@ export function useCreateOrthodontistAccountMutation() {
           credentialUser = credential.user
         } catch (error) {
           if (error instanceof FirebaseError && error.code === 'auth/email-already-in-use') {
-            throw new EmailAlreadyInUseError('Este e-mail já possui uma conta.')
+            throw new EmailAlreadyInUseError(i18n.t('users.emailInUse'))
           }
           throw error
         }
@@ -99,11 +99,11 @@ export function useCreateOrthodontistAccountMutation() {
       queryClient.invalidateQueries({ queryKey: ['users'] })
       if (result.emailSent) {
         toast.success(
-          'Conta criada com sucesso. Enviamos um e-mail para o novo usuário definir a senha.',
+          i18n.t('users.accountCreated'),
         )
       } else {
         toast.warning(
-          'Conta criada, mas não foi possível enviar o e-mail. Peça para o usuário usar "Esqueci minha senha" na tela de login.',
+          i18n.t('users.accountCreatedNoEmail'),
         )
       }
     },
@@ -111,7 +111,7 @@ export function useCreateOrthodontistAccountMutation() {
       // EmailAlreadyInUseError is handled inline by the caller (see
       // CadastrarOrtodontistaPage) — no generic toast for it.
       if (error instanceof EmailAlreadyInUseError) return
-      toast.error('Não foi possível criar a conta.')
+      toast.error(i18n.t('users.accountCreateFailed'))
     },
   })
 }

@@ -97,7 +97,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         toast.error(
           awaitingApproval
             ? i18n.t('notApprovedMessage')
-            : 'Não foi possível acessar sua conta. Tente novamente ou contate o suporte.',
+            : i18n.t('auth:accessFailed'),
         )
         try {
           await firebaseSignOut(auth)
