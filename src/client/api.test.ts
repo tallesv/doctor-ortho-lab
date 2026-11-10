@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { api, ApiError } from './api'
+import i18n from '@/config/i18n'
 
 // Required stub — see the "Why test files mock @/config/firebase" note in src/test/setup.ts.
 vi.mock('@/config/firebase', () => ({
@@ -20,8 +21,19 @@ describe('api', () => {
     vi.stubEnv('VITE_API_BASE_URL', '')
   })
 
-  afterEach(() => {
+  afterEach(async () => {
     vi.unstubAllEnvs()
+    await i18n.changeLanguage('pt-BR')
+  })
+
+  it('sends the current language in X-Locale', async () => {
+    vi.mocked(fetch).mockResolvedValue(new Response('{}', { status: 200 }))
+    await i18n.changeLanguage('es')
+
+    await api('/users')
+
+    const headers = vi.mocked(fetch).mock.calls[0][1]!.headers as Headers
+    expect(headers.get('X-Locale')).toBe('es')
   })
 
   it('falls back to the default base URL when VITE_API_BASE_URL is unset', async () => {

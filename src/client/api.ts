@@ -1,4 +1,5 @@
 import { auth } from '@/config/firebase'
+import { getCurrentLanguage } from '@/config/i18n'
 
 export class ApiError extends Error {
   status: number
@@ -45,6 +46,8 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
   if (typeof options.body === 'string' && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json')
   }
+
+  headers.set('X-Locale', getCurrentLanguage())
 
   const token = await auth.currentUser?.getIdToken()
   if (token) {

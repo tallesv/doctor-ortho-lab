@@ -29,3 +29,7 @@ Object.defineProperty(window, 'matchMedia', {
     dispatchEvent: () => true,
   }),
 })
+
+// jsdom's navigator is en-US; the whole suite asserts pt-BR text.
+import i18n from '@/config/i18n'
+await i18n.changeLanguage('pt-BR')
