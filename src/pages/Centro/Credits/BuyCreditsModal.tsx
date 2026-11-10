@@ -192,6 +192,7 @@ export default function BuyCreditsModal({ open, onClose }: BuyCreditsModalProps)
           expiry={`${watchedValues.expMonth ?? ''}${(watchedValues.expYear ?? '').slice(-2)}`}
           cvc={watchedValues.securityCode ?? ''}
           placeholders={{ name: t('modal.cardHolderPlaceholder') }}
+          locale={{ valid: t('modal.cardValid') }}
         />
       </div>
 

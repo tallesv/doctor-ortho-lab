@@ -71,6 +71,48 @@ describe('AuthProvider / useAuth', () => {
     await i18n.changeLanguage('pt-BR')
   })
 
+  it("does not save user A's language onto user B when switching without sign-out", async () => {
+    let resolveB: (value: Response) => void = () => {}
+    vi.mocked(fetch).mockImplementation((input, init) => {
+      const url = String(input)
+      if (init?.method === 'PATCH') return Promise.resolve(jsonResponse({}))
+      if (url.endsWith('/users/A')) {
+        return Promise.resolve(jsonResponse({ user_type: 'documentation_center', locale: null }))
+      }
+      return new Promise<Response>((resolve) => {
+        resolveB = resolve
+      })
+    })
+    let authCallback: (user: unknown) => void = () => {}
+    mockedOnAuthStateChanged.mockImplementation((_auth, callback) => {
+      authCallback = callback as (user: unknown) => void
+      authCallback({ uid: 'A' })
+      return () => {}
+    })
+
+    render(
+      <AuthProvider>
+        <Consumer />
+      </AuthProvider>,
+    )
+    await waitFor(() => expect(screen.getByText('user:documentation_center')).toBeInTheDocument())
+
+    act(() => {
+      authCallback({ uid: 'B' })
+    })
+    await act(async () => {
+      resolveB(
+        jsonResponse({ user_type: 'documentation_center', locale: getCurrentLanguage() }),
+      )
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
+
+    const patchedB = vi
+      .mocked(fetch)
+      .mock.calls.filter(([url, init]) => String(url).endsWith('/users/B') && init?.method === 'PATCH')
+    expect(patchedB).toHaveLength(0)
+  })
+
   it('resolves admin role when the user record has admin: true, regardless of user_type', async () => {
     vi.mocked(fetch).mockResolvedValue(
       jsonResponse({ user_type: 'documentation_center', admin: true }),

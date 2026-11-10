@@ -62,6 +62,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const requestId = ++latestRequestId
       setLoading(true)
       setUser(firebaseUser)
+      // Don't let the previous user's role/locale ride along with the new uid.
+      setRole(null)
+      setLocale(undefined)
 
       if (!firebaseUser) {
         setRole(null)

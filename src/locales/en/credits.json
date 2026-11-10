@@ -22,6 +22,7 @@
     "discountLine": "{{percent}}% discount applied — total:",
     "cardNumber": "Card number",
     "cardHolder": "Name on card",
+    "cardValid": "valid thru",
     "cardHolderPlaceholder": "FULL NAME",
     "cardTaxId": "Cardholder CPF",
     "month": "Month",

@@ -33,7 +33,7 @@ export default function CadastrarOrtodontistaPage() {
       onSuccess: () => reset(),
       onError: (error) => {
         if (error instanceof EmailAlreadyInUseError) {
-          setError('email', { message: error.message })
+          setError('email', { message: 'common:users.emailInUse' })
         }
       },
     })

@@ -22,6 +22,7 @@
     "discountLine": "Descuento de {{percent}}% aplicado — total:",
     "cardNumber": "Número de la tarjeta",
     "cardHolder": "Nombre en la tarjeta",
+    "cardValid": "válido hasta",
     "cardHolderPlaceholder": "NOMBRE COMPLETO",
     "cardTaxId": "CPF del titular de la tarjeta",
     "month": "Mes",

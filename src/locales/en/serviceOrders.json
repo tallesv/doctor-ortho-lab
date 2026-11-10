@@ -92,7 +92,7 @@
   },
   "detail": {
     "title": "Automatic assistant - {{branch}}",
-    "subtitle": "{{name}} · {{email}} · SO {{number}}",
+    "subtitle": "{{name}} · {{email}} · Order {{number}}",
     "loadError": "Could not load the service order.",
     "request": "Request details",
     "patientName": "Patient name",

@@ -60,9 +60,9 @@
     "noResults": "No results found."
   },
   "imageFields": {
-    "image1": "Panoramic Image",
-    "image2": "Facial Photographs",
-    "image3": "Intraoral Photographs"
+    "image1": "Panoramic radiograph",
+    "image2": "Facial photographs",
+    "image3": "Intraoral photographs"
   },
   "resources": {
     "branch": {

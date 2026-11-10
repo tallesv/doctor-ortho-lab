@@ -47,7 +47,7 @@ export default function LoginPage() {
         <Input
           label={t('login.email')}
           type="email"
-          placeholder="nome@clinica.com.br"
+          placeholder={t('login.emailPlaceholder')}
           autoComplete="email"
           {...register('email')}
           error={tError(errors.email?.message)}
