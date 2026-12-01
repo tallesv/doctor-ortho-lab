@@ -5,6 +5,61 @@
     "saveFailed": "No se pudo guardar el paciente"
   },
   "form": {
+    "requestingDentist": "Cirujano dentista",
+    "select": "Seleccione",
+    "registrationNumber": "Orden de servicio / Número / Registro",
+    "name": "Nombre",
+    "socialName": "Nombre social",
+    "birthdate": "Nacimiento",
+    "age": "{{age}} años",
+    "cpf": "CPF",
+    "rg": "RG",
+    "gender": "Sexo",
+    "genderMale": "Masculino",
+    "genderFemale": "Femenino",
+    "indicatedBy": "Indicado por",
+    "profession": "Profesión",
+    "maritalStatus": "Estado civil",
+    "education": "Escolaridad",
+    "address": "Dirección",
+    "email": "Correo electrónico",
+    "phones": {
+      "title": "Teléfonos",
+      "number": "Número",
+      "label": "Tipo",
+      "add": "Agregar teléfono",
+      "remove": "Quitar teléfono {{n}}",
+      "labels": {
+        "celular": "Celular",
+        "residencial": "Residencial",
+        "recado": "Recado"
+      }
+    },
+    "parent": {
+      "father": {
+        "title": "Padre",
+        "name": "Nombre del padre",
+        "profession": "Profesión del padre",
+        "phone": "Teléfono del padre",
+        "email": "Correo del padre",
+        "cpf": "CPF del padre"
+      },
+      "mother": {
+        "title": "Madre",
+        "name": "Nombre de la madre",
+        "profession": "Profesión de la madre",
+        "phone": "Teléfono de la madre",
+        "email": "Correo de la madre",
+        "cpf": "CPF de la madre"
+      },
+      "notInformed": "No informado",
+      "responsible": "Responsable"
+    },
+    "banner": {
+      "found": "Paciente ya registrado. Los datos fueron completados.",
+      "alreadyInClinic": "Este paciente ya está registrado en su clínica.",
+      "open": "Abrir ficha"
+    },
     "errors": {
       "required": "Campo obligatorio",
       "invalidEmail": "Correo inválido",

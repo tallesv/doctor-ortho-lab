@@ -5,6 +5,61 @@
     "saveFailed": "Could not save the patient"
   },
   "form": {
+    "requestingDentist": "Dentist surgeon",
+    "select": "Select",
+    "registrationNumber": "Service order / Number / Registration",
+    "name": "Name",
+    "socialName": "Social name",
+    "birthdate": "Date of birth",
+    "age": "{{age}} years old",
+    "cpf": "CPF",
+    "rg": "RG",
+    "gender": "Sex",
+    "genderMale": "Male",
+    "genderFemale": "Female",
+    "indicatedBy": "Referred by",
+    "profession": "Occupation",
+    "maritalStatus": "Marital status",
+    "education": "Education",
+    "address": "Address",
+    "email": "E-mail",
+    "phones": {
+      "title": "Phones",
+      "number": "Number",
+      "label": "Type",
+      "add": "Add phone",
+      "remove": "Remove phone {{n}}",
+      "labels": {
+        "celular": "Mobile",
+        "residencial": "Home",
+        "recado": "Message"
+      }
+    },
+    "parent": {
+      "father": {
+        "title": "Father",
+        "name": "Father's name",
+        "profession": "Father's occupation",
+        "phone": "Father's phone",
+        "email": "Father's e-mail",
+        "cpf": "Father's CPF"
+      },
+      "mother": {
+        "title": "Mother",
+        "name": "Mother's name",
+        "profession": "Mother's occupation",
+        "phone": "Mother's phone",
+        "email": "Mother's e-mail",
+        "cpf": "Mother's CPF"
+      },
+      "notInformed": "Not informed",
+      "responsible": "Responsible"
+    },
+    "banner": {
+      "found": "Patient already registered. The data was filled in.",
+      "alreadyInClinic": "This patient is already registered in your clinic.",
+      "open": "Open record"
+    },
     "errors": {
       "required": "Required field",
       "invalidEmail": "Invalid email",
