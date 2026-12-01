@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import {
   useDeletePatientDocumentMutation,
+  usePatientDocumentDatesQuery,
   usePatientDocumentsQuery,
   useUpdatePatientDocumentMutation,
 } from '@/shared/api/PatientDocuments'
@@ -25,9 +26,12 @@ export default function DocumentsTab({ patientId }: { patientId: string }) {
   const [category, setCategory] = useState<DocumentCategory>('photograph')
   const [selectedDate, setSelectedDate] = useState<string | null>(null)
   const [newDate, setNewDate] = useState<string | null>(null)
-  // null = not touched yet: the requesting dentist is proposed.
-  const [pendingEdited, setPendingEdited] = useState<PendingRecipient[] | null>(null)
+  // Recipients edited on the date being created, keyed by that date and kept
+  // across sub-tabs (the shipment is per date). null, or another date = not
+  // touched yet: the requesting dentist is proposed.
+  const [pendingEdited, setPendingEdited] = useState<{ date: string; list: PendingRecipient[] } | null>(null)
   const { data, isSuccess, isError } = usePatientDocumentsQuery(patientId, category)
+  const datesQuery = usePatientDocumentDatesQuery(patientId)
   const { data: patient } = useCenterPatientQuery(patientId)
   const { data: allShipments } = useDocumentShipmentsQuery(patientId)
   const createShipment = useCreateDocumentShipmentMutation(patientId)
@@ -37,13 +41,18 @@ export default function DocumentsTab({ patientId }: { patientId: string }) {
 
   const readOnly = READ_ONLY.includes(category)
   const today = todayDateOnly()
-  const ready = isSuccess
+  const ready = isSuccess && datesQuery.isSuccess
+  const loadFailed = isError || datesQuery.isError
   const documents = data ?? []
-  const dates = Array.from(new Set(documents.map((d) => d.takenOn)))
-    .sort()
-    .reverse()
+  // Dates with files in ANY category, most recent first: shipments are per date,
+  // so the date (and its recipients) is the same on every sub-tab.
+  const dates = datesQuery.data ?? []
   // Without any date yet, the user starts directly on a new date (today).
-  const creatingDate = newDate ?? (ready && dates.length === 0 && !readOnly ? today : null)
+  // Read-only sub-tabs never create a date.
+  const creatingDate = readOnly ? null : (newDate ?? (ready && dates.length === 0 ? today : null))
+  // The date being created has no file in any category yet: recipients added
+  // to it stay pending until its first upload. Any other date ships at once.
+  const isNewDate = creatingDate !== null && !dates.includes(creatingDate)
   const activeDate = creatingDate ?? (selectedDate && dates.includes(selectedDate) ? selectedDate : (dates[0] ?? null))
   const future = activeDate !== null && activeDate > today
   const ofDate = documents.filter((d) => d.takenOn === activeDate)
@@ -58,16 +67,18 @@ export default function DocumentsTab({ patientId }: { patientId: string }) {
     dateShipments.some(
       (s) => String(s.recipient.id) === String(p.recipient.id) && (p.clinicId === undefined || s.clinic.id === p.clinicId),
     )
-  const pending: PendingRecipient[] = (
-    pendingEdited ?? (requester ? [{ recipient: requester, clinicId: undefined }] : [])
-  ).filter((p) => !shipped(p))
-
-  const changeCategory = (next: DocumentCategory) => {
-    setCategory(next)
-    setPendingEdited(null)
-    setSelectedDate(null)
-    setNewDate(null)
+  // The requester is proposed only for a new date that ships to no one yet.
+  const proposed: PendingRecipient[] =
+    requester && dateShipments.length === 0 ? [{ recipient: requester, clinicId: undefined }] : []
+  const pending: PendingRecipient[] = isNewDate
+    ? (pendingEdited && pendingEdited.date === creatingDate ? pendingEdited.list : proposed).filter((p) => !shipped(p))
+    : []
+  const setPending = (list: PendingRecipient[]) => {
+    if (creatingDate !== null) setPendingEdited({ date: creatingDate, list })
   }
+
+  // The date, the date being created and its pending recipients survive the switch.
+  const changeCategory = (next: DocumentCategory) => setCategory(next)
 
   const handleFiles = (slot: DocumentSlot) => async (files: File[]) => {
     if (files.length === 0 || activeDate === null) return
@@ -77,7 +88,7 @@ export default function DocumentsTab({ patientId }: { patientId: string }) {
     }
     const ok = await upload(files, { category, slot, takenOn: activeDate })
     if (ok) {
-      if (creatingDate !== null) {
+      if (isNewDate) {
         // The date now exists: turn each pending recipient into a shipment.
         // Failures are toasted by the mutation and never undo the upload.
         for (const p of pending) {
@@ -137,7 +148,7 @@ export default function DocumentsTab({ patientId }: { patientId: string }) {
     return (
       <div className="flex flex-col gap-4">
         {tabs}
-        {isError ? (
+        {loadFailed ? (
           <p className="text-sm text-red-700 dark:text-red-300">{t('documents.loadError')}</p>
         ) : (
           <p role="status" className="text-sm text-gray-500 dark:text-gray-400">
@@ -184,7 +195,8 @@ export default function DocumentsTab({ patientId }: { patientId: string }) {
           <button
             type="button"
             onClick={() => {
-              setPendingEdited(null)
+              // cancelling the new date drops its pending recipients
+              if (newDate !== null) setPendingEdited(null)
               setNewDate(newDate !== null ? null : today)
             }}
             className="rounded-md border border-sky-500 px-3 py-1 text-sm font-medium text-sky-600 hover:bg-sky-50 dark:text-sky-400 dark:hover:bg-gray-800"
@@ -200,18 +212,18 @@ export default function DocumentsTab({ patientId }: { patientId: string }) {
           date={activeDate}
           shipments={dateShipments}
           pending={pending}
-          creating={creatingDate !== null}
+          creating={isNewDate}
           onAddPending={(entry) => {
             const dup = pending.some(
               (p) => String(p.recipient.id) === String(entry.recipient.id) && p.clinicId === entry.clinicId,
             )
-            if (!dup) setPendingEdited([...pending, entry])
+            if (!dup) setPending([...pending, entry])
           }}
-          onRemovePending={(i) => setPendingEdited(pending.filter((_, idx) => idx !== i))}
+          onRemovePending={(i) => setPending(pending.filter((_, idx) => idx !== i))}
         />
       )}
 
-      {readOnly && dates.length === 0 && (
+      {readOnly && documents.length === 0 && (
         <p className="text-sm text-gray-500 dark:text-gray-400">{t('documents.empty')}</p>
       )}
 

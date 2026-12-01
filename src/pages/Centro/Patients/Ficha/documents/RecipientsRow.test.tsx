@@ -107,14 +107,40 @@ describe('RecipientsRow', () => {
       creating: true,
       pending: [{ recipient: { id: '10', name: 'Dr. Caio', email: 'caio@x.com' } }],
     })
-    expect(screen.getByText('Dr. Caio')).toBeInTheDocument()
+    expect(screen.getByText('Dr. Caio · clínica atual do paciente')).toBeInTheDocument()
     expect(screen.getByText('pendente')).toBeInTheDocument()
     expect(screen.getByText('Será enviado ao salvar o primeiro arquivo')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Remover destinatário Dr. Caio' }))
     expect(onRemovePending).toHaveBeenCalledWith(0)
     await pickDentist('Dra. Bia')
     fireEvent.click(screen.getByRole('button', { name: 'Adicionar' }))
-    expect(onAddPending).toHaveBeenCalledWith({ recipient: dentists[0], clinicId: undefined })
+    expect(onAddPending).toHaveBeenCalledWith({ recipient: dentists[0], clinicId: undefined, clinicName: undefined })
     expect(createMutate).not.toHaveBeenCalled()
+  })
+
+  it('pending chips show the chosen clinic, or "clínica atual do paciente" without one', () => {
+    renderRow({
+      creating: true,
+      pending: [
+        { recipient: { id: '10', name: 'Dr. Caio' } },
+        { recipient: { id: '9', name: 'Dra. Bia' }, clinicId: '4', clinicName: 'Clínica Y' },
+      ],
+    })
+    expect(screen.getByText('Dr. Caio · clínica atual do paciente')).toBeInTheDocument()
+    expect(screen.getByText('Dra. Bia · Clínica Y')).toBeInTheDocument()
+  })
+
+  it('on a new date, a chosen clinic goes to the pending entry with its name', async () => {
+    vi.mocked(useUserClinicsQuery).mockReturnValue({
+      data: [
+        { id: '3', name: 'Pessoal', personal: true },
+        { id: '4', name: 'Clínica Y', personal: false },
+      ],
+    } as never)
+    renderRow({ creating: true })
+    await pickDentist('Dra. Bia')
+    fireEvent.change(screen.getByLabelText('Clínica'), { target: { value: '4' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar' }))
+    expect(onAddPending).toHaveBeenCalledWith({ recipient: dentists[0], clinicId: '4', clinicName: 'Clínica Y' })
   })
 })

@@ -206,6 +206,7 @@
     "removeConfirm": "Remover {{name}} desta data? O que já foi enviado continua com o dentista.",
     "pending": "Será enviado ao salvar o primeiro arquivo",
     "pendingTag": "pendente",
+    "currentClinic": "clínica atual do paciente",
     "dentist": "Cirurgião dentista",
     "select": "Selecione",
     "confirm": "Adicionar",

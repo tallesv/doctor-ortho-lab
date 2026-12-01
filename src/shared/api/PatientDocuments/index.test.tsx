@@ -7,6 +7,7 @@ import { api, ApiError } from '@/client/api'
 import {
   useCreatePatientDocumentsMutation,
   useDeletePatientDocumentMutation,
+  usePatientDocumentDatesQuery,
   usePatientDocumentsQuery,
   useUpdatePatientDocumentMutation,
 } from './index'
@@ -55,6 +56,24 @@ describe('PatientDocuments api', () => {
       '/patients/3/patient_documents?acting_user_firebase_id=fb&category=photograph',
     )
     expect(result.current.data?.[0]).toMatchObject({ id: '1', patientId: '3', takenOn: '2026-01-02' })
+  })
+
+  it('lists the distinct dates of all categories, most recent first, under the documents prefix', async () => {
+    mockedApi.mockResolvedValue([
+      { id: 1, taken_on: '2026-01-02', category: 'photograph' },
+      { id: 2, taken_on: '2026-03-04', category: 'radiograph' },
+      { id: 3, taken_on: '2026-01-02', category: 'laudo' },
+    ])
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    function Wrapper({ children }: { children: ReactNode }) {
+      return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    }
+    const { result } = renderHook(() => usePatientDocumentDatesQuery('3'), { wrapper: Wrapper })
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+    expect(mockedApi).toHaveBeenCalledWith('/patients/3/patient_documents?acting_user_firebase_id=fb')
+    expect(result.current.data).toEqual(['2026-03-04', '2026-01-02'])
+    // invalidated together with the per-category lists
+    expect(queryClient.getQueryCache().findAll({ queryKey: ['patientDocuments', '3'] })).toHaveLength(1)
   })
 
   it('create posts snake_case documents silently and invalidates', async () => {

@@ -4,6 +4,7 @@ import { toast } from 'sonner'
 import DocumentsTab from './DocumentsTab'
 import { isImageUrl } from './isImageUrl'
 import {
+  usePatientDocumentDatesQuery,
   usePatientDocumentsQuery,
   useUpdatePatientDocumentMutation,
   useDeletePatientDocumentMutation,
@@ -83,6 +84,13 @@ beforeEach(() => {
     isSuccess: true,
     isError: false,
   })) as never)
+  vi.mocked(usePatientDocumentDatesQuery).mockImplementation((() => ({
+    data: Array.from(new Set(Object.values(byCategory).flatMap((docs) => (docs as { takenOn: string }[]).map((d) => d.takenOn))))
+      .sort()
+      .reverse(),
+    isSuccess: true,
+    isError: false,
+  })) as never)
   vi.mocked(useDocumentUpload).mockReturnValue({
     upload,
     busy: false,
@@ -94,6 +102,19 @@ beforeEach(() => {
     mutate: deleteMutate,
   } as never)
 })
+
+const dentists = [
+  { id: 9, name: 'Dra. Bia', email: 'bia@x.com' },
+  { id: 10, name: 'Dr. Caio', email: 'caio@x.com' },
+]
+
+async function addDentist(name: string) {
+  fireEvent.click(screen.getByRole('button', { name: 'Adicionar dentista' }))
+  fireEvent.focus(screen.getByLabelText(/Cirurgião dentista/))
+  fireEvent.click(await screen.findByRole('button', { name }))
+  fireEvent.click(screen.getByRole('button', { name: 'Adicionar' }))
+  await flushUpload()
+}
 
 // The code after `await upload(...)` runs in later microtasks/macrotasks: let it
 // finish before asserting that nothing was created.
@@ -124,6 +145,17 @@ describe('DocumentsTab', () => {
     expect(screen.getByText('Não foi possível carregar os documentos.')).toBeInTheDocument()
     expect(fileInputs(container)).toHaveLength(0)
     expect(screen.queryByRole('button', { name: /Incluir/ })).not.toBeInTheDocument()
+  })
+
+  it('on an error of the all-categories dates shows the error text and no upload inputs', () => {
+    vi.mocked(usePatientDocumentDatesQuery).mockReturnValue({
+      data: undefined,
+      isSuccess: false,
+      isError: true,
+    } as never)
+    const { container } = render(<DocumentsTab patientId="5" />)
+    expect(screen.getByText('Não foi possível carregar os documentos.')).toBeInTheDocument()
+    expect(fileInputs(container)).toHaveLength(0)
   })
 
   it('hides the date selector when a read-only category is empty', () => {
@@ -258,14 +290,20 @@ describe('DocumentsTab', () => {
     expect(upload).not.toHaveBeenCalled()
   })
 
-  it('switching sub-tab shows only that category dates', () => {
+  it('every sub-tab lists the dates of all categories and keeps the chosen date', () => {
     byCategory.photograph = [doc('1', '2026-11-10')]
     byCategory.radiograph = [doc('2', '2026-10-05', 'panoramic', 'radiograph')]
     render(<DocumentsTab patientId="5" />)
-    expect(screen.getByRole('option', { name: '10/11/2026' })).toBeInTheDocument()
+    const select = () => screen.getByLabelText('Data da inclusão do arquivo') as HTMLSelectElement
+    expect(Array.from(select().options).map((o) => o.value)).toEqual(['2026-11-10', '2026-10-05'])
+    fireEvent.change(select(), { target: { value: '2026-10-05' } })
     fireEvent.click(screen.getByRole('tab', { name: 'Radiografias' }))
-    expect(screen.getByRole('option', { name: '05/10/2026' })).toBeInTheDocument()
-    expect(screen.queryByRole('option', { name: '10/11/2026' })).not.toBeInTheDocument()
+    expect(Array.from(select().options).map((o) => o.value)).toEqual(['2026-11-10', '2026-10-05'])
+    expect(select().value).toBe('2026-10-05')
+    expect(screen.getByRole('link', { name: 'Panorâmica' })).toBeInTheDocument()
+    // a date with no radiographs shows the empty squares of that date
+    fireEvent.change(select(), { target: { value: '2026-11-10' } })
+    expect(screen.queryByRole('link', { name: 'Panorâmica' })).not.toBeInTheDocument()
   })
 
   it('files in unknown slots appear under "Outros arquivos"', () => {
@@ -344,7 +382,7 @@ describe('recipients', () => {
 
   it('a new date proposes the requesting dentist as pending and creates nothing before the upload', () => {
     render(<DocumentsTab patientId="5" />)
-    expect(screen.getByText('Dra. Bia')).toBeInTheDocument()
+    expect(screen.getByText('Dra. Bia · clínica atual do paciente')).toBeInTheDocument()
     expect(screen.getByText('pendente')).toBeInTheDocument()
     expect(createShipment).not.toHaveBeenCalled()
   })
@@ -399,5 +437,107 @@ describe('recipients', () => {
     await waitFor(() => expect(upload).toHaveBeenCalled())
     await flushUpload()
     expect(createShipment).not.toHaveBeenCalled()
+  })
+
+  it('a pending recipient without a chosen clinic shows "clínica atual do paciente"', () => {
+    render(<DocumentsTab patientId="5" />)
+    expect(screen.getByText('Dra. Bia · clínica atual do paciente')).toBeInTheDocument()
+  })
+
+  it('adding on a sub-tab with no files, on a date with files in another category, creates at once', async () => {
+    byCategory.photograph = [doc('1', '2026-11-10')]
+    vi.mocked(useOrthodontistsQuery).mockReturnValue({ data: dentists, isLoading: false } as never)
+    render(<DocumentsTab patientId="5" />)
+    fireEvent.click(screen.getByRole('tab', { name: 'Radiografias' }))
+    expect(screen.queryByText('pendente')).not.toBeInTheDocument()
+    await addDentist('Dr. Caio')
+    expect(createShipment).toHaveBeenCalledWith({ takenOn: '2026-11-10', recipientId: '10', clinicId: undefined })
+    expect(screen.queryByText('pendente')).not.toBeInTheDocument()
+
+    // the same through "Incluir novas radiografias" on that date
+    createShipment.mockClear()
+    fireEvent.click(screen.getByRole('button', { name: 'Incluir novas radiografias' }))
+    fireEvent.change(screen.getByLabelText('Nova data'), { target: { value: '2026-11-10' } })
+    expect(screen.queryByText('pendente')).not.toBeInTheDocument()
+    await addDentist('Dr. Caio')
+    expect(createShipment).toHaveBeenCalledWith({ takenOn: '2026-11-10', recipientId: '10', clinicId: undefined })
+  })
+
+  it('after removing a shipment, switching sub-tab on that date does not re-propose the requester', async () => {
+    const today = todayDateOnly()
+    byCategory.photograph = [doc('1', today)]
+    shipments = [{ ...shipment('1', today, 'Dra. Bia'), recipient: { id: '9', name: 'Dra. Bia', email: 'bia@x.com' } }]
+    const { rerender } = render(<DocumentsTab patientId="5" />)
+    expect(screen.getByText('Dra. Bia · Clínica A')).toBeInTheDocument()
+    shipments = [] // removed
+    rerender(<DocumentsTab patientId="5" />)
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Radiografias' }))
+    expect(screen.queryByText(/Dra\. Bia/)).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('tab', { name: 'Tomografias' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Incluir novas tomografias' }))
+    expect((screen.getByLabelText('Nova data') as HTMLInputElement).value).toBe(today)
+    expect(screen.queryByText(/Dra\. Bia/)).not.toBeInTheDocument()
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement
+    fireEvent.change(input, { target: { files: [new File(['a'], 'a.png')] } })
+    await waitFor(() => expect(upload).toHaveBeenCalled())
+    await flushUpload()
+    expect(createShipment).not.toHaveBeenCalled()
+  })
+
+  it('does not propose the requester for a new date that already has shipments', () => {
+    byCategory.photograph = [doc('1', '2026-11-20')]
+    shipments = [shipment('1', '2026-11-15', 'Dr. Outro')]
+    render(<DocumentsTab patientId="5" />)
+    fireEvent.click(screen.getByRole('button', { name: 'Incluir novas fotografias' }))
+    fireEvent.change(screen.getByLabelText('Nova data'), { target: { value: '2026-11-15' } })
+    expect(screen.getByText('Dr. Outro · Clínica A')).toBeInTheDocument()
+    expect(screen.queryByText(/Dra\. Bia/)).not.toBeInTheDocument()
+  })
+
+  it('pending survives a sub-tab switch and is created after the first upload of the date', async () => {
+    vi.mocked(useOrthodontistsQuery).mockReturnValue({ data: dentists, isLoading: false } as never)
+    byCategory.photograph = [doc('1', '2026-11-20')]
+    render(<DocumentsTab patientId="5" />)
+    fireEvent.click(screen.getByRole('button', { name: 'Incluir novas fotografias' }))
+    fireEvent.change(screen.getByLabelText('Nova data'), { target: { value: '2026-11-15' } })
+    await addDentist('Dr. Caio')
+    expect(createShipment).not.toHaveBeenCalled()
+    expect(screen.getAllByText('pendente')).toHaveLength(2)
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Radiografias' }))
+    expect((screen.getByLabelText('Nova data') as HTMLInputElement).value).toBe('2026-11-15')
+    expect(screen.getByText('Dra. Bia · clínica atual do paciente')).toBeInTheDocument()
+    expect(screen.getByText('Dr. Caio · clínica atual do paciente')).toBeInTheDocument()
+
+    fireEvent.change(screen.getByLabelText('Panorâmica'), { target: { files: [new File(['a'], 'a.png')] } })
+    await waitFor(() => expect(createShipment).toHaveBeenCalledTimes(2))
+    expect(createShipment.mock.calls.map((c) => c[0].recipientId)).toEqual(['9', '10'])
+    expect(createShipment.mock.calls.every((c) => c[0].takenOn === '2026-11-15')).toBe(true)
+  })
+
+  it('cancelling the new date drops its pending recipients', async () => {
+    vi.mocked(useOrthodontistsQuery).mockReturnValue({ data: dentists, isLoading: false } as never)
+    byCategory.photograph = [doc('1', '2026-11-20')]
+    render(<DocumentsTab patientId="5" />)
+    fireEvent.click(screen.getByRole('button', { name: 'Incluir novas fotografias' }))
+    fireEvent.change(screen.getByLabelText('Nova data'), { target: { value: '2026-11-15' } })
+    await addDentist('Dr. Caio')
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Incluir novas fotografias' }))
+    fireEvent.change(screen.getByLabelText('Nova data'), { target: { value: '2026-11-15' } })
+    expect(screen.queryByText(/Dr\. Caio/)).not.toBeInTheDocument()
+    expect(screen.getByText('Dra. Bia · clínica atual do paciente')).toBeInTheDocument()
+  })
+
+  it('the Relatórios row shows for a date that only has photos', () => {
+    byCategory.photograph = [doc('1', '2026-11-10')]
+    shipments = [shipment('1', '2026-11-10', 'Dra. Bia')]
+    render(<DocumentsTab patientId="5" />)
+    fireEvent.click(screen.getByRole('tab', { name: 'Relatórios' }))
+    expect(screen.getByText('Enviar a cirurgião dentista')).toBeInTheDocument()
+    expect(screen.getByText('Dra. Bia · Clínica A')).toBeInTheDocument()
+    expect((screen.getByLabelText('Data da inclusão do arquivo') as HTMLSelectElement).value).toBe('2026-11-10')
+    expect(screen.getAllByText('Aguardando envio')).toHaveLength(5)
   })
 })

@@ -11,8 +11,13 @@ import AddRecipient from './AddRecipient'
 
 export interface PendingRecipient {
   recipient: { id: string | number; name: string; email?: string | null }
-  /** undefined: the API uses the dentist's personal clinic. */
+  /**
+   * undefined: the API uses the record the patient already has in one of the
+   * dentist's clinics, or else the personal clinic ("clínica atual do paciente").
+   */
   clinicId?: string
+  /** Name of the chosen clinic, for the chip. */
+  clinicName?: string
 }
 
 interface Props {
@@ -64,7 +69,7 @@ export default function RecipientsRow({
         {creating &&
           pending.map((p, i) => (
             <span key={`${p.recipient.id}-${i}`} className={`${chip} border border-dashed border-gray-400`}>
-              {p.recipient.name}
+              {`${p.recipient.name} · ${p.clinicName ?? t('shipments.currentClinic')}`}
               <span className="text-xs text-gray-500 dark:text-gray-400">{t('shipments.pendingTag')}</span>
               <button
                 type="button"
@@ -93,9 +98,9 @@ export default function RecipientsRow({
         <AddRecipient
           busy={create.isPending}
           onCancel={() => setAdding(false)}
-          onSubmit={async (recipient, clinicId) => {
+          onSubmit={async (recipient, clinicId, clinicName) => {
             if (creating) {
-              onAddPending({ recipient, clinicId })
+              onAddPending({ recipient, clinicId, clinicName })
               setAdding(false)
               return
             }

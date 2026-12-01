@@ -7,7 +7,8 @@ import type { RealUser } from '@/@types'
 
 interface Props {
   busy?: boolean
-  onSubmit: (recipient: RealUser, clinicId: string | undefined) => void
+  /** `clinicId`/`clinicName` only when the dentist has more than one clinic to choose from. */
+  onSubmit: (recipient: RealUser, clinicId: string | undefined, clinicName: string | undefined) => void
   onCancel: () => void
 }
 
@@ -58,7 +59,9 @@ export default function AddRecipient({ busy, onSubmit, onCancel }: Props) {
       <button
         type="button"
         disabled={!recipient || busy}
-        onClick={() => recipient && onSubmit(recipient, effectiveClinic)}
+        onClick={() =>
+          recipient && onSubmit(recipient, effectiveClinic, clinics.find((c) => c.id === effectiveClinic)?.name)
+        }
         className="rounded-md bg-sky-500 px-3 py-2 text-sm font-medium text-white hover:bg-sky-600 disabled:opacity-50"
       >
         {t('shipments.confirm')}

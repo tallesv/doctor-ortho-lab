@@ -12,6 +12,7 @@ export const patientDocumentKeys = {
   list: (patientId: string | undefined, category: DocumentCategory) =>
     ['patientDocuments', patientId, category] as const,
   all: (patientId: string | undefined) => ['patientDocuments', patientId] as const,
+  dates: (patientId: string | undefined) => ['patientDocuments', patientId, 'dates'] as const,
 }
 
 /** Mensagem da API (`errors` ou `error`) ou o texto de reserva. */
@@ -32,6 +33,27 @@ export function usePatientDocumentsQuery(patientId: string | undefined, category
     queryFn: async () => {
       const data = await api<unknown>(withActor(`/patients/${patientId}/patient_documents`, actor, { category }))
       return keysToCamelCase<PatientDocument[]>(data)
+    },
+  })
+}
+
+/**
+ * Datas de inclusão (`takenOn`) com algum documento, em qualquer categoria, da
+ * mais recente para a mais antiga. O envio ao dentista é por data, não por
+ * categoria: é isso que diz se uma data já existe. Invalidada junto com as
+ * listas por categoria (mesmo prefixo).
+ */
+export function usePatientDocumentDatesQuery(patientId: string | undefined) {
+  const actor = useAuth().user?.uid
+  return useQuery({
+    queryKey: patientDocumentKeys.dates(patientId),
+    enabled: Boolean(actor && patientId),
+    queryFn: async () => {
+      const data = await api<unknown>(withActor(`/patients/${patientId}/patient_documents`, actor))
+      const documents = keysToCamelCase<PatientDocument[]>(data)
+      return Array.from(new Set(documents.map((d) => d.takenOn)))
+        .sort()
+        .reverse()
     },
   })
 }
