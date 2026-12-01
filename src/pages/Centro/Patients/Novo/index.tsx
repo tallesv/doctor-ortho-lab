@@ -17,6 +17,7 @@ function NewPatientContent({ clinicId }: { clinicId: string }) {
 
   return (
     <CenterPatientForm
+      clinicId={clinicId}
       defaultValues={emptyCenterPatientFormValues}
       submitLabel={t('new.submit')}
       onSubmit={handleSubmit}

@@ -112,6 +112,12 @@ describe('CenterPatients api', () => {
       expect(person).toMatchObject({ id: '4', patientIdsInMyClinics: [2] })
     })
 
+    it('scopes the lookup to the form clinic when given', async () => {
+      mockedApi.mockResolvedValue({ id: 4, name: 'M', patient_phones: [], patient_ids_in_my_clinics: [] })
+      await lookupPersonByCpf('52998224725', 'fb', '9')
+      expect(mockedApi).toHaveBeenCalledWith('/people/lookup?cpf=52998224725&acting_user_firebase_id=fb&clinic_id=9')
+    })
+
     it('returns null on 404', async () => {
       mockedApi.mockRejectedValue(new ApiError(404, 'nf'))
       expect(await lookupPersonByCpf('52998224725', 'fb')).toBeNull()

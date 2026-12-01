@@ -17,18 +17,29 @@ import PhonesField from './PhonesField'
 import {
   centerPatientSchema,
   fromLookup,
+  lockedFromLookup,
+  mergeLookup,
   toPatientInput,
   type CenterPatientFormValues,
 } from './patientFormValues'
+import { LOCKED_FIELD, type FieldLock } from './fieldLock'
 
 interface CenterPatientFormProps {
+  /** Clínica do formulário: o lookup por CPF só aponta ficha existente nela. */
+  clinicId?: string
   defaultValues: CenterPatientFormValues
   original?: CenterPatient
   submitLabel: string
   onSubmit: (input: ReturnType<typeof toPatientInput>) => Promise<unknown> | void
 }
 
-type CpfLookupState = { cpf: string; existingPatientId: number | null } | null
+type CpfLookupState = {
+  cpf: string
+  existingPatientId: number | null
+  locked: ReturnType<typeof lockedFromLookup>
+} | null
+
+const digits = (v: string) => v.replace(/\D/g, '')
 
 function ageFrom(birthdate: string): number | null {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(birthdate)
@@ -41,6 +52,7 @@ function ageFrom(birthdate: string): number | null {
 }
 
 export default function CenterPatientForm({
+  clinicId,
   defaultValues,
   original,
   submitLabel,
@@ -81,11 +93,17 @@ export default function CenterPatientForm({
     lastLookedUp.current = cpf
     setLookup(null)
     try {
-      const person = await lookupPersonByCpf(cpf, user.uid)
+      const person = await lookupPersonByCpf(cpf, user.uid, clinicId)
       if (lastLookedUp.current !== cpf) return
       if (!person) return
-      reset({ ...getValues(), ...fromLookup(person), cpf })
-      setLookup({ cpf, existingPatientId: person.patientIdsInMyClinics[0] ?? null })
+      // não apaga o que foi digitado onde a pessoa está em branco (nem o "Indicado por")
+      const fromPerson = fromLookup(person)
+      reset(mergeLookup(getValues(), fromPerson))
+      setLookup({
+        cpf,
+        existingPatientId: person.patientIdsInMyClinics?.[0] ?? null,
+        locked: lockedFromLookup(fromPerson),
+      })
     } catch {
       // A failed lookup must not block the registration; the backend validates anyway.
       lastLookedUp.current = null
@@ -103,6 +121,18 @@ export default function CenterPatientForm({
   const cpfField = register('cpf')
   const required = (label: string) => `${label} *`
   const blocked = lookup?.existingPatientId != null
+  // O que a pessoa encontrada já tem fica só-leitura: o backend só preenche
+  // campos vazios, então uma correção aqui seria descartada em silêncio.
+  const isLocked: FieldLock = (path) => lookup?.locked.fields.has(path) ?? false
+  const lock = (path: string) => (isLocked(path) ? { readOnly: true, className: LOCKED_FIELD } : {})
+
+  // Outro CPF (ou CPF apagado): volta a ser um cadastro novo, tudo editável.
+  function handleCpfChange(value: string) {
+    if (lookup && digits(value) !== digits(lookup.cpf)) {
+      setLookup(null)
+      lastLookedUp.current = null
+    }
+  }
 
   return (
     <FormProvider {...methods}>
@@ -110,6 +140,7 @@ export default function CenterPatientForm({
         {lookup && (
           <div role="status" className="rounded-lg border border-sky-300 bg-sky-50 p-3 text-sm text-sky-900 dark:border-sky-700 dark:bg-sky-950 dark:text-sky-100">
             <p>{t('form.banner.found')}</p>
+            <p className="mt-1">{t('form.banner.locked')}</p>
             {blocked && (
               <p className="mt-1">
                 {t('form.banner.alreadyInClinic')}{' '}
@@ -148,8 +179,13 @@ export default function CenterPatientForm({
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
-          <Input label={required(t('form.name'))} error={tError(errors.name?.message)} {...register('name')} />
-          <Input label={t('form.socialName')} {...register('socialName')} />
+          <Input
+            label={required(t('form.name'))}
+            error={tError(errors.name?.message)}
+            {...register('name')}
+            {...lock('name')}
+          />
+          <Input label={t('form.socialName')} {...register('socialName')} {...lock('socialName')} />
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
@@ -160,6 +196,7 @@ export default function CenterPatientForm({
                 label={required(t('form.birthdate'))}
                 error={tError(errors.birthdate?.message)}
                 {...register('birthdate')}
+                {...lock('birthdate')}
               />
             </div>
             {age !== null && (
@@ -170,12 +207,16 @@ export default function CenterPatientForm({
             label={required(t('form.cpf'))}
             error={tError(errors.cpf?.message)}
             {...cpfField}
+            onChange={(event) => {
+              void cpfField.onChange(event)
+              handleCpfChange(event.target.value)
+            }}
             onBlur={(event) => {
               void cpfField.onBlur(event)
               void handleCpfBlur()
             }}
           />
-          <Input label={t('form.rg')} {...register('rg')} />
+          <Input label={t('form.rg')} {...register('rg')} {...lock('rg')} />
           <NativeSelect
             label={required(t('form.gender'))}
             error={tError(errors.gender?.message)}
@@ -185,14 +226,15 @@ export default function CenterPatientForm({
               { value: 'Feminino', label: t('form.genderFemale') },
             ]}
             {...register('gender')}
+            disabled={isLocked('gender')}
           />
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
           <Input label={t('form.indicatedBy')} {...register('indicatedBy')} />
-          <Input label={t('form.profession')} {...register('profession')} />
-          <Input label={t('form.maritalStatus')} {...register('maritalStatus')} />
-          <Input label={t('form.education')} {...register('education')} />
+          <Input label={t('form.profession')} {...register('profession')} {...lock('profession')} />
+          <Input label={t('form.maritalStatus')} {...register('maritalStatus')} {...lock('maritalStatus')} />
+          <Input label={t('form.education')} {...register('education')} {...lock('education')} />
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
@@ -201,6 +243,7 @@ export default function CenterPatientForm({
               label={required(t('form.address'))}
               error={tError(errors.address?.message)}
               {...register('address')}
+              {...lock('address')}
             />
           </div>
           <Input
@@ -208,12 +251,13 @@ export default function CenterPatientForm({
             label={required(t('form.email'))}
             error={tError(errors.email?.message)}
             {...register('email')}
+            {...lock('email')}
           />
-          <PhonesField />
+          <PhonesField lockedCount={lookup?.locked.phones ?? 0} />
         </div>
 
-        <ParentFields parent="father" />
-        <ParentFields parent="mother" />
+        <ParentFields parent="father" isLocked={isLocked} />
+        <ParentFields parent="mother" isLocked={isLocked} />
         {errors.responsible?.message && (
           <p role="alert" className="text-xs text-red-500">
             {tError(errors.responsible.message)}

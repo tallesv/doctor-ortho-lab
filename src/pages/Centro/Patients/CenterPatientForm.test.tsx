@@ -24,6 +24,7 @@ function renderForm(onSubmit = vi.fn()) {
   render(
     <MemoryRouter>
       <CenterPatientForm
+        clinicId="9"
         defaultValues={emptyCenterPatientFormValues}
         submitLabel="Cadastrar"
         onSubmit={onSubmit}
@@ -124,7 +125,7 @@ describe('CenterPatientForm', () => {
     await userEvent.type(screen.getByLabelText(/^CPF \*/), VALID_CPF)
     await userEvent.tab()
     expect(await screen.findByText('Paciente já cadastrado. Os dados foram preenchidos.')).toBeInTheDocument()
-    expect(mockedLookup).toHaveBeenCalledWith(VALID_CPF, 'center-uid')
+    expect(mockedLookup).toHaveBeenCalledWith(VALID_CPF, 'center-uid', '9')
     await waitFor(() => expect(screen.getByLabelText(/^Nome \*/)).toHaveValue('Maria Existente'))
     expect(screen.getByRole('button', { name: 'Cadastrar' })).toBeEnabled()
   })
@@ -211,5 +212,75 @@ describe('CenterPatientForm', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Cadastrar' }))
     expect(await screen.findByText('O responsável não pode estar como "Não informado"')).toBeInTheDocument()
     expect(onSubmit).not.toHaveBeenCalled()
+  })
+  const LOCKED_HINT = 'Dados já cadastrados ficam bloqueados — para alterar, edite na ficha depois de salvar.'
+
+  async function lookUp() {
+    await userEvent.type(screen.getByLabelText(/^CPF \*/), VALID_CPF)
+    await userEvent.tab()
+    await screen.findByText(LOCKED_HINT)
+  }
+
+  it('locks the fields the found person already has and keeps the blank ones editable', async () => {
+    mockedLookup.mockResolvedValue(lookupPerson([]))
+    renderForm()
+    await userEvent.type(screen.getByLabelText('Nome social'), 'Mari')
+    await userEvent.type(screen.getByLabelText('Indicado por'), 'Dr. Indicação')
+    await lookUp()
+
+    const name = screen.getByLabelText(/^Nome \*/)
+    expect(name).toHaveValue('Maria Existente')
+    expect(name).toHaveAttribute('readonly')
+    expect(screen.getByLabelText(/^E-mail \*/)).toHaveAttribute('readonly')
+    expect(screen.getByLabelText(/^Sexo \*/)).toBeDisabled()
+    // blank on the person: still editable, and what was typed survives the lookup
+    expect(screen.getByLabelText('Nome social')).toHaveValue('Mari')
+    expect(screen.getByLabelText('Nome social')).not.toHaveAttribute('readonly')
+    expect(screen.getByLabelText('Indicado por')).toHaveValue('Dr. Indicação')
+    expect(screen.getByLabelText('Profissão')).not.toHaveAttribute('readonly')
+    expect(screen.getByLabelText('Nome da mãe')).not.toHaveAttribute('readonly')
+
+    // the person's phone is read-only and cannot be removed; new ones can be added
+    const phone = screen.getByLabelText('Número')
+    expect(phone).toHaveValue('11999990000')
+    expect(phone).toHaveAttribute('readonly')
+    expect(screen.getByRole('button', { name: 'Remover telefone 1' })).toBeDisabled()
+    await userEvent.click(screen.getByRole('button', { name: 'Adicionar telefone' }))
+    const added = screen.getAllByLabelText('Número')[1]
+    expect(added).not.toHaveAttribute('readonly')
+    expect(screen.getByRole('button', { name: 'Remover telefone 2' })).toBeEnabled()
+  })
+
+  it('unlocks everything when the CPF changes', async () => {
+    mockedLookup.mockResolvedValue(lookupPerson([]))
+    renderForm()
+    await lookUp()
+    const cpf = screen.getByLabelText(/^CPF \*/)
+    await userEvent.clear(cpf)
+    await userEvent.type(cpf, '111.444.777-35')
+
+    expect(screen.queryByText(LOCKED_HINT)).not.toBeInTheDocument()
+    expect(screen.getByLabelText(/^Nome \*/)).not.toHaveAttribute('readonly')
+    expect(screen.getByLabelText(/^Sexo \*/)).toBeEnabled()
+    expect(screen.getByLabelText('Número')).not.toHaveAttribute('readonly')
+  })
+
+  it('still submits the locked values', async () => {
+    mockedLookup.mockResolvedValue(lookupPerson([]))
+    const onSubmit = renderForm()
+    await lookUp()
+    await userEvent.click(screen.getByLabelText(/^Cirurgião dentista \*/))
+    await userEvent.click(await screen.findByRole('button', { name: 'Dra. Ana Souza' }))
+    await userEvent.type(screen.getByLabelText(/^Ordem de serviço/), 'OS-1')
+    await userEvent.click(screen.getByRole('button', { name: 'Cadastrar' }))
+
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1))
+    expect(onSubmit.mock.calls[0][0]).toMatchObject({
+      name: 'Maria Existente',
+      gender: 'Feminino',
+      email: 'maria@x.com',
+      cpf: VALID_CPF,
+      patient_phones_attributes: [{ number: '11999990000', label: 'celular' }],
+    })
   })
 })

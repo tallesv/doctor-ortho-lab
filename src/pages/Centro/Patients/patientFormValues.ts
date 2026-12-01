@@ -172,10 +172,12 @@ export function toFormValues(patient: CenterPatient): CenterPatientFormValues {
     requestingDentistId: patient.requestingDentist?.id ?? '',
     registrationNumber: patient.registrationNumber ?? '',
     ...personValues(patient),
+    // Sem rótulo continua sem rótulo (''): virar 'celular' reescreveria o
+    // telefone compartilhado a cada save e marcaria o centro como quem alterou.
     phones: patient.patientPhones.map((p) => ({
       id: p.id,
       number: p.number,
-      label: p.label ?? 'celular',
+      label: p.label ?? '',
     })),
   }
 }
@@ -183,13 +185,74 @@ export function toFormValues(patient: CenterPatient): CenterPatientFormValues {
 /**
  * Dados pessoais de uma pessoa já cadastrada por outra clínica, para pré-preencher
  * o formulário. Os telefones entram sem id: o backend só acrescenta os números
- * que a pessoa ainda não tem.
+ * que a pessoa ainda não tem. Ficam de fora o CPF (vale o digitado) e o
+ * "Indicado por", que é da ficha de cada clínica e o lookup não devolve.
  */
 export function fromLookup(person: PersonLookup): Partial<CenterPatientFormValues> {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { cpf, indicatedBy, ...values } = personValues(person)
   return {
-    ...personValues(person),
-    phones: person.patientPhones.map((p) => ({ number: p.number, label: p.label ?? 'celular' })),
+    ...values,
+    phones: person.patientPhones.map((p) => ({ number: p.number, label: p.label ?? '' })),
   }
+}
+
+const digits = (v: string) => v.replace(/\D/g, '')
+const PARENT_KEYS = ['name', 'profession', 'phone', 'email', 'cpf'] as const
+
+/**
+ * Junta o lookup ao que já está no formulário: o dado da pessoa vence; o que
+ * ela tem em branco mantém o que o usuário digitou. Telefones: os da pessoa
+ * primeiro, depois os digitados que ela não tem (comparando só os dígitos).
+ */
+export function mergeLookup(
+  current: CenterPatientFormValues,
+  lookup: Partial<CenterPatientFormValues>,
+): CenterPatientFormValues {
+  const merged: CenterPatientFormValues = { ...current }
+  const target = merged as Record<string, unknown>
+  for (const [key, value] of Object.entries(lookup)) {
+    if (key === 'phones' || key === 'father' || key === 'mother') continue
+    if (typeof value === 'string' && value !== '') target[key] = value
+  }
+  for (const p of ['father', 'mother'] as const) {
+    const from = lookup[p]
+    if (!from) continue
+    const base = current[p]
+    const hasData = PARENT_KEYS.some((k) => from[k] !== '')
+    merged[p] = {
+      notInformed: hasData ? false : base.notInformed,
+      name: from.name || base.name,
+      profession: from.profession || base.profession,
+      phone: from.phone || base.phone,
+      email: from.email || base.email,
+      cpf: from.cpf || base.cpf,
+    }
+  }
+  const known = new Set((lookup.phones ?? []).map((p) => digits(p.number)))
+  const extra = current.phones.filter((p) => digits(p.number) !== '' && !known.has(digits(p.number)))
+  const phones = [...(lookup.phones ?? []), ...extra]
+  if (phones.length) merged.phones = phones
+  return merged
+}
+
+/**
+ * O que a pessoa encontrada já tem fica só-leitura no cadastro (o backend só
+ * preenche campos vazios, então editar ali seria descartado em silêncio):
+ * os caminhos dos campos preenchidos e quantos telefones (os primeiros da
+ * lista, ver mergeLookup) são dela.
+ */
+export function lockedFromLookup(lookup: Partial<CenterPatientFormValues>): { fields: Set<string>; phones: number } {
+  const fields = new Set<string>()
+  for (const [key, value] of Object.entries(lookup)) {
+    if (typeof value === 'string' && value !== '') fields.add(key)
+  }
+  for (const p of ['father', 'mother'] as const) {
+    const from = lookup[p]
+    if (!from) continue
+    for (const k of PARENT_KEYS) if (from[k] !== '') fields.add(`${p}.${k}`)
+  }
+  return { fields, phones: lookup.phones?.length ?? 0 }
 }
 
 const orNull = (v: string) => (v === '' ? null : v)

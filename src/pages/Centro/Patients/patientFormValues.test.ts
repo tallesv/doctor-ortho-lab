@@ -4,6 +4,8 @@ import {
   centerPatientSchema,
   emptyCenterPatientFormValues,
   fromLookup,
+  lockedFromLookup,
+  mergeLookup,
   toFormValues,
   toPatientInput,
   type CenterPatientFormValues,
@@ -161,7 +163,15 @@ describe('toFormValues', () => {
     expect(values.responsible).toBe('mother')
     expect(values.phones).toEqual([
       { id: '11', number: '1111', label: 'celular' },
-      { id: '12', number: '2222', label: 'celular' },
+      { id: '12', number: '2222', label: '' },
+    ])
+  })
+
+  it('keeps a phone without label unlabeled, so saving does not rewrite the shared phone', () => {
+    const input = toPatientInput(toFormValues(patient), patient)
+    expect(input.patient_phones_attributes).toEqual([
+      { id: 11, number: '1111', label: 'celular' },
+      { id: 12, number: '2222', label: null },
     ])
   })
 })
@@ -179,10 +189,72 @@ describe('fromLookup', () => {
     expect(values.name).toBe('Maria Silva')
     expect(values.phones).toEqual([
       { number: '1111', label: 'celular' },
-      { number: '2222', label: 'celular' },
+      { number: '2222', label: '' },
     ])
     expect(values).not.toHaveProperty('registrationNumber')
     expect(values).not.toHaveProperty('requestingDentistId')
+    // per-clinic / typed fields the lookup never returns
+    expect(values).not.toHaveProperty('indicatedBy')
+    expect(values).not.toHaveProperty('cpf')
+  })
+})
+
+const lookupOf = (overrides: Partial<CenterPatient> = {}) =>
+  ({
+    ...patient,
+    ...overrides,
+    id: '4',
+    updatedAt: null,
+    updatedBy: null,
+    patientIdsInMyClinics: [],
+  }) as unknown as PersonLookup
+
+describe('mergeLookup', () => {
+  it('lets the person data win and keeps what the user typed where the person is blank', () => {
+    const current: CenterPatientFormValues = {
+      ...valid,
+      name: 'Digitado',
+      socialName: 'Mari',
+      indicatedBy: 'Dr. Indicação',
+      cpf: '529.982.247-25',
+      father: { ...valid.father, name: 'Pai Digitado' },
+      phones: [
+        { number: '11-11', label: 'celular' },
+        { number: '11 9876-5432', label: 'recado' },
+        { number: '', label: 'celular' },
+      ],
+    }
+    const merged = mergeLookup(current, fromLookup(lookupOf()))
+    expect(merged.name).toBe('Maria Silva')
+    expect(merged.socialName).toBe('Mari')
+    expect(merged.indicatedBy).toBe('Dr. Indicação')
+    expect(merged.cpf).toBe('529.982.247-25')
+    expect(merged.mother.name).toBe('Ana')
+    expect(merged.father.name).toBe('Pai Digitado')
+    expect(merged.registrationNumber).toBe('A-1')
+    // person phones first; typed numbers the person lacks (by digits) stay, blanks go
+    expect(merged.phones).toEqual([
+      { number: '1111', label: 'celular' },
+      { number: '2222', label: '' },
+      { number: '11 9876-5432', label: 'recado' },
+    ])
+  })
+
+  it('keeps a parent marked "Não informado" when the person has no data for that parent', () => {
+    const current = { ...valid, father: { ...valid.father, notInformed: true } }
+    const merged = mergeLookup(current, fromLookup(lookupOf()))
+    expect(merged.father.notInformed).toBe(true)
+    expect(merged.mother.notInformed).toBe(false)
+  })
+})
+
+describe('lockedFromLookup', () => {
+  it('locks only the fields the person already has, and counts their phones', () => {
+    const locked = lockedFromLookup(fromLookup(lookupOf()))
+    expect([...locked.fields].sort()).toEqual(
+      ['address', 'birthdate', 'email', 'gender', 'mother.cpf', 'mother.name', 'name', 'responsible'].sort(),
+    )
+    expect(locked.phones).toBe(2)
   })
 })
 

@@ -58,7 +58,8 @@
     "banner": {
       "found": "Paciente já cadastrado. Os dados foram preenchidos.",
       "alreadyInClinic": "Este paciente já está cadastrado na sua clínica.",
-      "open": "Abrir ficha"
+      "open": "Abrir ficha",
+      "locked": "Dados já cadastrados ficam bloqueados — para alterar, edite na ficha depois de salvar."
     },
     "errors": {
       "required": "Campo obrigatório",

@@ -8,8 +8,18 @@ import { useCenterClinicQuery, useCreateCenterPatientMutation } from '@/shared/a
 vi.mock('@/config/firebase', () => ({ auth: { currentUser: null } }))
 vi.mock('@/shared/api/CenterPatients')
 vi.mock('../CenterPatientForm', () => ({
-  default: ({ onSubmit, submitLabel }: { onSubmit: (i: unknown) => Promise<unknown>; submitLabel: string }) => (
-    <button onClick={() => void onSubmit({ name: 'Maria' })}>{submitLabel}</button>
+  default: ({
+    onSubmit,
+    submitLabel,
+    clinicId,
+  }: {
+    onSubmit: (i: unknown) => Promise<unknown>
+    submitLabel: string
+    clinicId?: string
+  }) => (
+    <button data-clinic={clinicId} onClick={() => void onSubmit({ name: 'Maria' })}>
+      {submitLabel}
+    </button>
   ),
 }))
 
@@ -41,6 +51,8 @@ describe('NewCenterPatientPage', () => {
     const mutateAsync = vi.fn().mockResolvedValue({ id: '42' })
     mockedCreate.mockReturnValue({ mutateAsync } as never)
     renderPage()
+    // the CPF lookup is scoped to the center clinic
+    expect(screen.getByRole('button', { name: 'Cadastrar' })).toHaveAttribute('data-clinic', '9')
     await userEvent.click(screen.getByRole('button', { name: 'Cadastrar' }))
     expect(mockedCreate).toHaveBeenCalledWith('9')
     expect(mutateAsync).toHaveBeenCalledWith({ name: 'Maria' })

@@ -109,13 +109,19 @@ export function useUpdateCenterPatientMutation(id: string) {
   })
 }
 
+/**
+ * `clinicId` (a clínica do formulário) restringe `patientIdsInMyClinics` à ficha
+ * dessa clínica: quem é de várias clínicas não é barrado por uma ficha de outra.
+ */
 export async function lookupPersonByCpf(
   cpf: string,
   actorFirebaseId: string,
+  clinicId?: string,
 ): Promise<PersonLookup | null> {
   try {
+    const clinic = clinicId ? `&clinic_id=${encodeURIComponent(clinicId)}` : ''
     const data = await api<unknown>(
-      `/people/lookup?cpf=${encodeURIComponent(cpf)}&acting_user_firebase_id=${encodeURIComponent(actorFirebaseId)}`,
+      `/people/lookup?cpf=${encodeURIComponent(cpf)}&acting_user_firebase_id=${encodeURIComponent(actorFirebaseId)}${clinic}`,
     )
     return keysToCamelCase<PersonLookup>(data)
   } catch (error) {

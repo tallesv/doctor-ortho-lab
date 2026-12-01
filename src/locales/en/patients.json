@@ -58,7 +58,8 @@
     "banner": {
       "found": "Patient already registered. The data was filled in.",
       "alreadyInClinic": "This patient is already registered in your clinic.",
-      "open": "Open record"
+      "open": "Open record",
+      "locked": "Data already on file is locked — to change it, edit the record after saving."
     },
     "errors": {
       "required": "Required field",

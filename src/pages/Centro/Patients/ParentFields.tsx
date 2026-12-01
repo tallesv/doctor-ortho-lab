@@ -1,33 +1,46 @@
 import { useFormContext } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import Input from '@/components/Form/Input'
+import { LOCKED_FIELD, type FieldLock } from './fieldLock'
 import type { CenterPatientFormValues } from './patientFormValues'
 
 const CHECKBOX = 'h-4 w-4 accent-sky-500'
 const CHECKBOX_LABEL = 'flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300'
 
-export default function ParentFields({ parent }: { parent: 'father' | 'mother' }) {
+const PARENT_KEYS = ['name', 'profession', 'phone', 'email', 'cpf'] as const
+
+export default function ParentFields({
+  parent,
+  isLocked = () => false,
+}: {
+  parent: 'father' | 'mother'
+  /** campos travados pelo lookup por CPF (dados que a pessoa já tem) */
+  isLocked?: FieldLock
+}) {
   const { t } = useTranslation('patients')
   const { register, watch, setValue, formState } = useFormContext<CenterPatientFormValues>()
   const tError = (message?: string) => (message ? t(message as never) : undefined)
   const notInformed = watch(`${parent}.notInformed`)
   const isResponsible = watch('responsible') === parent
   const errors = formState.errors[parent]
+  // com algum dado já cadastrado, "Não informado" apagaria o que está travado
+  const anyLocked = PARENT_KEYS.some((key) => isLocked(`${parent}.${key}`))
 
   function handleNotInformed(checked: boolean) {
     if (!checked) return
-    for (const key of ['name', 'profession', 'phone', 'email', 'cpf'] as const) {
+    for (const key of PARENT_KEYS) {
       setValue(`${parent}.${key}`, '')
     }
     if (isResponsible) setValue('responsible', '')
   }
 
-  const field = (key: 'name' | 'profession' | 'phone' | 'email' | 'cpf') => ({
+  const field = (key: (typeof PARENT_KEYS)[number]) => ({
     id: `${parent}-${key}`,
     label: t(`form.parent.${parent}.${key}`),
     disabled: notInformed,
     error: tError(errors?.[key]?.message),
     ...register(`${parent}.${key}`),
+    ...(isLocked(`${parent}.${key}`) && { readOnly: true, className: LOCKED_FIELD }),
   })
 
   return (
@@ -43,6 +56,7 @@ export default function ParentFields({ parent }: { parent: 'father' | 'mother' }
             {...register(`${parent}.notInformed`, {
               onChange: (event) => handleNotInformed(event.target.checked),
             })}
+            disabled={anyLocked}
           />
           {t('form.parent.notInformed')}
         </label>
@@ -51,7 +65,7 @@ export default function ParentFields({ parent }: { parent: 'father' | 'mother' }
             type="checkbox"
             data-responsible
             className={CHECKBOX}
-            disabled={notInformed}
+            disabled={notInformed || isLocked('responsible')}
             checked={isResponsible}
             onChange={(event) =>
               setValue('responsible', event.target.checked ? parent : '', { shouldValidate: formState.isSubmitted })

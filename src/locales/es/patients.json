@@ -58,7 +58,8 @@
     "banner": {
       "found": "Paciente ya registrado. Los datos fueron completados.",
       "alreadyInClinic": "Este paciente ya está registrado en su clínica.",
-      "open": "Abrir ficha"
+      "open": "Abrir ficha",
+      "locked": "Los datos ya registrados quedan bloqueados — para cambiarlos, edite la ficha después de guardar."
     },
     "errors": {
       "required": "Campo obligatorio",
