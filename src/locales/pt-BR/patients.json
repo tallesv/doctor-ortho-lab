@@ -1,0 +1,17 @@
+{
+  "toast": {
+    "created": "Paciente cadastrado",
+    "updated": "Paciente atualizado",
+    "saveFailed": "Não foi possível salvar o paciente"
+  },
+  "form": {
+    "errors": {
+      "required": "Campo obrigatório",
+      "invalidEmail": "E-mail inválido",
+      "futureDate": "A data não pode ser futura",
+      "invalidCpf": "CPF inválido",
+      "phoneRequired": "Informe ao menos um telefone",
+      "parentCpfRequired": "Informe o CPF do responsável"
+    }
+  }
+}

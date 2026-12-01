@@ -1,0 +1,17 @@
+{
+  "toast": {
+    "created": "Patient registered",
+    "updated": "Patient updated",
+    "saveFailed": "Could not save the patient"
+  },
+  "form": {
+    "errors": {
+      "required": "Required field",
+      "invalidEmail": "Invalid email",
+      "futureDate": "The date cannot be in the future",
+      "invalidCpf": "Invalid CPF",
+      "phoneRequired": "Enter at least one phone",
+      "parentCpfRequired": "Enter the guardian's CPF"
+    }
+  }
+}
