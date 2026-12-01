@@ -76,7 +76,8 @@ function PatientRecord({ patient }: { patient: CenterPatient }) {
 
           <CenterPatientForm
             // Remount with fresh values after a save refetches the record.
-            key={patient.personUpdatedAt ?? patient.id}
+            // phone ids too: adding a phone may not touch the person's updated_at
+            key={`${patient.personUpdatedAt ?? patient.id}:${patient.patientPhones.map((p) => p.id).join(',')}`}
             defaultValues={toFormValues(patient)}
             original={patient}
             submitLabel={t('record.save')}

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import CenterPatientForm from './CenterPatientForm'
@@ -320,6 +320,25 @@ describe('CenterPatientForm', () => {
     expect(screen.getByLabelText(/^Endereço \*/)).toHaveValue('')
     expect(screen.getAllByLabelText('Número').map((el) => (el as HTMLInputElement).value)).toEqual(['21888880000'])
     expect(onSubmit).not.toHaveBeenCalled()
+  })
+
+  it("does not keep the first person's data after re-formatting the CPF and then changing it", async () => {
+    // same CPF finds the same person again; the second CPF finds nobody
+    mockedLookup.mockImplementation(async (cpf: string) => (cpf.replace(/\D/g, '') === '52998224725' ? lookupPerson([]) : null))
+    renderForm()
+    const cpf = screen.getByLabelText(/^CPF \*/)
+    await userEvent.type(cpf, '52998224725')
+    await userEvent.tab()
+    await screen.findByText(LOCKED_HINT)
+    fireEvent.change(cpf, { target: { value: VALID_CPF } }) // same digits, now formatted
+    fireEvent.blur(cpf)
+    await new Promise((r) => setTimeout(r, 0))
+    await userEvent.clear(cpf)
+    await userEvent.type(cpf, '111.444.777-35')
+    await userEvent.tab()
+
+    await waitFor(() => expect(screen.getByLabelText(/^Nome \*/)).toHaveValue(''))
+    expect(mockedLookup).toHaveBeenCalledTimes(2)
   })
 
   it('ignores a lookup that answers after the CPF was changed', async () => {

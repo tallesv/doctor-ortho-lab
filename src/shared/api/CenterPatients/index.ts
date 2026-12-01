@@ -25,7 +25,15 @@ export function useCenterClinicQuery() {
     queryKey: [...centerPatientKeys.clinic, actor],
     enabled: Boolean(actor),
     queryFn: async (): Promise<{ id: string } | null> => {
-      const data = keysToCamelCase<{ id: string }[]>(await api<unknown>(withActor('/clinics', actor)))
+      let raw: unknown
+      try {
+        raw = await api<unknown>(withActor('/clinics', actor))
+      } catch (error) {
+        // backend without /clinics: same as an account with no clinic
+        if (error instanceof ApiError && error.status === 404) return null
+        throw error
+      }
+      const data = keysToCamelCase<{ id: string }[]>(raw)
       if (data.length === 0) return null
       return data.reduce((min, c) => (Number(c.id) < Number(min.id) ? c : min))
     },

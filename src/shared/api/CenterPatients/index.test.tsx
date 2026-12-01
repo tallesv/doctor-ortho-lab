@@ -55,6 +55,14 @@ describe('CenterPatients api', () => {
     expect(result.current.data).toBeNull()
   })
 
+  it('resolves null when the backend has no /clinics route (404)', async () => {
+    mockedApi.mockRejectedValue(new ApiError(404, 'nf'))
+    const { Wrapper } = createWrapper()
+    const { result } = renderHook(() => useCenterClinicQuery(), { wrapper: Wrapper })
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+    expect(result.current.data).toBeNull()
+  })
+
   it('lists patients with the search term', async () => {
     mockedApi.mockResolvedValue([{ id: 1, name: 'Maria', patient_phones: [] }])
     const { Wrapper } = createWrapper()

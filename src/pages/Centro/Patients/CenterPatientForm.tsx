@@ -114,7 +114,8 @@ export default function CenterPatientForm({
       setLookup(null)
       return
     }
-    if (cpf === lastLookedUp.current || !user?.uid) return
+    // compare digits: re-formatting the same CPF must not look it up again over the lookup's own values
+    if (digits(cpf) === digits(lastLookedUp.current ?? '') || !user?.uid) return
     lastLookedUp.current = cpf
     setLookup(null)
     try {

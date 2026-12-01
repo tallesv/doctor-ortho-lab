@@ -12,7 +12,7 @@ const linkClass = 'font-medium text-sky-600 hover:underline dark:text-sky-400'
 
 export default function CenterPatientsPage() {
   const { t } = useTranslation('patients')
-  const { data: clinic } = useCenterClinicQuery()
+  const { data: clinic, isError: clinicError } = useCenterClinicQuery()
   const [search, setSearch] = useState('')
   const [q, setQ] = useState('')
 
@@ -65,8 +65,8 @@ export default function CenterPatientsPage() {
             ]}
             data={patients}
             getRowKey={(p) => p.id}
-            isLoading={isLoading || clinic === undefined}
-            isError={isError}
+            isLoading={isLoading || (clinic === undefined && !clinicError)}
+            isError={isError || clinicError}
             errorText={t('list.loadError')}
             emptyText={t('list.empty')}
           />
