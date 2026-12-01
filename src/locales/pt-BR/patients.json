@@ -180,6 +180,7 @@
       "report": "Incluir novos relatórios",
       "laudo": "Incluir novos laudos"
     },
+    "loadError": "Não foi possível carregar os documentos.",
     "awaiting": "Aguardando envio",
     "add": "Adicionar",
     "open": "Abrir",

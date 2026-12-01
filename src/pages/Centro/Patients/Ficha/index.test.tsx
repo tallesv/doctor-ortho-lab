@@ -2,12 +2,25 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import CenterPatientRecordPage from './index'
-import { useCenterClinicQuery, useCenterPatientQuery, useUpdateCenterPatientMutation } from '@/shared/api/CenterPatients'
+import {
+  useCenterClinicQuery,
+  useCenterPatientQuery,
+  useUpdateCenterPatientMutation,
+} from '@/shared/api/CenterPatients'
 
 vi.mock('@/config/firebase', () => ({ auth: { currentUser: null } }))
 vi.mock('@/shared/api/CenterPatients')
-vi.mock('./documents/DocumentsTab', () => ({ default: ({ patientId }: { patientId: string }) => <div>documents:{patientId}</div> }))
-vi.mock('../CenterPatientForm', () => ({ default: ({ submitLabel }: { submitLabel: string }) => <div>form:{submitLabel}</div> }))
+vi.mock('./documents/DocumentsTab', () => ({
+  default: ({ patientId }: { patientId: string }) => <div>documents:{patientId}</div>,
+}))
+vi.mock('../CenterPatientForm', () => ({
+  default: ({ submitLabel }: { submitLabel: string }) => (
+    <div>
+      form:{submitLabel}
+      <input aria-label="campo" />
+    </div>
+  ),
+}))
 
 const mockedClinic = vi.mocked(useCenterClinicQuery)
 const mockedPatient = vi.mocked(useCenterPatientQuery)
@@ -35,8 +48,15 @@ function renderPage() {
 
 beforeEach(() => {
   vi.resetAllMocks()
-  mockedClinic.mockReturnValue({ data: { id: '9' }, isLoading: false } as never)
-  mockedPatient.mockReturnValue({ data: PATIENT, isLoading: false, isError: false } as never)
+  mockedClinic.mockReturnValue({
+    data: { id: '9' },
+    isLoading: false,
+  } as never)
+  mockedPatient.mockReturnValue({
+    data: PATIENT,
+    isLoading: false,
+    isError: false,
+  } as never)
   mockedUpdate.mockReturnValue({ mutateAsync: vi.fn() } as never)
 })
 
@@ -64,12 +84,35 @@ describe('CenterPatientRecordPage', () => {
     renderPage()
     fireEvent.click(screen.getByRole('tab', { name: 'Documentação' }))
     expect(screen.getByText('documents:5')).toBeInTheDocument()
-    expect(screen.queryByText('form:Salvar')).not.toBeInTheDocument()
+    expect(screen.getByText('form:Salvar')).not.toBeVisible()
     expect(screen.getByRole('tab', { name: 'Documentação' })).toHaveAttribute('aria-selected', 'true')
   })
 
+  it('tabs are ordered data, anamnesis, documentation', () => {
+    renderPage()
+    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual([
+      'Dados paciente',
+      'Ficha clínica/anamneseEm breve',
+      'Documentação',
+    ])
+  })
+
+  it('keeps unsaved form edits when switching to Documentação and back', () => {
+    renderPage()
+    fireEvent.change(screen.getByLabelText('campo'), {
+      target: { value: 'abc' },
+    })
+    fireEvent.click(screen.getByRole('tab', { name: 'Documentação' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Dados paciente' }))
+    expect(screen.getByLabelText('campo')).toHaveValue('abc')
+  })
+
   it('omits the last-edit line when there is no editor', () => {
-    mockedPatient.mockReturnValue({ data: { ...PATIENT, personUpdatedBy: null, personUpdatedAt: null }, isLoading: false, isError: false } as never)
+    mockedPatient.mockReturnValue({
+      data: { ...PATIENT, personUpdatedBy: null, personUpdatedAt: null },
+      isLoading: false,
+      isError: false,
+    } as never)
     renderPage()
     expect(screen.queryByText(/Última alteração/)).not.toBeInTheDocument()
   })
@@ -81,7 +124,11 @@ describe('CenterPatientRecordPage', () => {
   })
 
   it('shows the error state', () => {
-    mockedPatient.mockReturnValue({ data: undefined, isLoading: false, isError: true } as never)
+    mockedPatient.mockReturnValue({
+      data: undefined,
+      isLoading: false,
+      isError: true,
+    } as never)
     renderPage()
     expect(screen.getByText('Não foi possível carregar o paciente.')).toBeInTheDocument()
   })

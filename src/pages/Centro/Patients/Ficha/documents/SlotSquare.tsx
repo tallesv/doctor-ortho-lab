@@ -14,7 +14,17 @@ interface Props {
   onFiles: (files: File[]) => void
 }
 
-export default function SlotSquare({ label, starred, children, hasFiles, readOnly, disabled, busy, accept, onFiles }: Props) {
+export default function SlotSquare({
+  label,
+  starred,
+  children,
+  hasFiles,
+  readOnly,
+  disabled,
+  busy,
+  accept,
+  onFiles,
+}: Props) {
   const { t } = useTranslation('patients')
 
   const fileInput = (
@@ -33,7 +43,7 @@ export default function SlotSquare({ label, starred, children, hasFiles, readOnl
     />
   )
   const actionClass =
-    'cursor-pointer text-xs font-medium text-sky-600 dark:text-sky-400 ' +
+    'cursor-pointer rounded text-xs focus-within:ring-2 focus-within:ring-sky-500  font-medium text-sky-600 dark:text-sky-400 ' +
     (disabled || busy ? 'cursor-not-allowed opacity-50' : 'hover:underline')
 
   return (
@@ -49,9 +59,7 @@ export default function SlotSquare({ label, starred, children, hasFiles, readOnl
           {fileInput}
         </label>
       )}
-      {readOnly && !hasFiles && (
-        <p className="text-xs text-gray-500 dark:text-gray-400">{t('documents.awaiting')}</p>
-      )}
+      {readOnly && !hasFiles && <p className="text-xs text-gray-500 dark:text-gray-400">{t('documents.awaiting')}</p>}
     </section>
   )
 }

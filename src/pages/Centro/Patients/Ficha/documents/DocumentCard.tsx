@@ -22,13 +22,14 @@ export default function DocumentCard({ doc, category, readOnly, onUpdate, onDele
   const [slot, setSlot] = useState<DocumentSlot>(doc.slot)
   const [takenOn, setTakenOn] = useState(doc.takenOn)
   const today = todayDateOnly()
-  const editableSlots = Array.from(new Set<DocumentSlot>([...SLOTS[category], 'other']))
+  // A legacy document may sit in a slot that is no longer part of its category.
+  const editableSlots = Array.from(new Set<DocumentSlot>([...SLOTS[category], 'other', doc.slot]))
 
   return (
     <div className="flex flex-col gap-1 rounded-md border border-gray-200 p-2 dark:border-gray-700">
       {isImageUrl(doc.url) ? (
         <a href={doc.url} target="_blank" rel="noreferrer">
-          <img src={doc.url} alt="" className="h-24 w-full rounded object-cover" />
+          <img src={doc.url} alt={slotLabel(category, doc.slot)} className="h-24 w-full rounded object-cover" />
         </a>
       ) : (
         <a href={doc.url} target="_blank" rel="noreferrer" className={linkClass}>
@@ -37,7 +38,15 @@ export default function DocumentCard({ doc, category, readOnly, onUpdate, onDele
       )}
       {!readOnly && !editing && (
         <div className="flex gap-3">
-          <button type="button" className={linkClass} onClick={() => setEditing(true)}>
+          <button
+            type="button"
+            className={linkClass}
+            onClick={() => {
+              setSlot(doc.slot)
+              setTakenOn(doc.takenOn)
+              setEditing(true)
+            }}
+          >
             {t('documents.edit')}
           </button>
           <button
@@ -85,7 +94,15 @@ export default function DocumentCard({ doc, category, readOnly, onUpdate, onDele
             >
               {t('documents.save')}
             </button>
-            <button type="button" className={linkClass} onClick={() => setEditing(false)}>
+            <button
+              type="button"
+              className={linkClass}
+              onClick={() => {
+                setSlot(doc.slot)
+                setTakenOn(doc.takenOn)
+                setEditing(false)
+              }}
+            >
               {t('documents.cancel')}
             </button>
           </div>

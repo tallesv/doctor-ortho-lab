@@ -121,7 +121,7 @@
       "tomography": "Tomografías",
       "scan": "Escaneos",
       "report": "Informes",
-      "laudo": "Informes radiológicos"
+      "laudo": "Dictámenes"
     },
     "slots": {
       "photograph": {
@@ -163,9 +163,9 @@
         "report_ortho_face": "OrthoFace"
       },
       "laudo": {
-        "laudo_panoramic": "Informe Pan",
-        "laudo_tomography": "Informe tomo",
-        "other": "Otros informes"
+        "laudo_panoramic": "Dictamen panorámica",
+        "laudo_tomography": "Dictamen tomografía",
+        "other": "Otros dictámenes"
       }
     },
     "dateLabel": "Fecha de inclusión del archivo",
@@ -180,6 +180,7 @@
       "report": "Incluir nuevos informes",
       "laudo": "Incluir nuevos dictámenes"
     },
+    "loadError": "No se pudieron cargar los documentos.",
     "awaiting": "Pendiente de envío",
     "add": "Añadir",
     "open": "Abrir",

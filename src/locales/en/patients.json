@@ -165,7 +165,7 @@
       "laudo": {
         "laudo_panoramic": "Pan report",
         "laudo_tomography": "Tomography report",
-        "other": "Other reports"
+        "other": "Other radiology reports"
       }
     },
     "dateLabel": "File inclusion date",
@@ -178,8 +178,9 @@
       "tomography": "Add new tomographies",
       "scan": "Add new scans",
       "report": "Add new reports",
-      "laudo": "Add new reports (laudos)"
+      "laudo": "Add new radiology reports"
     },
+    "loadError": "Could not load the documents.",
     "awaiting": "Awaiting upload",
     "add": "Add",
     "open": "Open",

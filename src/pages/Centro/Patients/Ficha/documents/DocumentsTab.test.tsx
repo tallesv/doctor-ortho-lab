@@ -3,7 +3,11 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import { toast } from 'sonner'
 import DocumentsTab from './DocumentsTab'
 import { isImageUrl } from './isImageUrl'
-import { usePatientDocumentsQuery, useUpdatePatientDocumentMutation, useDeletePatientDocumentMutation } from '@/shared/api/PatientDocuments'
+import {
+  usePatientDocumentsQuery,
+  useUpdatePatientDocumentMutation,
+  useDeletePatientDocumentMutation,
+} from '@/shared/api/PatientDocuments'
 import { useDocumentUpload } from './useDocumentUpload'
 import { todayDateOnly } from '@/utils/todayDateOnly'
 
@@ -16,8 +20,24 @@ const upload = vi.fn()
 const deleteMutate = vi.fn()
 const updateMutate = vi.fn()
 
-function doc(id: string, takenOn: string, slot = 'facial_profile', category = 'photograph', url = 'https://x/a.png?alt=media&token=t') {
-  return { id, patientId: '5', category, slot, url, takenOn, createdAt: '', createdBy: null, locked: false }
+function doc(
+  id: string,
+  takenOn: string,
+  slot = 'facial_profile',
+  category = 'photograph',
+  url = 'https://x/a.png?alt=media&token=t',
+) {
+  return {
+    id,
+    patientId: '5',
+    category,
+    slot,
+    url,
+    takenOn,
+    createdAt: '',
+    createdBy: null,
+    locked: false,
+  }
 }
 
 let byCategory: Record<string, unknown[]> = {}
@@ -26,15 +46,81 @@ beforeEach(() => {
   vi.resetAllMocks()
   byCategory = {}
   upload.mockResolvedValue(true)
-  vi.mocked(usePatientDocumentsQuery).mockImplementation(((_id: string, category: string) => ({ data: byCategory[category] ?? [] })) as never)
-  vi.mocked(useDocumentUpload).mockReturnValue({ upload, busy: false } as never)
-  vi.mocked(useUpdatePatientDocumentMutation).mockReturnValue({ mutate: updateMutate } as never)
-  vi.mocked(useDeletePatientDocumentMutation).mockReturnValue({ mutate: deleteMutate } as never)
+  vi.mocked(usePatientDocumentsQuery).mockImplementation(((_id: string, category: string) => ({
+    data: byCategory[category] ?? [],
+    isSuccess: true,
+    isError: false,
+  })) as never)
+  vi.mocked(useDocumentUpload).mockReturnValue({
+    upload,
+    busy: false,
+  } as never)
+  vi.mocked(useUpdatePatientDocumentMutation).mockReturnValue({
+    mutate: updateMutate,
+  } as never)
+  vi.mocked(useDeletePatientDocumentMutation).mockReturnValue({
+    mutate: deleteMutate,
+  } as never)
 })
 
 const fileInputs = (c: HTMLElement) => c.querySelectorAll('input[type="file"]')
 
 describe('DocumentsTab', () => {
+  it('while loading shows the status and no upload inputs', () => {
+    vi.mocked(usePatientDocumentsQuery).mockReturnValue({
+      data: undefined,
+      isSuccess: false,
+      isError: false,
+    } as never)
+    const { container } = render(<DocumentsTab patientId="5" />)
+    expect(screen.getByRole('status')).toHaveTextContent('Carregando')
+    expect(fileInputs(container)).toHaveLength(0)
+    expect(screen.queryByRole('button', { name: /Incluir/ })).not.toBeInTheDocument()
+  })
+
+  it('on error shows the error text and no upload inputs', () => {
+    vi.mocked(usePatientDocumentsQuery).mockReturnValue({
+      data: undefined,
+      isSuccess: false,
+      isError: true,
+    } as never)
+    const { container } = render(<DocumentsTab patientId="5" />)
+    expect(screen.getByText('Não foi possível carregar os documentos.')).toBeInTheDocument()
+    expect(fileInputs(container)).toHaveLength(0)
+    expect(screen.queryByRole('button', { name: /Incluir/ })).not.toBeInTheDocument()
+  })
+
+  it('hides the date selector when a read-only category is empty', () => {
+    render(<DocumentsTab patientId="5" />)
+    fireEvent.click(screen.getByRole('tab', { name: 'Relatórios' }))
+    expect(screen.queryByLabelText('Data da inclusão do arquivo')).not.toBeInTheDocument()
+    expect(screen.getByText('Nenhum arquivo nesta categoria')).toBeInTheDocument()
+  })
+
+  it('Editar resets the draft on cancel and offers a legacy slot', () => {
+    byCategory.radiograph = [doc('1', '2026-11-10', 'facial_profile', 'radiograph')]
+    render(<DocumentsTab patientId="5" />)
+    fireEvent.click(screen.getByRole('tab', { name: 'Radiografias' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Editar' }))
+    const slot = screen.getByLabelText('Posição') as HTMLSelectElement
+    expect(Array.from(slot.options).map((o) => o.value)).toContain('facial_profile')
+    expect(slot.value).toBe('facial_profile')
+    fireEvent.change(slot, { target: { value: 'panoramic' } })
+    fireEvent.change(screen.getByLabelText('Data'), {
+      target: { value: '2026-11-11' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Editar' }))
+    expect((screen.getByLabelText('Posição') as HTMLSelectElement).value).toBe('facial_profile')
+    expect((screen.getByLabelText('Data') as HTMLInputElement).value).toBe('2026-11-10')
+  })
+
+  it('thumbnail has the slot label as alt', () => {
+    byCategory.photograph = [doc('1', '2026-11-10')]
+    render(<DocumentsTab patientId="5" />)
+    expect(screen.getByRole('link', { name: 'Facial perfil' })).toBeInTheDocument()
+  })
+
   it('shows the 6 sub-tabs and the 9 photograph squares with 5 stars', () => {
     const { container } = render(<DocumentsTab patientId="5" />)
     const names = ['Fotografias', 'Radiografias', 'Tomografias', 'Escaneamento', 'Relatórios', 'Laudos']
@@ -49,8 +135,14 @@ describe('DocumentsTab', () => {
     byCategory.photograph = [doc('1', '2026-11-10', 'facial_frontal')]
     render(<DocumentsTab patientId="5" />)
     const files = [new File(['a'], 'a.png'), new File(['b'], 'b.png')]
-    fireEvent.change(screen.getByLabelText('Facial perfil'), { target: { files } })
-    expect(upload).toHaveBeenCalledWith(files, { category: 'photograph', slot: 'facial_profile', takenOn: '2026-11-10' })
+    fireEvent.change(screen.getByLabelText('Facial perfil'), {
+      target: { files },
+    })
+    expect(upload).toHaveBeenCalledWith(files, {
+      category: 'photograph',
+      slot: 'facial_profile',
+      takenOn: '2026-11-10',
+    })
   })
 
   it('defaults to the most recent date and lists both dates', () => {
@@ -61,7 +153,9 @@ describe('DocumentsTab', () => {
     expect(Array.from(select.options).map((o) => o.value)).toEqual(['2026-11-20', '2026-11-10'])
     expect(Array.from(select.options).map((o) => o.textContent)).toEqual(['20/11/2026', '10/11/2026'])
     fireEvent.change(select, { target: { value: '2026-11-10' } })
-    fireEvent.change(screen.getByLabelText('Facial perfil'), { target: { files: [new File(['a'], 'a.png')] } })
+    fireEvent.change(screen.getByLabelText('Facial perfil'), {
+      target: { files: [new File(['a'], 'a.png')] },
+    })
     expect(upload.mock.calls[0][1].takenOn).toBe('2026-11-10')
   })
 
@@ -86,8 +180,12 @@ describe('DocumentsTab', () => {
     })
     render(<DocumentsTab patientId="5" />)
     fireEvent.click(screen.getByRole('button', { name: 'Incluir novas fotografias' }))
-    fireEvent.change(screen.getByLabelText('Nova data'), { target: { value: '2026-11-15' } })
-    fireEvent.change(screen.getByLabelText('Facial perfil'), { target: { files: [new File(['a'], 'a.png')] } })
+    fireEvent.change(screen.getByLabelText('Nova data'), {
+      target: { value: '2026-11-15' },
+    })
+    fireEvent.change(screen.getByLabelText('Facial perfil'), {
+      target: { files: [new File(['a'], 'a.png')] },
+    })
     const select = (await screen.findByLabelText('Data da inclusão do arquivo')) as HTMLSelectElement
     expect(select.value).toBe('2026-11-15')
     expect(screen.queryByLabelText('Nova data')).not.toBeInTheDocument()
@@ -117,7 +215,9 @@ describe('DocumentsTab', () => {
   it('more than 50 files: toast and no upload', () => {
     render(<DocumentsTab patientId="5" />)
     const files = Array.from({ length: 51 }, (_, i) => new File(['x'], `f${i}.png`))
-    fireEvent.change(screen.getByLabelText('Facial perfil'), { target: { files } })
+    fireEvent.change(screen.getByLabelText('Facial perfil'), {
+      target: { files },
+    })
     expect(toast.error).toHaveBeenCalledWith('Selecione até 50 arquivos por vez')
     expect(upload).not.toHaveBeenCalled()
   })
@@ -155,14 +255,25 @@ describe('DocumentsTab', () => {
     byCategory.photograph = [doc('1', '2026-11-10')]
     render(<DocumentsTab patientId="5" />)
     fireEvent.click(screen.getByRole('button', { name: 'Editar' }))
-    fireEvent.change(screen.getByLabelText('Posição'), { target: { value: 'facial_frontal' } })
-    fireEvent.change(screen.getByLabelText('Data'), { target: { value: '2026-11-11' } })
+    fireEvent.change(screen.getByLabelText('Posição'), {
+      target: { value: 'facial_frontal' },
+    })
+    fireEvent.change(screen.getByLabelText('Data'), {
+      target: { value: '2026-11-11' },
+    })
     fireEvent.click(screen.getByRole('button', { name: 'Salvar' }))
-    expect(updateMutate).toHaveBeenCalledWith({ id: '1', slot: 'facial_frontal', takenOn: '2026-11-11' })
+    expect(updateMutate).toHaveBeenCalledWith({
+      id: '1',
+      slot: 'facial_frontal',
+      takenOn: '2026-11-11',
+    })
   })
 
   it('renders a thumbnail for image URLs and a link otherwise', () => {
-    byCategory.photograph = [doc('1', '2026-11-10', 'facial_profile', 'photograph', 'https://x/a.png?alt=media&token=t'), doc('2', '2026-11-10', 'facial_frontal', 'photograph', 'https://x/a.pdf?alt=media')]
+    byCategory.photograph = [
+      doc('1', '2026-11-10', 'facial_profile', 'photograph', 'https://x/a.png?alt=media&token=t'),
+      doc('2', '2026-11-10', 'facial_frontal', 'photograph', 'https://x/a.pdf?alt=media'),
+    ]
     const { container } = render(<DocumentsTab patientId="5" />)
     expect(container.querySelectorAll('img')).toHaveLength(1)
     const square = screen.getByText('Facial frontal').closest('section') as HTMLElement

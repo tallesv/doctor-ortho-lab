@@ -17,21 +17,25 @@ import { useDocumentUpload } from './useDocumentUpload'
 
 export default function DocumentsTab({ patientId }: { patientId: string }) {
   const { t } = useTranslation('patients')
+  const { t: tCommon } = useTranslation()
   const slotLabel = useSlotLabel()
   const [category, setCategory] = useState<DocumentCategory>('photograph')
   const [selectedDate, setSelectedDate] = useState<string | null>(null)
   const [newDate, setNewDate] = useState<string | null>(null)
-  const { data } = usePatientDocumentsQuery(patientId, category)
+  const { data, isSuccess, isError } = usePatientDocumentsQuery(patientId, category)
   const { upload, busy } = useDocumentUpload(patientId)
   const update = useUpdatePatientDocumentMutation(patientId)
   const remove = useDeletePatientDocumentMutation(patientId)
 
   const readOnly = READ_ONLY.includes(category)
   const today = todayDateOnly()
+  const ready = isSuccess
   const documents = data ?? []
-  const dates = Array.from(new Set(documents.map((d) => d.takenOn))).sort().reverse()
+  const dates = Array.from(new Set(documents.map((d) => d.takenOn)))
+    .sort()
+    .reverse()
   // Without any date yet, the user starts directly on a new date (today).
-  const creatingDate = newDate ?? (dates.length === 0 && !readOnly ? today : null)
+  const creatingDate = newDate ?? (ready && dates.length === 0 && !readOnly ? today : null)
   const activeDate = creatingDate ?? (selectedDate && dates.includes(selectedDate) ? selectedDate : (dates[0] ?? null))
   const future = activeDate !== null && activeDate > today
   const ofDate = documents.filter((d) => d.takenOn === activeDate)
@@ -70,27 +74,46 @@ export default function DocumentsTab({ patientId }: { patientId: string }) {
       />
     ))
 
+  const tabs = (
+    <div role="tablist" aria-label={t('record.tabs.documentation')} className="flex flex-wrap gap-1">
+      {CATEGORIES.map((c) => (
+        <button
+          key={c}
+          type="button"
+          role="tab"
+          aria-selected={c === category}
+          onClick={() => changeCategory(c)}
+          className={cn(
+            'rounded-full px-3 py-1 text-sm',
+            c === category
+              ? 'bg-sky-500 font-semibold text-white'
+              : 'bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-300',
+          )}
+        >
+          {t(`documents.categories.${c}`)}
+        </button>
+      ))}
+    </div>
+  )
+
+  if (!ready) {
+    return (
+      <div className="flex flex-col gap-4">
+        {tabs}
+        {isError ? (
+          <p className="text-sm text-red-700 dark:text-red-300">{t('documents.loadError')}</p>
+        ) : (
+          <p role="status" className="text-sm text-gray-500 dark:text-gray-400">
+            {tCommon('loadingStatus')}…
+          </p>
+        )}
+      </div>
+    )
+  }
+
   return (
     <div className="flex flex-col gap-4">
-      <div role="tablist" aria-label={t('record.tabs.documentation')} className="flex flex-wrap gap-1">
-        {CATEGORIES.map((c) => (
-          <button
-            key={c}
-            type="button"
-            role="tab"
-            aria-selected={c === category}
-            onClick={() => changeCategory(c)}
-            className={cn(
-              'rounded-full px-3 py-1 text-sm',
-              c === category
-                ? 'bg-sky-500 font-semibold text-white'
-                : 'bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-300',
-            )}
-          >
-            {t(`documents.categories.${c}`)}
-          </button>
-        ))}
-      </div>
+      {tabs}
 
       <div className="flex flex-wrap items-end gap-3">
         {creatingDate !== null ? (
@@ -104,7 +127,7 @@ export default function DocumentsTab({ patientId }: { patientId: string }) {
               className="rounded border border-gray-300 bg-white px-2 py-1 dark:border-gray-600 dark:bg-gray-800"
             />
           </label>
-        ) : (
+        ) : dates.length > 0 ? (
           <label className="flex flex-col gap-1 text-sm text-gray-700 dark:text-gray-300">
             {t('documents.dateLabel')}
             <select
@@ -119,7 +142,7 @@ export default function DocumentsTab({ patientId }: { patientId: string }) {
               ))}
             </select>
           </label>
-        )}
+        ) : null}
         {!readOnly && (
           <button
             type="button"
