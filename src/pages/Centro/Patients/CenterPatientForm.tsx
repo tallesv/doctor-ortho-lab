@@ -100,6 +100,7 @@ export default function CenterPatientForm({
     }
   })
 
+  const cpfField = register('cpf')
   const required = (label: string) => `${label} *`
   const blocked = lookup?.existingPatientId != null
 
@@ -168,7 +169,11 @@ export default function CenterPatientForm({
           <Input
             label={required(t('form.cpf'))}
             error={tError(errors.cpf?.message)}
-            {...register('cpf', { onBlur: handleCpfBlur })}
+            {...cpfField}
+            onBlur={(event) => {
+              void cpfField.onBlur(event)
+              void handleCpfBlur()
+            }}
           />
           <Input label={t('form.rg')} {...register('rg')} />
           <NativeSelect
