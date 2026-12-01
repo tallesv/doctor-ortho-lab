@@ -84,7 +84,7 @@ export default function CenterPatientForm({
       const person = await lookupPersonByCpf(cpf, user.uid)
       if (lastLookedUp.current !== cpf) return
       if (!person) return
-      reset({ ...getValues(), ...fromLookup(person) })
+      reset({ ...getValues(), ...fromLookup(person), cpf })
       setLookup({ cpf, existingPatientId: person.patientIdsInMyClinics[0] ?? null })
     } catch {
       // A failed lookup must not block the registration; the backend validates anyway.

@@ -138,4 +138,78 @@ describe('CenterPatientForm', () => {
     expect(link).toHaveAttribute('href', '/centro/pacientes/42')
     expect(screen.getByRole('button', { name: 'Cadastrar' })).toBeDisabled()
   })
+
+  async function fillValidForm() {
+    await userEvent.click(screen.getByLabelText(/^Cirurgião dentista \*/))
+    await userEvent.click(await screen.findByRole('button', { name: 'Dra. Ana Souza' }))
+    await userEvent.type(screen.getByLabelText(/^Ordem de serviço/), 'OS-1')
+    await userEvent.type(screen.getByLabelText(/^Nome \*/), 'Maria Silva')
+    await userEvent.type(screen.getByLabelText(/^Nascimento \*/), '2000-01-02')
+    await userEvent.type(screen.getByLabelText(/^CPF \*/), VALID_CPF)
+    await userEvent.selectOptions(screen.getByLabelText(/^Sexo \*/), 'Feminino')
+    await userEvent.type(screen.getByLabelText(/^Endereço \*/), 'Rua A, 1')
+    await userEvent.type(screen.getByLabelText(/^E-mail \*/), 'maria@x.com')
+    await userEvent.type(screen.getByLabelText('Número'), '11999990000')
+  }
+
+  it('submits with the mother marked "Não informado", sending her fields as null', async () => {
+    mockedLookup.mockResolvedValue(null)
+    const onSubmit = renderForm()
+    await fillValidForm()
+    const mother = screen.getByRole('group', { name: 'Mãe' })
+    await userEvent.type(screen.getByLabelText('Nome da mãe'), 'Joana')
+    await userEvent.click(mother.querySelector('input[name="mother.notInformed"]')!)
+    await userEvent.click(screen.getByRole('button', { name: 'Cadastrar' }))
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1))
+    expect(onSubmit.mock.calls[0][0]).toMatchObject({
+      mother_name: null,
+      mother_phone: null,
+      mother_email: null,
+      mother_cpf: null,
+      responsible: null,
+    })
+  })
+
+  it('keeps the CPF the user typed after the lookup fills the form, without looking it up twice', async () => {
+    mockedLookup.mockResolvedValue({ ...lookupPerson([]), cpf: '52998224725' })
+    renderForm()
+    const cpf = screen.getByLabelText(/^CPF \*/)
+    await userEvent.type(cpf, VALID_CPF)
+    await userEvent.tab()
+    await waitFor(() => expect(screen.getByLabelText(/^Nome \*/)).toHaveValue('Maria Existente'))
+    expect(cpf).toHaveValue(VALID_CPF)
+    await userEvent.click(cpf)
+    await userEvent.tab()
+    expect(mockedLookup).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows the responsible error when the responsible parent is "Não informado"', async () => {
+    mockedLookup.mockResolvedValue(null)
+    const onSubmit = vi.fn()
+    render(
+      <MemoryRouter>
+        <CenterPatientForm
+          defaultValues={{
+            ...emptyCenterPatientFormValues,
+            requestingDentistId: '7',
+            registrationNumber: 'OS-1',
+            name: 'Maria Silva',
+            birthdate: '2000-01-02',
+            cpf: VALID_CPF,
+            gender: 'Feminino',
+            address: 'Rua A, 1',
+            email: 'maria@x.com',
+            phones: [{ number: '11999990000', label: 'celular' }],
+            mother: { ...emptyCenterPatientFormValues.mother, notInformed: true },
+            responsible: 'mother',
+          }}
+          submitLabel="Cadastrar"
+          onSubmit={onSubmit}
+        />
+      </MemoryRouter>,
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Cadastrar' }))
+    expect(await screen.findByText('O responsável não pode estar como "Não informado"')).toBeInTheDocument()
+    expect(onSubmit).not.toHaveBeenCalled()
+  })
 })
