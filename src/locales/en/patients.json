@@ -11,6 +11,7 @@
       "futureDate": "The date cannot be in the future",
       "invalidCpf": "Invalid CPF",
       "phoneRequired": "Enter at least one phone",
+      "responsibleNotInformed": "The guardian cannot be marked as \"Not informed\"",
       "parentCpfRequired": "Enter the guardian's CPF"
     }
   }

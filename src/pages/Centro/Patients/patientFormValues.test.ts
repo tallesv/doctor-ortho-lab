@@ -119,6 +119,30 @@ describe('centerPatientSchema', () => {
     ).toEqual([])
   })
 
+  it('ignores stale invalid fields of a parent marked "Não informado"', () => {
+    const stale = { ...valid.mother, notInformed: true, cpf: '123', email: 'nope' }
+    expect(errorsOf({ ...valid, mother: stale })).toEqual([])
+  })
+
+  it('does not require the CPF of a "Não informado" parent that is not the guardian', () => {
+    expect(
+      errorsOf({ ...valid, father: { ...valid.father, notInformed: true, cpf: '' } }),
+    ).toEqual([])
+  })
+
+  it('rejects a "Não informado" parent as the guardian', () => {
+    const mother = { ...valid.mother, notInformed: true, cpf: '529.982.247-25' }
+    expect(errorsOf({ ...valid, responsible: 'mother', mother })).toEqual([
+      { path: 'responsible', message: 'patients:form.errors.responsibleNotInformed' },
+    ])
+  })
+
+  it('rejects an invalid parent CPF or email when the parent is informed', () => {
+    const mother = { ...valid.mother, cpf: '123', email: 'nope' }
+    const paths = errorsOf({ ...valid, mother }).map((e) => e.path)
+    expect(paths).toEqual(['mother.email', 'mother.cpf'])
+  })
+
   it('rejects an invalid email', () => {
     expect(errorsOf({ ...valid, email: 'nope' })).toContainEqual({
       path: 'email',

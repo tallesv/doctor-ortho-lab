@@ -11,6 +11,7 @@
       "futureDate": "A data não pode ser futura",
       "invalidCpf": "CPF inválido",
       "phoneRequired": "Informe ao menos um telefone",
+      "responsibleNotInformed": "O responsável não pode estar como \"Não informado\"",
       "parentCpfRequired": "Informe o CPF do responsável"
     }
   }

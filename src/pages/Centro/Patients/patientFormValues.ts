@@ -68,16 +68,15 @@ const invalidCpf = 'patients:form.errors.invalidCpf'
 
 const text = () => z.string()
 const requiredText = () => text().trim().min(1, required)
-// Opcional, mas se preenchido tem de ser um CPF válido.
-const optionalCpf = () => text().refine((v) => v === '' || isValidCpf(v), invalidCpf)
-
+// Os campos do responsável são validados no superRefine, que ignora quem está
+// como "Não informado" (os campos ficam ocultos e podem ter lixo).
 const parentSchema = z.object({
   notInformed: z.boolean(),
   name: text(),
   profession: text(),
   phone: text(),
-  email: text().refine((v) => v === '' || z.string().email().safeParse(v).success, invalidEmail),
-  cpf: optionalCpf(),
+  email: text(),
+  cpf: text(),
 })
 
 export const centerPatientSchema = z
@@ -114,14 +113,24 @@ export const centerPatientSchema = z
     responsible: z.enum(['mother', 'father', '']),
   })
   .superRefine((values, ctx) => {
+    const issue = (path: (string | number)[], message: string) =>
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path, message })
+
+    for (const key of ['mother', 'father'] as const) {
+      const parent = values[key]
+      if (parent.notInformed) continue
+      if (parent.email !== '' && !z.string().email().safeParse(parent.email).success) {
+        issue([key, 'email'], invalidEmail)
+      }
+      if (parent.cpf !== '' && !isValidCpf(parent.cpf)) issue([key, 'cpf'], invalidCpf)
+    }
+
     if (values.responsible === '') return
     const parent = values[values.responsible]
-    if (parent.cpf === '') {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: [values.responsible, 'cpf'],
-        message: 'patients:form.errors.parentCpfRequired',
-      })
+    if (parent.notInformed) {
+      issue(['responsible'], 'patients:form.errors.responsibleNotInformed')
+    } else if (parent.cpf === '') {
+      issue([values.responsible, 'cpf'], 'patients:form.errors.parentCpfRequired')
     }
   })
 
