@@ -78,6 +78,22 @@ describe('DocumentsTab', () => {
     expect(screen.getByLabelText('Facial perfil')).toBeDisabled()
   })
 
+  it('after a successful upload into a new date, returns to the selector on that date', async () => {
+    byCategory.photograph = [doc('1', '2026-11-20')]
+    upload.mockImplementation(async (_f: File[], item: { takenOn: string }) => {
+      byCategory.photograph = [doc('1', '2026-11-20'), doc('2', item.takenOn)]
+      return true
+    })
+    render(<DocumentsTab patientId="5" />)
+    fireEvent.click(screen.getByRole('button', { name: 'Incluir novas fotografias' }))
+    fireEvent.change(screen.getByLabelText('Nova data'), { target: { value: '2026-11-15' } })
+    fireEvent.change(screen.getByLabelText('Facial perfil'), { target: { files: [new File(['a'], 'a.png')] } })
+    const select = (await screen.findByLabelText('Data da inclusão do arquivo')) as HTMLSelectElement
+    expect(select.value).toBe('2026-11-15')
+    expect(screen.queryByLabelText('Nova data')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Incluir novas fotografias' })).toBeInTheDocument()
+  })
+
   it('Relatórios is read-only: 5 squares, "Aguardando envio", no inputs or actions', () => {
     byCategory.report = [doc('1', '2026-11-10', 'report_orthometric', 'report', 'https://x/r.pdf?alt=media')]
     const { container } = render(<DocumentsTab patientId="5" />)

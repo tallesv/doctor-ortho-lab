@@ -50,7 +50,12 @@ export default function DocumentsTab({ patientId }: { patientId: string }) {
       toast.error(t('documents.tooMany'))
       return
     }
-    await upload(files, { category, slot, takenOn: activeDate })
+    const ok = await upload(files, { category, slot, takenOn: activeDate })
+    if (ok) {
+      // Leave "new date" mode and stay on the date just uploaded to.
+      setSelectedDate(activeDate)
+      setNewDate(null)
+    }
   }
 
   const cards = (docs: PatientDocument[]) =>
