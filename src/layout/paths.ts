@@ -10,6 +10,7 @@ export interface NavItem {
 }
 
 export const NAV_ITEMS: NavItem[] = [
+  { labelKey: 'nav.patients', path: '/centro/pacientes', icon: Users, roles: ['documentation_center'] },
   { labelKey: 'nav.serviceOrders', path: '/centro/ordens-de-servico', icon: FileText, roles: ['documentation_center'] },
   { labelKey: 'nav.branches', path: '/centro/filiais', icon: Building2, roles: ['documentation_center'] },
   { labelKey: 'nav.registerOrthodontist', path: '/centro/ortodontistas', icon: Users, roles: ['documentation_center'] },

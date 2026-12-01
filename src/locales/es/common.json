@@ -17,6 +17,7 @@
     "title": "Inicio"
   },
   "nav": {
+    "patients": "Pacientes",
     "serviceOrders": "Órdenes de Servicio",
     "branches": "Sucursales",
     "registerOrthodontist": "Registrar Ortodoncista",

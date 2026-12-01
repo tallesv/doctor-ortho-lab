@@ -17,6 +17,7 @@
     "title": "Início"
   },
   "nav": {
+    "patients": "Pacientes",
     "serviceOrders": "Ordens de Serviço",
     "branches": "Filiais",
     "registerOrthodontist": "Cadastrar Ortodontista",

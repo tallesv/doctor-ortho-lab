@@ -16,6 +16,9 @@ import RealServiceOrderDetailPage from '@/pages/ServiceOrders/RealDetail'
 import CadastrarOrtodontistaPage from '@/pages/Orthodontists/Cadastrar'
 import HomePage from '@/pages/Home'
 import CentroCreditsPage from '@/pages/Centro/Credits'
+import CenterPatientsPage from '@/pages/Centro/Patients'
+import NewCenterPatientPage from '@/pages/Centro/Patients/Novo'
+import CenterPatientRecordPage from '@/pages/Centro/Patients/Ficha'
 
 function RootRedirect() {
   const { role, loading } = useAuth()
@@ -42,6 +45,9 @@ export default function AppRoutes() {
 
       <Route element={<ProtectedRoute allowedRoles={['documentation_center']} />}>
         <Route element={<DefaultLayout />}>
+          <Route path="/centro/pacientes" element={<CenterPatientsPage />} />
+          <Route path="/centro/pacientes/novo" element={<NewCenterPatientPage />} />
+          <Route path="/centro/pacientes/:id" element={<CenterPatientRecordPage />} />
           <Route path="/centro/ordens-de-servico" element={<CentroServiceOrdersPage />} />
           <Route path="/centro/ordens-de-servico/nova" element={<NewServiceOrderPage />} />
           <Route path="/centro/ordens-de-servico/:id" element={<RealServiceOrderDetailPage />} />

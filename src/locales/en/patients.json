@@ -69,5 +69,41 @@
       "responsibleNotInformed": "The guardian cannot be marked as \"Not informed\"",
       "parentCpfRequired": "Enter the guardian's CPF"
     }
+  },
+  "noClinic": "Account without a clinic, contact support",
+  "list": {
+    "title": "Patients",
+    "create": "Register new patient",
+    "search": "Search by name or CPF",
+    "columns": {
+      "name": "Name",
+      "cpf": "CPF",
+      "age": "Age",
+      "phone": "Phone",
+      "requestingDentist": "Requesting dentist",
+      "registration": "Registration"
+    },
+    "loadError": "Could not load patients.",
+    "empty": "No patients found."
+  },
+  "new": {
+    "title": "Register new patient",
+    "submit": "Register"
+  },
+  "record": {
+    "age": "{{age}} years old",
+    "notFound": "Patient not found.",
+    "loadError": "Could not load the patient.",
+    "back": "Back to patients",
+    "tabs": {
+      "data": "Patient data",
+      "anamnesis": "Clinical record/anamnesis",
+      "documentation": "Documentation",
+      "reports": "Reports",
+      "findings": "Findings",
+      "soon": "Coming soon"
+    },
+    "save": "Save",
+    "lastEdit": "Last changed by {{name}} on {{date}}"
   }
 }

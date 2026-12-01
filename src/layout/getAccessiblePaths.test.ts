@@ -5,6 +5,7 @@ describe('getAccessiblePaths', () => {
   it('returns only items accessible to the documentation_center role', () => {
     const items = getAccessiblePaths('documentation_center')
     expect(items.map((item) => item.labelKey)).toEqual([
+      'nav.patients',
       'nav.serviceOrders',
       'nav.branches',
       'nav.registerOrthodontist',

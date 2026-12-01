@@ -15,6 +15,7 @@ describe('Sidebar', () => {
       'href',
       '/centro/ordens-de-servico',
     )
+    expect(screen.getByRole('link', { name: /Pacientes/ })).toHaveAttribute('href', '/centro/pacientes')
     expect(screen.getByRole('link', { name: /Filiais/ })).toHaveAttribute('href', '/centro/filiais')
     expect(screen.queryByText('Fila de Solicitações')).not.toBeInTheDocument()
   })

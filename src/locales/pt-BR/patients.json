@@ -69,5 +69,41 @@
       "responsibleNotInformed": "O responsável não pode estar como \"Não informado\"",
       "parentCpfRequired": "Informe o CPF do responsável"
     }
+  },
+  "noClinic": "Conta sem clínica, fale com o suporte",
+  "list": {
+    "title": "Pacientes",
+    "create": "Cadastrar novo paciente",
+    "search": "Buscar por nome ou CPF",
+    "columns": {
+      "name": "Nome",
+      "cpf": "CPF",
+      "age": "Idade",
+      "phone": "Telefone",
+      "requestingDentist": "Dentista solicitante",
+      "registration": "Registro"
+    },
+    "loadError": "Não foi possível carregar os pacientes.",
+    "empty": "Nenhum paciente encontrado."
+  },
+  "new": {
+    "title": "Cadastrar novo paciente",
+    "submit": "Cadastrar"
+  },
+  "record": {
+    "age": "{{age}} anos",
+    "notFound": "Paciente não encontrado.",
+    "loadError": "Não foi possível carregar o paciente.",
+    "back": "Voltar para pacientes",
+    "tabs": {
+      "data": "Dados paciente",
+      "anamnesis": "Ficha clínica/anamnese",
+      "documentation": "Documentação",
+      "reports": "Relatórios",
+      "findings": "Laudos",
+      "soon": "Em breve"
+    },
+    "save": "Salvar",
+    "lastEdit": "Última alteração por {{name}} em {{date}}"
   }
 }
