@@ -165,6 +165,8 @@ Registro único de pacientes do centro (`documentation_center`), no menu como "P
 
 **Aba Documentação** (`Ficha/documents/`, hooks em `src/shared/api/PatientDocuments`): sub-abas por categoria (fotografias, radiografias, tomografias, escaneamento, relatórios, laudos), seletor de data de inclusão, quadrados por posição (`documentSlots.ts`) e upload via `useDocumentUpload` (Storage, depois um POST). Relatórios é somente leitura para o centro (`READ_ONLY`). "Hoje" usa a data local (`todayDateOnly`), nunca `toISOString`.
 
+**Destinatários por data** (`RecipientsRow`, hooks em `src/shared/api/DocumentShipments`): "Enviar a cirurgião dentista" cria `document_shipments` por data; a API copia os documentos da data para a ficha do dentista, e remover um destinatário mantém o que já foi enviado. No cadastro, "Clínica do dentista" (`requesting_dentist_clinic_id`) só aparece com mais de 1 clínica.
+
 ## Service Order Flow ("Assistente Automático")
 
 Confirmed against the prototype revision in "Doctor Ortho prototype refinement (1)" (supersedes the earlier revision referenced in UI Guidelines). This flow is branded "Assistente Automático" in the UI and lives entirely under the Documentation Center's `/centro/*` routes, scoped to whichever branch is currently selected.

@@ -6,6 +6,8 @@
   },
   "form": {
     "requestingDentist": "Cirujano dentista",
+    "requestingDentistClinic": "Clínica del dentista",
+    "keepCurrentClinic": "Mantener la actual",
     "select": "Seleccione",
     "registrationNumber": "Orden de servicio / Número / Registro",
     "name": "Nombre",

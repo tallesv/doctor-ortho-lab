@@ -13,6 +13,8 @@ export type ParentFormValues = {
 
 export type CenterPatientFormValues = {
   requestingDentistId: string
+  /** Clínica do dentista que recebe a documentação; vazio = a pessoal (ou a atual, na edição). */
+  requestingDentistClinicId: string
   registrationNumber: string
   name: string
   socialName: string
@@ -43,6 +45,7 @@ const emptyParent: ParentFormValues = {
 
 export const emptyCenterPatientFormValues: CenterPatientFormValues = {
   requestingDentistId: '',
+  requestingDentistClinicId: '',
   registrationNumber: '',
   name: '',
   socialName: '',
@@ -82,6 +85,7 @@ const parentSchema = z.object({
 export const centerPatientSchema = z
   .object({
     requestingDentistId: requiredText(),
+    requestingDentistClinicId: text(),
     registrationNumber: requiredText(),
     name: requiredText(),
     socialName: text(),
@@ -170,6 +174,8 @@ function personValues(person: PersonFields) {
 export function toFormValues(patient: CenterPatient): CenterPatientFormValues {
   return {
     requestingDentistId: patient.requestingDentist?.id ?? '',
+    // a API não devolve a clínica escolhida; vazio mantém o comportamento atual
+    requestingDentistClinicId: '',
     registrationNumber: patient.registrationNumber ?? '',
     ...personValues(patient),
     // Sem rótulo continua sem rótulo (''): virar 'celular' reescreveria o
@@ -312,6 +318,9 @@ export function toPatientInput(values: CenterPatientFormValues, original?: Cente
 
   return {
     requesting_dentist_id: values.requestingDentistId ? Number(values.requestingDentistId) : null,
+    ...(values.requestingDentistClinicId && {
+      requesting_dentist_clinic_id: Number(values.requestingDentistClinicId),
+    }),
     registration_number: orNull(values.registrationNumber),
     name: values.name,
     social_name: orNull(values.socialName),

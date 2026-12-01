@@ -299,6 +299,11 @@ describe('toPatientInput', () => {
     expect(input.mother_phone).toBeNull()
   })
 
+  it("sends the dentist's clinic as a number only when chosen", () => {
+    expect(toPatientInput({ ...valid, requestingDentistClinicId: '12' }).requesting_dentist_clinic_id).toBe(12)
+    expect(toPatientInput({ ...valid, requestingDentistClinicId: '' })).not.toHaveProperty('requesting_dentist_clinic_id')
+  })
+
   it('sends the center fields and none of the agenda ones', () => {
     const input = toPatientInput(valid)
     expect(input.requesting_dentist_id).toBe(3)

@@ -11,11 +11,22 @@ vi.mock('@/config/firebase', () => ({ auth: { currentUser: null }, storage: {} }
 vi.mock('@/hooks/auth', () => ({ useAuth: () => ({ user: { uid: 'center-uid' } }) }))
 vi.mock('@/shared/api/Users/useOrthodontistsQuery', () => ({
   useOrthodontistsQuery: () => ({
-    data: [{ id: '7', name: 'Dra. Ana Souza', email: 'ana@x.com', firebaseId: 'f1', userType: 'dentist' }],
+    data: [
+      { id: '7', name: 'Dra. Ana Souza', email: 'ana@x.com', firebaseId: 'f1', userType: 'dentist' },
+      { id: '8', name: 'Dr. Beto Lima', email: 'beto@x.com', firebaseId: 'f2', userType: 'dentist' },
+    ],
     isLoading: false,
   }),
 }))
 vi.mock('@/shared/api/CenterPatients', () => ({ lookupPersonByCpf: vi.fn() }))
+let clinicsByDentist: Record<string, { id: string; name: string; personal: boolean }[]> = {}
+vi.mock('@/shared/api/Users/useUserClinicsQuery', () => ({
+  useUserClinicsQuery: (id?: string) => ({ data: id ? clinicsByDentist[id] : undefined }),
+}))
+const TWO_CLINICS = [
+  { id: '11', name: 'Pessoal Ana', personal: true },
+  { id: '12', name: 'Clínica Sorriso', personal: false },
+]
 
 const mockedLookup = vi.mocked(lookupPersonByCpf)
 const VALID_CPF = '529.982.247-25'
@@ -68,6 +79,7 @@ const lookupPerson = (patientIdsInMyClinics: number[]) => ({
 
 beforeEach(() => {
   vi.clearAllMocks()
+  clinicsByDentist = {}
 })
 
 describe('CenterPatientForm', () => {
@@ -342,6 +354,70 @@ describe('CenterPatientForm', () => {
       email: 'maria@x.com',
       cpf: VALID_CPF,
       patient_phones_attributes: [{ number: '11999990000', label: 'celular' }],
+    })
+  })
+
+  describe("dentist's clinic", () => {
+    async function pickDentist() {
+      await userEvent.click(screen.getByLabelText(/^Cirurgião dentista \*/))
+      await userEvent.click(await screen.findByRole('button', { name: 'Dra. Ana Souza' }))
+    }
+
+    it('shows the clinic select with the personal one chosen and submits its id', async () => {
+      clinicsByDentist['7'] = TWO_CLINICS
+      mockedLookup.mockResolvedValue(null)
+      const onSubmit = renderForm()
+      expect(screen.queryByLabelText('Clínica do dentista')).not.toBeInTheDocument()
+      await fillValidForm()
+      const select = await screen.findByLabelText('Clínica do dentista')
+      expect(select).toHaveValue('11')
+      expect(screen.getAllByRole('option', { name: /Pessoal Ana|Clínica Sorriso/ }).map((o) => o.textContent)).toEqual([
+        'Pessoal Ana',
+        'Clínica Sorriso',
+      ])
+      await userEvent.selectOptions(select, '12')
+      await userEvent.click(screen.getByRole('button', { name: 'Cadastrar' }))
+      await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1))
+      expect(onSubmit.mock.calls[0][0]).toMatchObject({ requesting_dentist_clinic_id: 12 })
+    })
+
+    it('with a single clinic shows no select and sends no clinic', async () => {
+      clinicsByDentist['7'] = [TWO_CLINICS[0]]
+      mockedLookup.mockResolvedValue(null)
+      const onSubmit = renderForm()
+      await fillValidForm()
+      expect(screen.queryByLabelText('Clínica do dentista')).not.toBeInTheDocument()
+      await userEvent.click(screen.getByRole('button', { name: 'Cadastrar' }))
+      await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1))
+      expect(onSubmit.mock.calls[0][0]).not.toHaveProperty('requesting_dentist_clinic_id')
+    })
+
+    it('resets the clinic when the dentist changes', async () => {
+      clinicsByDentist['7'] = TWO_CLINICS
+      clinicsByDentist['8'] = [
+        { id: '21', name: 'Pessoal Beto', personal: true },
+        { id: '22', name: 'Outra', personal: false },
+      ]
+      renderForm()
+      await pickDentist()
+      await userEvent.selectOptions(await screen.findByLabelText('Clínica do dentista'), '12')
+      await userEvent.click(screen.getByLabelText(/^Cirurgião dentista \*/))
+      await userEvent.click(await screen.findByRole('button', { name: 'Dr. Beto Lima' }))
+      // 12 belonged to the previous dentist: the field restarts on the new one's personal clinic
+      await waitFor(() => expect(screen.getByLabelText('Clínica do dentista')).toHaveValue('21'))
+    })
+
+    it('keeps the clinic through a CPF lookup', async () => {
+      clinicsByDentist['7'] = TWO_CLINICS
+      mockedLookup.mockResolvedValue(lookupPerson([]))
+      renderForm()
+      await pickDentist()
+      await userEvent.selectOptions(await screen.findByLabelText('Clínica do dentista'), '12')
+      await userEvent.type(screen.getByLabelText(/^CPF \*/), VALID_CPF)
+      await userEvent.tab()
+      await screen.findByText('Paciente já cadastrado. Os dados foram preenchidos.')
+      expect(screen.getByLabelText('Clínica do dentista')).toHaveValue('12')
+      expect(screen.getByLabelText('Clínica do dentista')).toBeEnabled()
     })
   })
 })

@@ -51,9 +51,16 @@ export default function DocumentsTab({ patientId }: { patientId: string }) {
   const others = ofDate.filter((d) => !slots.includes(d.slot))
 
   const requester = patient?.requestingDentist ?? null
-  const pending: PendingRecipient[] =
-    pendingEdited ?? (requester ? [{ recipient: requester, clinicId: undefined }] : [])
   const dateShipments = (allShipments ?? []).filter((s) => s.takenOn === activeDate)
+  // A pending recipient that the date already ships to (same dentist, and same
+  // clinic when one was chosen) is neither shown nor created.
+  const shipped = (p: PendingRecipient) =>
+    dateShipments.some(
+      (s) => String(s.recipient.id) === String(p.recipient.id) && (p.clinicId === undefined || s.clinic.id === p.clinicId),
+    )
+  const pending: PendingRecipient[] = (
+    pendingEdited ?? (requester ? [{ recipient: requester, clinicId: undefined }] : [])
+  ).filter((p) => !shipped(p))
 
   const changeCategory = (next: DocumentCategory) => {
     setCategory(next)
@@ -73,9 +80,7 @@ export default function DocumentsTab({ patientId }: { patientId: string }) {
       if (creatingDate !== null) {
         // The date now exists: turn each pending recipient into a shipment.
         // Failures are toasted by the mutation and never undo the upload.
-        const already = new Set(dateShipments.map((sh) => String(sh.recipient.id)))
         for (const p of pending) {
-          if (already.has(String(p.recipient.id))) continue
           try {
             await createShipment.mutateAsync({
               takenOn: activeDate,
@@ -196,7 +201,12 @@ export default function DocumentsTab({ patientId }: { patientId: string }) {
           shipments={dateShipments}
           pending={pending}
           creating={creatingDate !== null}
-          onAddPending={(entry) => setPendingEdited([...pending, entry])}
+          onAddPending={(entry) => {
+            const dup = pending.some(
+              (p) => String(p.recipient.id) === String(entry.recipient.id) && p.clinicId === entry.clinicId,
+            )
+            if (!dup) setPendingEdited([...pending, entry])
+          }}
           onRemovePending={(i) => setPendingEdited(pending.filter((_, idx) => idx !== i))}
         />
       )}

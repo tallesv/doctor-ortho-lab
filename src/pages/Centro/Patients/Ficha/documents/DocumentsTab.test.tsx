@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { toast } from 'sonner'
 import DocumentsTab from './DocumentsTab'
 import { isImageUrl } from './isImageUrl'
@@ -94,6 +94,10 @@ beforeEach(() => {
     mutate: deleteMutate,
   } as never)
 })
+
+// The code after `await upload(...)` runs in later microtasks/macrotasks: let it
+// finish before asserting that nothing was created.
+const flushUpload = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 20)))
 
 const fileInputs = (c: HTMLElement) => c.querySelectorAll('input[type="file"]')
 
@@ -318,64 +322,82 @@ describe('isImageUrl', () => {
     expect(isImageUrl('https://firebasestorage.googleapis.com/v0/b/x/o/p%2Fa.JPG?alt=media&token=abc.pdf')).toBe(true)
     expect(isImageUrl('https://x/o/a.pdf?alt=media&token=a.png')).toBe(false)
   })
+})
 
-  describe('recipients', () => {
-    it('shows the date shipments and keeps them across sub-tabs', () => {
-      byCategory.photograph = [doc('1', '2026-11-10')]
-      byCategory.radiograph = [doc('2', '2026-11-10', 'panoramic', 'radiograph')]
-      shipments = [shipment('1', '2026-11-10', 'Dra. Bia'), shipment('2', '2026-11-20', 'Dr. Outro')]
-      render(<DocumentsTab patientId="5" />)
-      expect(screen.getByText('Dra. Bia · Clínica A')).toBeInTheDocument()
-      expect(screen.queryByText('Dr. Outro · Clínica A')).not.toBeInTheDocument()
-      fireEvent.click(screen.getByRole('tab', { name: 'Radiografias' }))
-      expect(screen.getByText('Dra. Bia · Clínica A')).toBeInTheDocument()
-    })
+describe('recipients', () => {
+  it('shows the date shipments and keeps them across sub-tabs', () => {
+    byCategory.photograph = [doc('1', '2026-11-10')]
+    byCategory.radiograph = [doc('2', '2026-11-10', 'panoramic', 'radiograph')]
+    shipments = [shipment('1', '2026-11-10', 'Dra. Bia'), shipment('2', '2026-11-20', 'Dr. Outro')]
+    render(<DocumentsTab patientId="5" />)
+    expect(screen.getByText('Dra. Bia · Clínica A')).toBeInTheDocument()
+    expect(screen.queryByText('Dr. Outro · Clínica A')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('tab', { name: 'Radiografias' }))
+    expect(screen.getByText('Dra. Bia · Clínica A')).toBeInTheDocument()
+  })
 
-    it('hides the row in a read-only category with no files', () => {
-      render(<DocumentsTab patientId="5" />)
-      fireEvent.click(screen.getByRole('tab', { name: 'Relatórios' }))
-      expect(screen.queryByText('Enviar a cirurgião dentista')).not.toBeInTheDocument()
-    })
+  it('hides the row in a read-only category with no files', () => {
+    render(<DocumentsTab patientId="5" />)
+    fireEvent.click(screen.getByRole('tab', { name: 'Relatórios' }))
+    expect(screen.queryByText('Enviar a cirurgião dentista')).not.toBeInTheDocument()
+  })
 
-    it('a new date proposes the requesting dentist as pending and creates nothing before the upload', () => {
-      render(<DocumentsTab patientId="5" />)
-      expect(screen.getByText('Dra. Bia')).toBeInTheDocument()
-      expect(screen.getByText('pendente')).toBeInTheDocument()
-      expect(createShipment).not.toHaveBeenCalled()
-    })
+  it('a new date proposes the requesting dentist as pending and creates nothing before the upload', () => {
+    render(<DocumentsTab patientId="5" />)
+    expect(screen.getByText('Dra. Bia')).toBeInTheDocument()
+    expect(screen.getByText('pendente')).toBeInTheDocument()
+    expect(createShipment).not.toHaveBeenCalled()
+  })
 
-    it('after a successful upload creates a shipment for each pending recipient', async () => {
-      render(<DocumentsTab patientId="5" />)
-      fireEvent.change(screen.getByLabelText('Nova data'), { target: { value: '2026-11-15' } })
-      fireEvent.change(screen.getByLabelText('Facial perfil'), {
-        target: { files: [new File(['a'], 'a.png')] },
-      })
-      await waitFor(() => expect(createShipment).toHaveBeenCalledTimes(1))
-      expect(createShipment).toHaveBeenCalledWith({
-        takenOn: '2026-11-15',
-        recipientId: '9',
-        clinicId: undefined,
-      })
+  it('after a successful upload creates a shipment for each pending recipient', async () => {
+    render(<DocumentsTab patientId="5" />)
+    fireEvent.change(screen.getByLabelText('Nova data'), { target: { value: '2026-11-15' } })
+    fireEvent.change(screen.getByLabelText('Facial perfil'), {
+      target: { files: [new File(['a'], 'a.png')] },
     })
+    await waitFor(() => expect(createShipment).toHaveBeenCalledTimes(1))
+    expect(createShipment).toHaveBeenCalledWith({
+      takenOn: '2026-11-15',
+      recipientId: '9',
+      clinicId: undefined,
+    })
+  })
 
-    it('does not create shipments when the upload fails', async () => {
-      upload.mockResolvedValue(false)
-      render(<DocumentsTab patientId="5" />)
-      fireEvent.change(screen.getByLabelText('Facial perfil'), {
-        target: { files: [new File(['a'], 'a.png')] },
-      })
-      await waitFor(() => expect(upload).toHaveBeenCalled())
-      expect(createShipment).not.toHaveBeenCalled()
+  it('does not create shipments when the upload fails', async () => {
+    upload.mockResolvedValue(false)
+    render(<DocumentsTab patientId="5" />)
+    fireEvent.change(screen.getByLabelText('Facial perfil'), {
+      target: { files: [new File(['a'], 'a.png')] },
     })
+    await waitFor(() => expect(upload).toHaveBeenCalled())
+    await flushUpload()
+    expect(createShipment).not.toHaveBeenCalled()
+  })
 
-    it('a removed pending recipient is not created', async () => {
-      render(<DocumentsTab patientId="5" />)
-      fireEvent.click(screen.getByRole('button', { name: 'Remover destinatário Dra. Bia' }))
-      fireEvent.change(screen.getByLabelText('Facial perfil'), {
-        target: { files: [new File(['a'], 'a.png')] },
-      })
-      await waitFor(() => expect(upload).toHaveBeenCalled())
-      expect(createShipment).not.toHaveBeenCalled()
+  it('a removed pending recipient is not created', async () => {
+    render(<DocumentsTab patientId="5" />)
+    fireEvent.click(screen.getByRole('button', { name: 'Remover destinatário Dra. Bia' }))
+    fireEvent.change(screen.getByLabelText('Facial perfil'), {
+      target: { files: [new File(['a'], 'a.png')] },
     })
+    await waitFor(() => expect(upload).toHaveBeenCalled())
+    await flushUpload()
+    expect(createShipment).not.toHaveBeenCalled()
+  })
+
+  it('does not show or create a pending recipient the date already ships to', async () => {
+    shipments = [shipment('9', '2026-11-15', 'Dra. Bia')]
+    shipments = [{ ...(shipments[0] as object), recipient: { id: '9', name: 'Dra. Bia', email: 'bia@x.com' } }]
+    byCategory.photograph = [doc('1', '2026-11-15')]
+    render(<DocumentsTab patientId="5" />)
+    fireEvent.click(screen.getByRole('button', { name: 'Incluir novas fotografias' }))
+    fireEvent.change(screen.getByLabelText('Nova data'), { target: { value: '2026-11-15' } })
+    expect(screen.queryByText('pendente')).not.toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Facial perfil'), {
+      target: { files: [new File(['a'], 'a.png')] },
+    })
+    await waitFor(() => expect(upload).toHaveBeenCalled())
+    await flushUpload()
+    expect(createShipment).not.toHaveBeenCalled()
   })
 })

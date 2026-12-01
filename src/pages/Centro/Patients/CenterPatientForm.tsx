@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { Controller, FormProvider, useForm, useWatch } from 'react-hook-form'
@@ -9,6 +9,7 @@ import SearchSelect from '@/components/Form/SearchSelect'
 import { useAuth } from '@/hooks/auth'
 import { lookupPersonByCpf } from '@/shared/api/CenterPatients'
 import { useOrthodontistsQuery } from '@/shared/api/Users/useOrthodontistsQuery'
+import { useUserClinicsQuery } from '@/shared/api/Users/useUserClinicsQuery'
 import { isValidCpf } from '@/utils/isValidCpf'
 import type { CenterPatient } from '@/@types'
 import NativeSelect from './NativeSelect'
@@ -77,6 +78,7 @@ export default function CenterPatientForm({
     control,
     handleSubmit,
     getValues,
+    setValue,
     reset,
     formState: { errors, isSubmitting },
   } = methods
@@ -85,6 +87,18 @@ export default function CenterPatientForm({
   const lastLookedUp = useRef<string | null>(null)
   const birthdate = useWatch({ control, name: 'birthdate' })
   const age = ageFrom(birthdate)
+  const dentistId = useWatch({ control, name: 'requestingDentistId' })
+  const { data: dentistClinics = [] } = useUserClinicsQuery(dentistId || undefined)
+  const chooseClinic = dentistClinics.length > 1
+
+  // Novo cadastro: a clínica pessoal (a primeira) vem escolhida. Na edição a API
+  // não devolve a escolha anterior, então fica em branco ("manter a atual").
+  useEffect(() => {
+    if (original || !chooseClinic || !dentistClinics[0]) return
+    if (!dentistClinics.some((c) => c.id === getValues('requestingDentistClinicId'))) {
+      setValue('requestingDentistClinicId', dentistClinics[0].id)
+    }
+  }, [original, chooseClinic, dentistClinics, getValues, setValue])
 
   async function handleCpfBlur() {
     if (original) return
@@ -181,13 +195,26 @@ export default function CenterPatientForm({
                 getOptionLabel={(o) => o.name}
                 getOptionSearchText={(o) => `${o.name} ${o.email}`}
                 value={orthodontists.find((o) => String(o.id) === field.value) ?? null}
-                onChange={(o) => field.onChange(String(o.id))}
+                onChange={(o) => {
+                  if (String(o.id) !== field.value) setValue('requestingDentistClinicId', '')
+                  field.onChange(String(o.id))
+                }}
                 placeholder={t('form.select')}
                 isLoading={isLoadingOrthodontists}
                 error={tError(errors.requestingDentistId?.message)}
               />
             )}
           />
+          {chooseClinic && (
+            <NativeSelect
+              label={t('form.requestingDentistClinic')}
+              options={[
+                ...(original ? [{ value: '', label: t('form.keepCurrentClinic') }] : []),
+                ...dentistClinics.map((c) => ({ value: c.id, label: c.name })),
+              ]}
+              {...register('requestingDentistClinicId')}
+            />
+          )}
           <Input
             label={required(t('form.registrationNumber'))}
             error={tError(errors.registrationNumber?.message)}
