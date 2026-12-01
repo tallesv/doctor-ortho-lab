@@ -106,5 +106,69 @@
     },
     "save": "Salvar",
     "lastEdit": "Última alteração por {{name}} em {{date}}"
+  },
+  "documents": {
+    "toast": {
+      "uploaded_one": "Arquivo enviado",
+      "uploaded_other": "{{count}} arquivos enviados",
+      "uploadFailed": "Não foi possível enviar os arquivos",
+      "updated": "Documento atualizado",
+      "updateFailed": "Não foi possível atualizar o documento",
+      "deleted": "Documento excluído",
+      "deleteFailed": "Não foi possível excluir o documento"
+    },
+    "categories": {
+      "photograph": "Fotografias",
+      "radiograph": "Radiografias",
+      "tomography": "Tomografias",
+      "scan": "Escaneamento",
+      "report": "Relatórios",
+      "laudo": "Laudos"
+    },
+    "slots": {
+      "photograph": {
+        "facial_profile": "Facial perfil",
+        "facial_frontal": "Facial frontal",
+        "facial_smiling": "Facial frontal sorrindo",
+        "intraoral_left": "Intraoral lateral esquerda",
+        "intraoral_frontal": "Intraoral frontal",
+        "intraoral_right": "Intraoral lateral direita",
+        "occlusal_upper": "Intraoral oclusal superior",
+        "occlusal_lower": "Intraoral oclusal inferior",
+        "other": "Outras fotografias"
+      },
+      "radiograph": {
+        "teleradiograph": "Telerradiografia de perfil",
+        "panoramic": "Panorâmica",
+        "periapical": "Periapical",
+        "bitewing": "Interproximal (bite-wing)",
+        "other": "Outras radiografias"
+      },
+      "tomography": {
+        "tomography_maxilla": "Tomografia maxila",
+        "tomography_mandible": "Tomografia mandíbula",
+        "tomography_total": "Tomografia total",
+        "other": "Outras tomografias"
+      },
+      "scan": {
+        "occlusal_upper": "Arcada superior",
+        "occlusal_lower": "Arcada inferior",
+        "scan_occlusion": "Registro de mordida (oclusão)",
+        "construction_bite": "Mordida construtiva",
+        "other": "Outros escaneamentos"
+      },
+      "report": {
+        "report_ortho_plan_diagnosis": "Ortho plan Sumário diagnóstico",
+        "report_ortho_plan_treatment": "Ortho plan Sugestão tratamento",
+        "report_orthometric": "Orthometric",
+        "report_ortho_ceph": "OrthoCeph",
+        "report_ortho_face": "OrthoFace"
+      },
+      "laudo": {
+        "laudo_panoramic": "Laudo Pan",
+        "laudo_tomography": "Laudo tomo",
+        "other": "Outros laudos"
+      }
+    }
   }
 }

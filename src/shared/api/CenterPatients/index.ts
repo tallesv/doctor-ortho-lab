@@ -13,7 +13,7 @@ export const centerPatientKeys = {
   detail: (id: string | undefined) => ['centerPatient', id] as const,
 }
 
-function withActor(path: string, actor: string | undefined, extra: Record<string, string> = {}) {
+export function withActor(path: string, actor: string | undefined, extra: Record<string, string> = {}) {
   const params = new URLSearchParams({ acting_user_firebase_id: actor ?? '', ...extra })
   return `${path}?${params.toString()}`
 }
