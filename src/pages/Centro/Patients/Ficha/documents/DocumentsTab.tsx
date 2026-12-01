@@ -1,0 +1,162 @@
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
+import {
+  useDeletePatientDocumentMutation,
+  usePatientDocumentsQuery,
+  useUpdatePatientDocumentMutation,
+} from '@/shared/api/PatientDocuments'
+import { cn } from '@/utils/cn'
+import { formatDateOnly } from '@/utils/formatDateOnly'
+import { todayDateOnly } from '@/utils/todayDateOnly'
+import type { DocumentCategory, DocumentSlot, PatientDocument } from '@/@types'
+import DocumentCard from './DocumentCard'
+import SlotSquare from './SlotSquare'
+import { ACCEPT, CATEGORIES, MAX_FILES, READ_ONLY, SLOTS, STARRED, useSlotLabel } from './documentSlots'
+import { useDocumentUpload } from './useDocumentUpload'
+
+export default function DocumentsTab({ patientId }: { patientId: string }) {
+  const { t } = useTranslation('patients')
+  const slotLabel = useSlotLabel()
+  const [category, setCategory] = useState<DocumentCategory>('photograph')
+  const [selectedDate, setSelectedDate] = useState<string | null>(null)
+  const [newDate, setNewDate] = useState<string | null>(null)
+  const { data } = usePatientDocumentsQuery(patientId, category)
+  const { upload, busy } = useDocumentUpload(patientId)
+  const update = useUpdatePatientDocumentMutation(patientId)
+  const remove = useDeletePatientDocumentMutation(patientId)
+
+  const readOnly = READ_ONLY.includes(category)
+  const today = todayDateOnly()
+  const documents = data ?? []
+  const dates = Array.from(new Set(documents.map((d) => d.takenOn))).sort().reverse()
+  // Without any date yet, the user starts directly on a new date (today).
+  const creatingDate = newDate ?? (dates.length === 0 && !readOnly ? today : null)
+  const activeDate = creatingDate ?? (selectedDate && dates.includes(selectedDate) ? selectedDate : (dates[0] ?? null))
+  const future = activeDate !== null && activeDate > today
+  const ofDate = documents.filter((d) => d.takenOn === activeDate)
+  const slots = SLOTS[category]
+  const others = ofDate.filter((d) => !slots.includes(d.slot))
+
+  const changeCategory = (next: DocumentCategory) => {
+    setCategory(next)
+    setSelectedDate(null)
+    setNewDate(null)
+  }
+
+  const handleFiles = (slot: DocumentSlot) => async (files: File[]) => {
+    if (files.length === 0 || activeDate === null) return
+    if (files.length > MAX_FILES) {
+      toast.error(t('documents.tooMany'))
+      return
+    }
+    await upload(files, { category, slot, takenOn: activeDate })
+  }
+
+  const cards = (docs: PatientDocument[]) =>
+    docs.map((doc) => (
+      <DocumentCard
+        key={doc.id}
+        doc={doc}
+        category={category}
+        readOnly={readOnly}
+        onUpdate={(input) => update.mutate(input)}
+        onDelete={(d) => remove.mutate(d)}
+      />
+    ))
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div role="tablist" aria-label={t('record.tabs.documentation')} className="flex flex-wrap gap-1">
+        {CATEGORIES.map((c) => (
+          <button
+            key={c}
+            type="button"
+            role="tab"
+            aria-selected={c === category}
+            onClick={() => changeCategory(c)}
+            className={cn(
+              'rounded-full px-3 py-1 text-sm',
+              c === category
+                ? 'bg-sky-500 font-semibold text-white'
+                : 'bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-300',
+            )}
+          >
+            {t(`documents.categories.${c}`)}
+          </button>
+        ))}
+      </div>
+
+      <div className="flex flex-wrap items-end gap-3">
+        {creatingDate !== null ? (
+          <label className="flex flex-col gap-1 text-sm text-gray-700 dark:text-gray-300">
+            {t('documents.newDate')}
+            <input
+              type="date"
+              value={creatingDate}
+              max={today}
+              onChange={(e) => setNewDate(e.target.value)}
+              className="rounded border border-gray-300 bg-white px-2 py-1 dark:border-gray-600 dark:bg-gray-800"
+            />
+          </label>
+        ) : (
+          <label className="flex flex-col gap-1 text-sm text-gray-700 dark:text-gray-300">
+            {t('documents.dateLabel')}
+            <select
+              value={activeDate ?? ''}
+              onChange={(e) => setSelectedDate(e.target.value)}
+              className="rounded border border-gray-300 bg-white px-2 py-1 dark:border-gray-600 dark:bg-gray-800"
+            >
+              {dates.map((d) => (
+                <option key={d} value={d}>
+                  {formatDateOnly(d)}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {!readOnly && (
+          <button
+            type="button"
+            onClick={() => (newDate !== null ? setNewDate(null) : setNewDate(today))}
+            className="rounded-md border border-sky-500 px-3 py-1 text-sm font-medium text-sky-600 hover:bg-sky-50 dark:text-sky-400 dark:hover:bg-gray-800"
+          >
+            {newDate !== null ? t('documents.cancel') : t(`documents.addNew.${category}`)}
+          </button>
+        )}
+      </div>
+
+      {readOnly && dates.length === 0 && (
+        <p className="text-sm text-gray-500 dark:text-gray-400">{t('documents.empty')}</p>
+      )}
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {slots.map((slot) => {
+          const docs = ofDate.filter((d) => d.slot === slot)
+          return (
+            <SlotSquare
+              key={slot}
+              label={slotLabel(category, slot)}
+              starred={category === 'photograph' && STARRED.includes(slot)}
+              hasFiles={docs.length > 0}
+              readOnly={readOnly}
+              disabled={activeDate === null || future}
+              busy={busy}
+              accept={ACCEPT[category]}
+              onFiles={handleFiles(slot)}
+            >
+              {cards(docs)}
+            </SlotSquare>
+          )
+        })}
+      </div>
+
+      {others.length > 0 && (
+        <section className="flex flex-col gap-2">
+          <h3 className="text-sm font-medium text-gray-900 dark:text-gray-100">{t('documents.others')}</h3>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">{cards(others)}</div>
+        </section>
+      )}
+    </div>
+  )
+}

@@ -100,8 +100,6 @@
       "data": "Patient data",
       "anamnesis": "Clinical record/anamnesis",
       "documentation": "Documentation",
-      "reports": "Reports",
-      "findings": "Findings",
       "soon": "Coming soon"
     },
     "save": "Save",
@@ -169,6 +167,31 @@
         "laudo_tomography": "Tomography report",
         "other": "Other reports"
       }
-    }
+    },
+    "dateLabel": "File inclusion date",
+    "newDate": "New date",
+    "cancel": "Cancel",
+    "save": "Save",
+    "addNew": {
+      "photograph": "Add new photographs",
+      "radiograph": "Add new radiographs",
+      "tomography": "Add new tomographies",
+      "scan": "Add new scans",
+      "report": "Add new reports",
+      "laudo": "Add new reports (laudos)"
+    },
+    "awaiting": "Awaiting upload",
+    "add": "Add",
+    "open": "Open",
+    "edit": "Edit",
+    "delete": "Delete",
+    "deleteConfirm": "Delete this file?",
+    "others": "Other files",
+    "tooMany": "Select up to 50 files at a time",
+    "uploading": "Uploading…",
+    "upload": "Upload files",
+    "empty": "No files in this category",
+    "position": "Position",
+    "date": "Date"
   }
 }

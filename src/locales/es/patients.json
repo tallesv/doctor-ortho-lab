@@ -100,8 +100,6 @@
       "data": "Datos del paciente",
       "anamnesis": "Ficha clínica/anamnesis",
       "documentation": "Documentación",
-      "reports": "Informes",
-      "findings": "Dictámenes",
       "soon": "Próximamente"
     },
     "save": "Guardar",
@@ -169,6 +167,31 @@
         "laudo_tomography": "Informe tomo",
         "other": "Otros informes"
       }
-    }
+    },
+    "dateLabel": "Fecha de inclusión del archivo",
+    "newDate": "Nueva fecha",
+    "cancel": "Cancelar",
+    "save": "Guardar",
+    "addNew": {
+      "photograph": "Incluir nuevas fotografías",
+      "radiograph": "Incluir nuevas radiografías",
+      "tomography": "Incluir nuevas tomografías",
+      "scan": "Incluir nuevos escaneos",
+      "report": "Incluir nuevos informes",
+      "laudo": "Incluir nuevos dictámenes"
+    },
+    "awaiting": "Pendiente de envío",
+    "add": "Añadir",
+    "open": "Abrir",
+    "edit": "Editar",
+    "delete": "Eliminar",
+    "deleteConfirm": "¿Eliminar este archivo?",
+    "others": "Otros archivos",
+    "tooMany": "Seleccione hasta 50 archivos a la vez",
+    "uploading": "Enviando…",
+    "upload": "Subir archivos",
+    "empty": "Ningún archivo en esta categoría",
+    "position": "Posición",
+    "date": "Fecha"
   }
 }

@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import {
@@ -9,41 +10,51 @@ import { formatDateTime } from '@/utils/formatDateTime'
 import { cn } from '@/utils/cn'
 import type { CenterPatient } from '@/@types'
 import CenterPatientForm from '../CenterPatientForm'
+import DocumentsTab from './documents/DocumentsTab'
 import NoClinicNotice from '../NoClinicNotice'
 import { toFormValues, type toPatientInput } from '../patientFormValues'
-
-const FUTURE_TABS = ['anamnesis', 'documentation', 'reports', 'findings'] as const
 
 function PatientRecord({ patient }: { patient: CenterPatient }) {
   const { t } = useTranslation('patients')
   const update = useUpdateCenterPatientMutation(patient.id)
+  const [tab, setTab] = useState<'data' | 'documentation'>('data')
 
   return (
     <>
       <div role="tablist" className="flex flex-wrap gap-1 border-b border-gray-200 dark:border-gray-700">
+        {(['data', 'documentation'] as const).map((id) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={tab === id}
+            onClick={() => setTab(id)}
+            className={cn(
+              'px-4 py-2 text-sm',
+              tab === id
+                ? 'border-b-2 border-sky-500 font-semibold text-sky-600 dark:text-sky-400'
+                : 'text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-100',
+            )}
+          >
+            {t(`record.tabs.${id}`)}
+          </button>
+        ))}
         <button
           type="button"
           role="tab"
-          aria-selected="true"
-          className="border-b-2 border-sky-500 px-4 py-2 text-sm font-semibold text-sky-600 dark:text-sky-400"
+          aria-selected="false"
+          disabled
+          className="flex cursor-not-allowed flex-col items-start px-4 py-2 text-sm text-gray-400 dark:text-gray-500"
         >
-          {t('record.tabs.data')}
+          {t('record.tabs.anamnesis')}
+          <span className="text-xs">{t('record.tabs.soon')}</span>
         </button>
-        {FUTURE_TABS.map((tab) => (
-          <button
-            key={tab}
-            type="button"
-            role="tab"
-            aria-selected="false"
-            disabled
-            className={cn('flex cursor-not-allowed flex-col items-start px-4 py-2 text-sm text-gray-400 dark:text-gray-500')}
-          >
-            {t(`record.tabs.${tab}`)}
-            <span className="text-xs">{t('record.tabs.soon')}</span>
-          </button>
-        ))}
       </div>
 
+      {tab === 'documentation' ? (
+        <DocumentsTab patientId={patient.id} />
+      ) : (
+        <>
       {patient.personUpdatedBy && patient.personUpdatedAt && (
         <p className="text-sm text-gray-500 dark:text-gray-400">
           {t('record.lastEdit', {
@@ -61,6 +72,8 @@ function PatientRecord({ patient }: { patient: CenterPatient }) {
         submitLabel={t('record.save')}
         onSubmit={(input: ReturnType<typeof toPatientInput>) => update.mutateAsync(input)}
       />
+        </>
+      )}
     </>
   )
 }

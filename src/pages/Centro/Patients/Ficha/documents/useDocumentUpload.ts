@@ -1,9 +1,10 @@
 import { useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { ApiError } from '@/client/api'
 import i18n from '@/config/i18n'
 import { useFileDelete, useFileUpload } from '@/hooks/useFileUpload'
-import { documentErrorMessage, useCreatePatientDocumentsMutation } from '@/shared/api/PatientDocuments'
+import { documentErrorMessage, patientDocumentKeys, useCreatePatientDocumentsMutation } from '@/shared/api/PatientDocuments'
 import type { DocumentCategory, DocumentSlot } from '@/@types'
 
 interface UploadItem {
@@ -21,9 +22,11 @@ export function useDocumentUpload(patientId: string) {
   const { mutateAsync: uploadFile } = useFileUpload()
   const { mutateAsync: deleteFile } = useFileDelete()
   const { mutateAsync: createDocuments } = useCreatePatientDocumentsMutation(patientId)
+  const queryClient = useQueryClient()
   const [busy, setBusy] = useState(false)
 
   const upload = async (files: File[], item: UploadItem): Promise<boolean> => {
+    if (files.length === 0) return false
     setBusy(true)
     const results = await Promise.allSettled(
       files.map((file) =>
@@ -44,6 +47,9 @@ export function useDocumentUpload(patientId: string) {
       // Sem resposta, o servidor pode ter salvado: manter os arquivos.
       if (storageFailure || error instanceof ApiError) {
         await Promise.allSettled(urls.map((url) => deleteFile(url)))
+      } else {
+        // Os arquivos ficaram: a lista precisa refletir o que o servidor possa ter salvo.
+        queryClient.invalidateQueries({ queryKey: patientDocumentKeys.all(patientId) })
       }
       toast.error(documentErrorMessage(error, i18n.t('patients:documents.toast.uploadFailed')))
       return false

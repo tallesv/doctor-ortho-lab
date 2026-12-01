@@ -25,8 +25,8 @@ const mockedApi = vi.mocked(api)
 const item = { category: 'radiograph', slot: 'panoramic', takenOn: '2026-01-02' } as const
 const files = [new File(['a'], 'a.png'), new File(['b'], 'b.png')]
 
+const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
 function wrapper({ children }: { children: ReactNode }) {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
 }
 
@@ -99,5 +99,29 @@ describe('useDocumentUpload', () => {
     })
     expect(ok).toBe(false)
     expect(deleteFile).not.toHaveBeenCalled()
+  })
+
+  it('POST without a response invalidates the patient documents list', async () => {
+    uploadFile.mockImplementation(async ({ file }: { file: File }) => `https://x/${file.name}`)
+    mockedApi.mockRejectedValue(new TypeError('Failed to fetch'))
+    const spy = vi.spyOn(queryClient, 'invalidateQueries')
+    const { result } = renderHook(() => useDocumentUpload('3'), { wrapper })
+    await act(async () => {
+      await result.current.upload(files, item)
+    })
+    expect(spy).toHaveBeenCalledWith({ queryKey: ['patientDocuments', '3'] })
+  })
+
+  it('empty files array is a no-op: false, no request, no toast', async () => {
+    const { result } = renderHook(() => useDocumentUpload('3'), { wrapper })
+    let ok = true
+    await act(async () => {
+      ok = await result.current.upload([], item)
+    })
+    expect(ok).toBe(false)
+    expect(uploadFile).not.toHaveBeenCalled()
+    expect(mockedApi).not.toHaveBeenCalled()
+    expect(toast.success).not.toHaveBeenCalled()
+    expect(toast.error).not.toHaveBeenCalled()
   })
 })

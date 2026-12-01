@@ -1,11 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import CenterPatientRecordPage from './index'
 import { useCenterClinicQuery, useCenterPatientQuery, useUpdateCenterPatientMutation } from '@/shared/api/CenterPatients'
 
 vi.mock('@/config/firebase', () => ({ auth: { currentUser: null } }))
 vi.mock('@/shared/api/CenterPatients')
+vi.mock('./documents/DocumentsTab', () => ({ default: ({ patientId }: { patientId: string }) => <div>documents:{patientId}</div> }))
 vi.mock('../CenterPatientForm', () => ({ default: ({ submitLabel }: { submitLabel: string }) => <div>form:{submitLabel}</div> }))
 
 const mockedClinic = vi.mocked(useCenterClinicQuery)
@@ -50,12 +51,21 @@ describe('CenterPatientRecordPage', () => {
     expect(screen.getByRole('tab', { name: 'Dados paciente' })).toHaveAttribute('aria-selected', 'true')
   })
 
-  it('shows the other tabs disabled with "Em breve"', () => {
+  it('shows anamnesis disabled with "Em breve", documentation clickable, no reports/laudos tabs', () => {
     renderPage()
-    for (const name of ['Ficha clínica/anamnese', 'Documentação', 'Relatórios', 'Laudos']) {
-      expect(screen.getByRole('tab', { name: new RegExp(name) })).toBeDisabled()
-    }
-    expect(screen.getAllByText('Em breve')).toHaveLength(4)
+    expect(screen.getByRole('tab', { name: /Ficha clínica\/anamnese/ })).toBeDisabled()
+    expect(screen.getByRole('tab', { name: 'Documentação' })).toBeEnabled()
+    expect(screen.getAllByText('Em breve')).toHaveLength(1)
+    expect(screen.queryByRole('tab', { name: 'Relatórios' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('tab', { name: 'Laudos' })).not.toBeInTheDocument()
+  })
+
+  it('clicking Documentação shows the documents tab', () => {
+    renderPage()
+    fireEvent.click(screen.getByRole('tab', { name: 'Documentação' }))
+    expect(screen.getByText('documents:5')).toBeInTheDocument()
+    expect(screen.queryByText('form:Salvar')).not.toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Documentação' })).toHaveAttribute('aria-selected', 'true')
   })
 
   it('omits the last-edit line when there is no editor', () => {
