@@ -194,5 +194,26 @@
     "empty": "No files in this category",
     "position": "Position",
     "date": "Date"
+  },
+  "shipments": {
+    "title": "Send to dentist",
+    "add": "Add dentist",
+    "clinic": "Clinic",
+    "remove": "Remove recipient",
+    "confirmRemove": "Remove",
+    "removeConfirm": "Remove {{name}} from this date? What was already sent stays with the dentist.",
+    "pending": "Will be sent when the first file is saved",
+    "pendingTag": "pending",
+    "dentist": "Dentist",
+    "select": "Select",
+    "confirm": "Add",
+    "cancel": "Cancel",
+    "empty": "No recipients on this date",
+    "toast": {
+      "added": "Dentist added to this date",
+      "removed": "Recipient removed",
+      "addFailed": "Could not add the dentist",
+      "removeFailed": "Could not remove the recipient"
+    }
   }
 }

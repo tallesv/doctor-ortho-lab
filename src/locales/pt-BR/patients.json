@@ -194,5 +194,26 @@
     "empty": "Nenhum arquivo nesta categoria",
     "position": "Posição",
     "date": "Data"
+  },
+  "shipments": {
+    "title": "Enviar a cirurgião dentista",
+    "add": "Adicionar dentista",
+    "clinic": "Clínica",
+    "remove": "Remover destinatário",
+    "confirmRemove": "Remover",
+    "removeConfirm": "Remover {{name}} desta data? O que já foi enviado continua com o dentista.",
+    "pending": "Será enviado ao salvar o primeiro arquivo",
+    "pendingTag": "pendente",
+    "dentist": "Cirurgião dentista",
+    "select": "Selecione",
+    "confirm": "Adicionar",
+    "cancel": "Cancelar",
+    "empty": "Nenhum destinatário nesta data",
+    "toast": {
+      "added": "Dentista adicionado a esta data",
+      "removed": "Destinatário removido",
+      "addFailed": "Não foi possível adicionar o dentista",
+      "removeFailed": "Não foi possível remover o destinatário"
+    }
   }
 }

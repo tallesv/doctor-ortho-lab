@@ -6,11 +6,14 @@ import {
   usePatientDocumentsQuery,
   useUpdatePatientDocumentMutation,
 } from '@/shared/api/PatientDocuments'
+import { useCenterPatientQuery } from '@/shared/api/CenterPatients'
+import { useCreateDocumentShipmentMutation, useDocumentShipmentsQuery } from '@/shared/api/DocumentShipments'
 import { cn } from '@/utils/cn'
 import { formatDateOnly } from '@/utils/formatDateOnly'
 import { todayDateOnly } from '@/utils/todayDateOnly'
 import type { DocumentCategory, DocumentSlot, PatientDocument } from '@/@types'
 import DocumentCard from './DocumentCard'
+import RecipientsRow, { type PendingRecipient } from './RecipientsRow'
 import SlotSquare from './SlotSquare'
 import { ACCEPT, CATEGORIES, MAX_FILES, READ_ONLY, SLOTS, STARRED, useSlotLabel } from './documentSlots'
 import { useDocumentUpload } from './useDocumentUpload'
@@ -22,7 +25,12 @@ export default function DocumentsTab({ patientId }: { patientId: string }) {
   const [category, setCategory] = useState<DocumentCategory>('photograph')
   const [selectedDate, setSelectedDate] = useState<string | null>(null)
   const [newDate, setNewDate] = useState<string | null>(null)
+  // null = not touched yet: the requesting dentist is proposed.
+  const [pendingEdited, setPendingEdited] = useState<PendingRecipient[] | null>(null)
   const { data, isSuccess, isError } = usePatientDocumentsQuery(patientId, category)
+  const { data: patient } = useCenterPatientQuery(patientId)
+  const { data: allShipments } = useDocumentShipmentsQuery(patientId)
+  const createShipment = useCreateDocumentShipmentMutation(patientId)
   const { upload, busy } = useDocumentUpload(patientId)
   const update = useUpdatePatientDocumentMutation(patientId)
   const remove = useDeletePatientDocumentMutation(patientId)
@@ -42,8 +50,14 @@ export default function DocumentsTab({ patientId }: { patientId: string }) {
   const slots = SLOTS[category]
   const others = ofDate.filter((d) => !slots.includes(d.slot))
 
+  const requester = patient?.requestingDentist ?? null
+  const pending: PendingRecipient[] =
+    pendingEdited ?? (requester ? [{ recipient: requester, clinicId: undefined }] : [])
+  const dateShipments = (allShipments ?? []).filter((s) => s.takenOn === activeDate)
+
   const changeCategory = (next: DocumentCategory) => {
     setCategory(next)
+    setPendingEdited(null)
     setSelectedDate(null)
     setNewDate(null)
   }
@@ -56,6 +70,24 @@ export default function DocumentsTab({ patientId }: { patientId: string }) {
     }
     const ok = await upload(files, { category, slot, takenOn: activeDate })
     if (ok) {
+      if (creatingDate !== null) {
+        // The date now exists: turn each pending recipient into a shipment.
+        // Failures are toasted by the mutation and never undo the upload.
+        const already = new Set(dateShipments.map((sh) => String(sh.recipient.id)))
+        for (const p of pending) {
+          if (already.has(String(p.recipient.id))) continue
+          try {
+            await createShipment.mutateAsync({
+              takenOn: activeDate,
+              recipientId: String(p.recipient.id),
+              clinicId: p.clinicId,
+            })
+          } catch {
+            /* already toasted */
+          }
+        }
+        setPendingEdited(null)
+      }
       // Leave "new date" mode and stay on the date just uploaded to.
       setSelectedDate(activeDate)
       setNewDate(null)
@@ -146,13 +178,28 @@ export default function DocumentsTab({ patientId }: { patientId: string }) {
         {!readOnly && (
           <button
             type="button"
-            onClick={() => (newDate !== null ? setNewDate(null) : setNewDate(today))}
+            onClick={() => {
+              setPendingEdited(null)
+              setNewDate(newDate !== null ? null : today)
+            }}
             className="rounded-md border border-sky-500 px-3 py-1 text-sm font-medium text-sky-600 hover:bg-sky-50 dark:text-sky-400 dark:hover:bg-gray-800"
           >
             {newDate !== null ? t('documents.cancel') : t(`documents.addNew.${category}`)}
           </button>
         )}
       </div>
+
+      {activeDate !== null && (
+        <RecipientsRow
+          patientId={patientId}
+          date={activeDate}
+          shipments={dateShipments}
+          pending={pending}
+          creating={creatingDate !== null}
+          onAddPending={(entry) => setPendingEdited([...pending, entry])}
+          onRemovePending={(i) => setPendingEdited(pending.filter((_, idx) => idx !== i))}
+        />
+      )}
 
       {readOnly && dates.length === 0 && (
         <p className="text-sm text-gray-500 dark:text-gray-400">{t('documents.empty')}</p>

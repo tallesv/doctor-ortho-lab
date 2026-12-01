@@ -21,3 +21,4 @@ export type {
   PatientDocument,
   DocumentInput,
 } from './PatientDocument'
+export type { DocumentShipment, UserClinic } from './DocumentShipment'

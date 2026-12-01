@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { toast } from 'sonner'
 import DocumentsTab from './DocumentsTab'
 import { isImageUrl } from './isImageUrl'
@@ -9,16 +9,38 @@ import {
   useDeletePatientDocumentMutation,
 } from '@/shared/api/PatientDocuments'
 import { useDocumentUpload } from './useDocumentUpload'
+import {
+  useCreateDocumentShipmentMutation,
+  useDeleteDocumentShipmentMutation,
+  useDocumentShipmentsQuery,
+} from '@/shared/api/DocumentShipments'
+import { useCenterPatientQuery } from '@/shared/api/CenterPatients'
+import { useOrthodontistsQuery } from '@/shared/api/Users/useOrthodontistsQuery'
+import { useUserClinicsQuery } from '@/shared/api/Users/useUserClinicsQuery'
 import { todayDateOnly } from '@/utils/todayDateOnly'
 
 vi.mock('@/config/firebase', () => ({ auth: { currentUser: null } }))
 vi.mock('@/shared/api/PatientDocuments')
 vi.mock('./useDocumentUpload')
+vi.mock('@/shared/api/DocumentShipments')
+vi.mock('@/shared/api/CenterPatients')
+vi.mock('@/shared/api/Users/useOrthodontistsQuery')
+vi.mock('@/shared/api/Users/useUserClinicsQuery')
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 
 const upload = vi.fn()
 const deleteMutate = vi.fn()
 const updateMutate = vi.fn()
+const createShipment = vi.fn()
+let shipments: unknown[] = []
+const shipment = (id: string, takenOn: string, name: string) => ({
+  id,
+  takenOn,
+  recipient: { id: `r${id}`, name, email: 'x@x.com' },
+  clinic: { id: 'c', name: 'Clínica A' },
+  targetPatientId: '1',
+  createdAt: '',
+})
 
 function doc(
   id: string,
@@ -45,6 +67,16 @@ let byCategory: Record<string, unknown[]> = {}
 beforeEach(() => {
   vi.resetAllMocks()
   byCategory = {}
+  shipments = []
+  createShipment.mockResolvedValue({})
+  vi.mocked(useDocumentShipmentsQuery).mockImplementation((() => ({ data: shipments })) as never)
+  vi.mocked(useCreateDocumentShipmentMutation).mockReturnValue({ mutateAsync: createShipment } as never)
+  vi.mocked(useDeleteDocumentShipmentMutation).mockReturnValue({ mutate: vi.fn() } as never)
+  vi.mocked(useCenterPatientQuery).mockReturnValue({
+    data: { requestingDentist: { id: '9', name: 'Dra. Bia', email: 'bia@x.com' } },
+  } as never)
+  vi.mocked(useOrthodontistsQuery).mockReturnValue({ data: [], isLoading: false } as never)
+  vi.mocked(useUserClinicsQuery).mockReturnValue({ data: [] } as never)
   upload.mockResolvedValue(true)
   vi.mocked(usePatientDocumentsQuery).mockImplementation(((_id: string, category: string) => ({
     data: byCategory[category] ?? [],
@@ -285,5 +317,65 @@ describe('isImageUrl', () => {
   it('ignores the query string and is case-insensitive', () => {
     expect(isImageUrl('https://firebasestorage.googleapis.com/v0/b/x/o/p%2Fa.JPG?alt=media&token=abc.pdf')).toBe(true)
     expect(isImageUrl('https://x/o/a.pdf?alt=media&token=a.png')).toBe(false)
+  })
+
+  describe('recipients', () => {
+    it('shows the date shipments and keeps them across sub-tabs', () => {
+      byCategory.photograph = [doc('1', '2026-11-10')]
+      byCategory.radiograph = [doc('2', '2026-11-10', 'panoramic', 'radiograph')]
+      shipments = [shipment('1', '2026-11-10', 'Dra. Bia'), shipment('2', '2026-11-20', 'Dr. Outro')]
+      render(<DocumentsTab patientId="5" />)
+      expect(screen.getByText('Dra. Bia · Clínica A')).toBeInTheDocument()
+      expect(screen.queryByText('Dr. Outro · Clínica A')).not.toBeInTheDocument()
+      fireEvent.click(screen.getByRole('tab', { name: 'Radiografias' }))
+      expect(screen.getByText('Dra. Bia · Clínica A')).toBeInTheDocument()
+    })
+
+    it('hides the row in a read-only category with no files', () => {
+      render(<DocumentsTab patientId="5" />)
+      fireEvent.click(screen.getByRole('tab', { name: 'Relatórios' }))
+      expect(screen.queryByText('Enviar a cirurgião dentista')).not.toBeInTheDocument()
+    })
+
+    it('a new date proposes the requesting dentist as pending and creates nothing before the upload', () => {
+      render(<DocumentsTab patientId="5" />)
+      expect(screen.getByText('Dra. Bia')).toBeInTheDocument()
+      expect(screen.getByText('pendente')).toBeInTheDocument()
+      expect(createShipment).not.toHaveBeenCalled()
+    })
+
+    it('after a successful upload creates a shipment for each pending recipient', async () => {
+      render(<DocumentsTab patientId="5" />)
+      fireEvent.change(screen.getByLabelText('Nova data'), { target: { value: '2026-11-15' } })
+      fireEvent.change(screen.getByLabelText('Facial perfil'), {
+        target: { files: [new File(['a'], 'a.png')] },
+      })
+      await waitFor(() => expect(createShipment).toHaveBeenCalledTimes(1))
+      expect(createShipment).toHaveBeenCalledWith({
+        takenOn: '2026-11-15',
+        recipientId: '9',
+        clinicId: undefined,
+      })
+    })
+
+    it('does not create shipments when the upload fails', async () => {
+      upload.mockResolvedValue(false)
+      render(<DocumentsTab patientId="5" />)
+      fireEvent.change(screen.getByLabelText('Facial perfil'), {
+        target: { files: [new File(['a'], 'a.png')] },
+      })
+      await waitFor(() => expect(upload).toHaveBeenCalled())
+      expect(createShipment).not.toHaveBeenCalled()
+    })
+
+    it('a removed pending recipient is not created', async () => {
+      render(<DocumentsTab patientId="5" />)
+      fireEvent.click(screen.getByRole('button', { name: 'Remover destinatário Dra. Bia' }))
+      fireEvent.change(screen.getByLabelText('Facial perfil'), {
+        target: { files: [new File(['a'], 'a.png')] },
+      })
+      await waitFor(() => expect(upload).toHaveBeenCalled())
+      expect(createShipment).not.toHaveBeenCalled()
+    })
   })
 })
