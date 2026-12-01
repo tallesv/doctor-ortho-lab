@@ -19,6 +19,7 @@ import {
   fromLookup,
   lockedFromLookup,
   mergeLookup,
+  restoreBeforeLookup,
   toPatientInput,
   type CenterPatientFormValues,
 } from './patientFormValues'
@@ -37,6 +38,10 @@ type CpfLookupState = {
   cpf: string
   existingPatientId: number | null
   locked: ReturnType<typeof lockedFromLookup>
+  /** o formulário antes da consulta, para desfazê-la se o CPF mudar */
+  before: CenterPatientFormValues
+  /** quantos telefones havia logo depois de juntar os da pessoa */
+  mergedPhones: number
 } | null
 
 const digits = (v: string) => v.replace(/\D/g, '')
@@ -98,11 +103,15 @@ export default function CenterPatientForm({
       if (!person) return
       // não apaga o que foi digitado onde a pessoa está em branco (nem o "Indicado por")
       const fromPerson = fromLookup(person)
-      reset(mergeLookup(getValues(), fromPerson))
+      const before = getValues()
+      const merged = mergeLookup(before, fromPerson)
+      reset(merged)
       setLookup({
         cpf,
         existingPatientId: person.patientIdsInMyClinics?.[0] ?? null,
         locked: lockedFromLookup(fromPerson),
+        before,
+        mergedPhones: merged.phones.length,
       })
     } catch {
       // A failed lookup must not block the registration; the backend validates anyway.
@@ -126,11 +135,19 @@ export default function CenterPatientForm({
   const isLocked: FieldLock = (path) => lookup?.locked.fields.has(path) ?? false
   const lock = (path: string) => (isLocked(path) ? { readOnly: true, className: LOCKED_FIELD } : {})
 
-  // Outro CPF (ou CPF apagado): volta a ser um cadastro novo, tudo editável.
+  // Outro CPF (ou CPF apagado): volta a ser um cadastro novo, tudo editável,
+  // sem nada da pessoa encontrada pelo CPF anterior.
   function handleCpfChange(value: string) {
-    if (lookup && digits(value) !== digits(lookup.cpf)) {
-      setLookup(null)
+    // uma consulta ainda em andamento para o CPF anterior passa a ser ignorada
+    if (lastLookedUp.current !== null && digits(value) !== digits(lastLookedUp.current)) {
       lastLookedUp.current = null
+    }
+    if (lookup && digits(value) !== digits(lookup.cpf)) {
+      reset({
+        ...restoreBeforeLookup(getValues(), lookup.before, lookup.locked, lookup.mergedPhones),
+        cpf: value,
+      })
+      setLookup(null)
     }
   }
 

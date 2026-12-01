@@ -265,6 +265,67 @@ describe('CenterPatientForm', () => {
     expect(screen.getByLabelText('Número')).not.toHaveAttribute('readonly')
   })
 
+  it("puts back what was in the form before the lookup when the CPF changes", async () => {
+    mockedLookup.mockResolvedValue(lookupPerson([]))
+    renderForm()
+    await userEvent.type(screen.getByLabelText('Nome social'), 'Mari')
+    await lookUp()
+    const cpf = screen.getByLabelText(/^CPF \*/)
+    await userEvent.clear(cpf)
+    await userEvent.type(cpf, '111.444.777-35')
+
+    // nothing of the person found by the old CPF stays in the form
+    expect(screen.getByLabelText(/^Nome \*/)).toHaveValue('')
+    expect(screen.getByLabelText(/^E-mail \*/)).toHaveValue('')
+    expect(screen.getByLabelText(/^Endereço \*/)).toHaveValue('')
+    expect(screen.getByLabelText(/^Sexo \*/)).toHaveValue('')
+    expect(screen.getAllByLabelText('Número')).toHaveLength(1)
+    expect(screen.getByLabelText('Número')).toHaveValue('')
+    // what the user typed before the lookup is still there
+    expect(screen.getByLabelText('Nome social')).toHaveValue('Mari')
+    expect(cpf).toHaveValue('111.444.777-35')
+  })
+
+  it("does not carry the first person's data into a second lookup", async () => {
+    mockedLookup.mockResolvedValueOnce(lookupPerson([])).mockResolvedValueOnce({
+      ...lookupPerson([]),
+      name: 'João Outro',
+      cpf: '11144477735',
+      email: null,
+      address: null,
+      gender: 'Masculino',
+      patientPhones: [{ id: '2', number: '21888880000', label: 'celular' }],
+    })
+    const onSubmit = renderForm()
+    await lookUp()
+    const cpf = screen.getByLabelText(/^CPF \*/)
+    await userEvent.clear(cpf)
+    await userEvent.type(cpf, '111.444.777-35')
+    await userEvent.tab()
+    await screen.findByDisplayValue('João Outro')
+
+    expect(screen.getByLabelText(/^E-mail \*/)).toHaveValue('')
+    expect(screen.getByLabelText(/^Endereço \*/)).toHaveValue('')
+    expect(screen.getAllByLabelText('Número').map((el) => (el as HTMLInputElement).value)).toEqual(['21888880000'])
+    expect(onSubmit).not.toHaveBeenCalled()
+  })
+
+  it('ignores a lookup that answers after the CPF was changed', async () => {
+    let answer: (value: ReturnType<typeof lookupPerson>) => void = () => {}
+    mockedLookup.mockReturnValue(new Promise((resolve) => { answer = resolve }))
+    renderForm()
+    const cpf = screen.getByLabelText(/^CPF \*/)
+    await userEvent.type(cpf, VALID_CPF)
+    await userEvent.tab()
+    await userEvent.clear(cpf)
+    await userEvent.type(cpf, '111.444')
+    answer(lookupPerson([]))
+    await new Promise((r) => setTimeout(r, 0))
+
+    expect(screen.queryByText(LOCKED_HINT)).not.toBeInTheDocument()
+    expect(screen.getByLabelText(/^Nome \*/)).toHaveValue('')
+  })
+
   it('still submits the locked values', async () => {
     mockedLookup.mockResolvedValue(lookupPerson([]))
     const onSubmit = renderForm()

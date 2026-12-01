@@ -255,6 +255,41 @@ export function lockedFromLookup(lookup: Partial<CenterPatientFormValues>): { fi
   return { fields, phones: lookup.phones?.length ?? 0 }
 }
 
+/**
+ * Desfaz o lookup quando o CPF muda: os campos que vieram da pessoa (os
+ * travados) voltam ao que estava no formulário antes da consulta, e os
+ * telefones dela saem — ficam os que o usuário tinha e os que acrescentou
+ * depois. Sem isso, os dados de uma pessoa iriam para outra (ou para uma nova).
+ */
+export function restoreBeforeLookup(
+  current: CenterPatientFormValues,
+  before: CenterPatientFormValues,
+  locked: ReturnType<typeof lockedFromLookup>,
+  mergedPhones: number,
+): CenterPatientFormValues {
+  const restored: CenterPatientFormValues = {
+    ...current,
+    father: { ...current.father },
+    mother: { ...current.mother },
+  }
+  const target = restored as Record<string, unknown>
+  for (const path of locked.fields) {
+    const [head, sub] = path.split('.')
+    if (head === 'father' || head === 'mother') {
+      const parent = restored[head] as Record<string, unknown>
+      parent[sub] = (before[head] as Record<string, unknown>)[sub]
+      parent.notInformed = before[head].notInformed
+    } else {
+      target[head] = (before as Record<string, unknown>)[head]
+    }
+  }
+  const typedBefore = before.phones.filter((p) => digits(p.number) !== '')
+  const addedAfter = current.phones.slice(mergedPhones)
+  const phones = [...typedBefore, ...addedAfter]
+  restored.phones = phones.length ? phones : emptyCenterPatientFormValues.phones
+  return restored
+}
+
 const orNull = (v: string) => (v === '' ? null : v)
 
 export function toPatientInput(values: CenterPatientFormValues, original?: CenterPatient) {

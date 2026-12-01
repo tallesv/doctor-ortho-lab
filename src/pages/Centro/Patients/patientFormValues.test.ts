@@ -6,6 +6,7 @@ import {
   fromLookup,
   lockedFromLookup,
   mergeLookup,
+  restoreBeforeLookup,
   toFormValues,
   toPatientInput,
   type CenterPatientFormValues,
@@ -255,6 +256,35 @@ describe('lockedFromLookup', () => {
       ['address', 'birthdate', 'email', 'gender', 'mother.cpf', 'mother.name', 'name', 'responsible'].sort(),
     )
     expect(locked.phones).toBe(2)
+  })
+})
+
+describe('restoreBeforeLookup', () => {
+  it("puts back the parent the user had and drops the person's phones", () => {
+    const before: CenterPatientFormValues = {
+      ...emptyCenterPatientFormValues,
+      socialName: 'Mari',
+      mother: { ...emptyCenterPatientFormValues.mother, notInformed: true },
+      phones: [{ number: '(11) 3333-4444', label: '' }],
+    }
+    const fromPerson = fromLookup(lookupOf({ name: 'Maria', motherName: 'Ana', patientPhones: [{ id: '1', number: '11999990000', label: 'celular' }] } as Partial<CenterPatient>))
+    const merged = mergeLookup(before, fromPerson)
+    expect(merged.mother.notInformed).toBe(false)
+    const afterLookup = { ...merged, phones: [...merged.phones, { number: '21777770000', label: '' }] }
+
+    const restored = restoreBeforeLookup(afterLookup, before, lockedFromLookup(fromPerson), merged.phones.length)
+
+    expect(restored.name).toBe('')
+    expect(restored.socialName).toBe('Mari')
+    expect(restored.mother).toMatchObject({ notInformed: true, name: '' })
+    expect(restored.phones.map((p) => p.number)).toEqual(['(11) 3333-4444', '21777770000'])
+  })
+
+  it('leaves one empty phone row when nothing was typed', () => {
+    const fromPerson = fromLookup(lookupOf({ patientPhones: [{ id: '1', number: '11999990000', label: 'celular' }] } as Partial<CenterPatient>))
+    const merged = mergeLookup(emptyCenterPatientFormValues, fromPerson)
+    const restored = restoreBeforeLookup(merged, emptyCenterPatientFormValues, lockedFromLookup(fromPerson), merged.phones.length)
+    expect(restored.phones).toEqual(emptyCenterPatientFormValues.phones)
   })
 })
 
