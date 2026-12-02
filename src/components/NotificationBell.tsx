@@ -61,10 +61,11 @@ export default function NotificationBell() {
     setOpen(false)
     const evaluation = notification.labEvaluation
     if (!notification.serviceOrder) {
-      // Avaliação do LAB: o centro abre a Documentação da ficha na data; a
-      // navegação do admin vem em outra etapa (por ora só marca como lida).
+      // Avaliação do LAB: o centro abre a Documentação da ficha na data; o admin abre a avaliação.
       if (evaluation && role === 'documentation_center') {
         navigate(`/centro/pacientes/${evaluation.patientId}?data=${evaluation.takenOn}`)
+      } else if (evaluation && role === 'admin') {
+        navigate(`/admin/avaliacoes/${evaluation.id}`)
       }
       return
     }

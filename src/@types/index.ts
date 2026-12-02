@@ -27,4 +27,7 @@ export type {
   LabEvaluationStatus,
   LabEvaluationDentition,
   LabEvaluationOpinion,
+  LabEvaluationQueueItem,
+  LabEvaluationDocument,
+  LabEvaluationDetail,
 } from './LabEvaluation'

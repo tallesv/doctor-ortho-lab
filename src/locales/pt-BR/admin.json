@@ -4,7 +4,11 @@
     "branch": "Filial",
     "updatedAt": "Atualizado em",
     "loadError": "Não foi possível carregar as ordens de serviço.",
-    "empty": "Nenhuma ordem de serviço encontrada."
+    "empty": "Nenhuma ordem de serviço encontrada.",
+    "tabs": {
+      "evaluations": "Avaliações",
+      "serviceOrders": "Ordens de Serviço"
+    }
   },
   "centers": {
     "viewDetails": "Ver detalhes de {{name}}",
@@ -25,5 +29,51 @@
     "postalCode": "CEP",
     "branchesError": "Não foi possível carregar as filiais.",
     "noBranches": "Nenhuma filial cadastrada."
+  },
+  "evaluations": {
+    "filter": {
+      "label": "Status",
+      "requested": "Pendentes",
+      "answered": "Respondidas",
+      "all": "Todas"
+    },
+    "columns": {
+      "center": "Centro",
+      "patient": "Paciente",
+      "takenOn": "Data da documentação",
+      "opinion": "Opinião",
+      "status": "Status",
+      "requestedAt": "Solicitada em",
+      "answeredAt": "Respondida em"
+    },
+    "open": "Abrir",
+    "status": {
+      "requested": "Pendente",
+      "answered": "Respondida"
+    },
+    "loadError": "Não foi possível carregar as avaliações.",
+    "empty": "Nenhuma avaliação encontrada.",
+    "detail": {
+      "title": "Avaliação do LAB",
+      "loadError": "Não foi possível carregar a avaliação.",
+      "patient": "Paciente",
+      "center": "Centro",
+      "takenOn": "Data da documentação",
+      "dentition": "Dentição",
+      "opinion": "Opinião de planejamento",
+      "status": "Status",
+      "documentation": "Documentação",
+      "noDocuments": "Nenhum documento nesta data.",
+      "reports": "Relatórios",
+      "noFile": "Aguardando envio",
+      "send": "Enviar",
+      "replace": "Substituir",
+      "current": "Arquivo atual",
+      "thumb": "Miniatura de {{label}}",
+      "toast": {
+        "sent": "Relatório enviado",
+        "failed": "Não foi possível enviar o relatório"
+      }
+    }
   }
 }

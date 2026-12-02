@@ -4,7 +4,11 @@
     "branch": "Branch",
     "updatedAt": "Last updated",
     "loadError": "Could not load the service orders.",
-    "empty": "No service orders found."
+    "empty": "No service orders found.",
+    "tabs": {
+      "evaluations": "Evaluations",
+      "serviceOrders": "Service Orders"
+    }
   },
   "centers": {
     "viewDetails": "View details of {{name}}",
@@ -25,5 +29,51 @@
     "postalCode": "Postal code (CEP)",
     "branchesError": "Could not load the branches.",
     "noBranches": "No branches registered."
+  },
+  "evaluations": {
+    "filter": {
+      "label": "Status",
+      "requested": "Pending",
+      "answered": "Answered",
+      "all": "All"
+    },
+    "columns": {
+      "center": "Center",
+      "patient": "Patient",
+      "takenOn": "Documentation date",
+      "opinion": "Opinion",
+      "status": "Status",
+      "requestedAt": "Requested on",
+      "answeredAt": "Answered on"
+    },
+    "open": "Open",
+    "status": {
+      "requested": "Pending",
+      "answered": "Answered"
+    },
+    "loadError": "Could not load the evaluations.",
+    "empty": "No evaluations found.",
+    "detail": {
+      "title": "LAB evaluation",
+      "loadError": "Could not load the evaluation.",
+      "patient": "Patient",
+      "center": "Center",
+      "takenOn": "Documentation date",
+      "dentition": "Dentition",
+      "opinion": "Planning opinion",
+      "status": "Status",
+      "documentation": "Documentation",
+      "noDocuments": "No documents on this date.",
+      "reports": "Reports",
+      "noFile": "Awaiting upload",
+      "send": "Send",
+      "replace": "Replace",
+      "current": "Current file",
+      "thumb": "Thumbnail of {{label}}",
+      "toast": {
+        "sent": "Report sent",
+        "failed": "Could not send the report"
+      }
+    }
   }
 }

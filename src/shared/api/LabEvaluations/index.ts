@@ -6,10 +6,21 @@ import { useAuth } from '@/hooks/auth'
 import { keysToCamelCase } from '@/shared/api/caseTransform'
 import { withActor } from '@/shared/api/CenterPatients'
 import { documentErrorMessage } from '@/shared/api/PatientDocuments'
-import type { LabEvaluation, LabEvaluationDentition, LabEvaluationOpinion } from '@/@types'
+import type {
+  DocumentSlot,
+  LabEvaluation,
+  LabEvaluationDentition,
+  LabEvaluationDetail,
+  LabEvaluationOpinion,
+  LabEvaluationQueueItem,
+  LabEvaluationStatus,
+} from '@/@types'
 
 export const labEvaluationKeys = {
   patient: (patientId: string | undefined) => ['labEvaluations', 'patient', patientId] as const,
+  queue: () => ['labEvaluations', 'queue'] as const,
+  list: (status: LabEvaluationStatus | undefined) => ['labEvaluations', 'queue', status ?? 'all'] as const,
+  detail: (id: string | undefined) => ['labEvaluations', 'detail', id] as const,
 }
 
 export function usePatientLabEvaluationsQuery(patientId: string | undefined) {
@@ -48,6 +59,59 @@ export function useRequestLabEvaluationMutation(patientId: string) {
     },
     onError: (error) => {
       toast.error(documentErrorMessage(error, i18n.t('patients:evaluation.toast.requestFailed')))
+    },
+  })
+}
+
+/** Fila do LAB (admin). Sem `status`, traz todas. */
+export function useLabEvaluationsQuery(status?: LabEvaluationStatus) {
+  const actor = useAuth().user?.uid
+  return useQuery({
+    queryKey: labEvaluationKeys.list(status),
+    enabled: Boolean(actor),
+    queryFn: async () => {
+      const data = await api<unknown>(withActor('/lab_evaluations', actor, status ? { status } : {}))
+      return keysToCamelCase<LabEvaluationQueueItem[]>(data)
+    },
+  })
+}
+
+export function useLabEvaluationQuery(id: string | undefined) {
+  const actor = useAuth().user?.uid
+  return useQuery({
+    queryKey: labEvaluationKeys.detail(id),
+    enabled: Boolean(actor && id),
+    queryFn: async () => {
+      const data = await api<unknown>(withActor(`/lab_evaluations/${id}`, actor))
+      return keysToCamelCase<LabEvaluationDetail>(data)
+    },
+  })
+}
+
+export interface UploadEvaluationReportInput {
+  slot: DocumentSlot
+  url: string
+}
+
+export function useUploadEvaluationReportMutation(id: string) {
+  const actor = useAuth().user?.uid
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ slot, url }: UploadEvaluationReportInput) => {
+      const data = await api<unknown>(withActor(`/lab_evaluations/${id}/reports`, actor), {
+        method: 'POST',
+        body: JSON.stringify({ report: { slot, url } }),
+      })
+      return keysToCamelCase<{ report: unknown; evaluation: LabEvaluationQueueItem }>(data)
+    },
+    onSuccess: ({ evaluation }) => {
+      queryClient.invalidateQueries({ queryKey: labEvaluationKeys.detail(id) })
+      queryClient.invalidateQueries({ queryKey: labEvaluationKeys.queue() })
+      queryClient.invalidateQueries({ queryKey: labEvaluationKeys.patient(evaluation.patient.id) })
+      toast.success(i18n.t('admin:evaluations.detail.toast.sent'))
+    },
+    onError: (error) => {
+      toast.error(documentErrorMessage(error, i18n.t('admin:evaluations.detail.toast.failed')))
     },
   })
 }

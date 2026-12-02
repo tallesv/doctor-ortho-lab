@@ -205,13 +205,13 @@ describe('NotificationBell', () => {
       expect(navigate).toHaveBeenCalledWith('/centro/pacientes/77?data=2026-11-20')
     })
 
-    it('only marks as read, without crashing, for an admin', async () => {
+    it('opens the evaluation detail for an admin', async () => {
       const user = userEvent.setup()
       renderBell({ unreadCount: 1, notifications: [evaluation] }, 'admin')
       await user.click(screen.getByRole('button', { name: /Notificações/ }))
       await user.click(screen.getByRole('menuitem'))
       expect(markRead).toHaveBeenCalledWith('9')
-      expect(navigate).not.toHaveBeenCalled()
+      expect(navigate).toHaveBeenCalledWith('/admin/avaliacoes/3')
     })
   })
 })

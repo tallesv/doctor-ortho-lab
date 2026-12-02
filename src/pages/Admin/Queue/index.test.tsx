@@ -11,6 +11,9 @@ import i18n from '@/config/i18n'
 
 vi.mock('@/config/firebase', () => ({ auth: { currentUser: null } }))
 vi.mock('@/hooks/auth')
+vi.mock('@/pages/Admin/Evaluations/EvaluationsTable', () => ({
+  default: () => <div>evaluations-table</div>,
+}))
 
 const RAW_SERVICE_ORDERS = [
   {
@@ -134,7 +137,7 @@ function LocationDisplay() {
   return <div data-testid="location">{location.pathname + location.search}</div>
 }
 
-function renderPage(initialEntries = ['/admin']) {
+function renderPage(initialEntries = ['/admin?tab=service-orders']) {
   vi.mocked(useAuth).mockReturnValue({
     user: { uid: 'firebase_admin' } as never,
     role: 'admin',
@@ -156,6 +159,25 @@ function renderPage(initialEntries = ['/admin']) {
 }
 
 describe('AdminQueuePage', () => {
+  it('opens on the Avaliações tab by default', () => {
+    renderPage(['/admin'])
+    expect(screen.getByRole('tab', { name: 'Avaliações', selected: true })).toBeInTheDocument()
+    expect(screen.getByText('evaluations-table')).toBeInTheDocument()
+    expect(screen.queryByText('OS-2026-001')).not.toBeInTheDocument()
+  })
+
+  it('switches to the service orders table and back, clearing sort and page', async () => {
+    const user = userEvent.setup()
+    renderPage(['/admin?sortBy=createdAt&sortOrder=asc&page=2'])
+    await user.click(screen.getByRole('tab', { name: 'Ordens de Serviço' }))
+    expect(await screen.findByText('OS-2026-001')).toBeInTheDocument()
+    expect(screen.getByTestId('location')).toHaveTextContent('/admin?tab=service-orders')
+    expect(screen.getByTestId('location')).not.toHaveTextContent('sortBy')
+    await user.click(screen.getByRole('tab', { name: 'Avaliações' }))
+    expect(screen.getByText('evaluations-table')).toBeInTheDocument()
+    expect(screen.getByTestId('location')).not.toHaveTextContent('tab=')
+  })
+
   it('marks the rows whose service order has unread updates', async () => {
     withUnreadServiceOrders({ '3': 1 })
     renderPage()
@@ -311,7 +333,7 @@ describe('AdminQueuePage', () => {
   })
 
   it('reads the initial sort from sortBy/sortOrder query params', async () => {
-    renderPage(['/admin?sortBy=createdAt&sortOrder=asc'])
+    renderPage(['/admin?tab=service-orders&sortBy=createdAt&sortOrder=asc'])
 
     await waitFor(() =>
       expect(screen.getByText(RAW_SERVICE_ORDERS[0].order_number)).toBeInTheDocument(),
@@ -353,7 +375,7 @@ describe('AdminQueuePage', () => {
   describe('pagination via the page query param', () => {
     it('reads the initial page from the page query param', async () => {
       server.use(http.get('*/service_orders', () => HttpResponse.json(makeManyOrders(15))))
-      renderPage(['/admin?page=2'])
+      renderPage(['/admin?tab=service-orders&page=2'])
 
       await waitFor(() => expect(screen.getByText('Página 2 de 2')).toBeInTheDocument())
       expect(screen.getByText(/Mostrando 11–15 de 15/)).toBeInTheDocument()
@@ -375,7 +397,7 @@ describe('AdminQueuePage', () => {
     it('resets the page to 1 in the URL when a sortable header is clicked while on a later page', async () => {
       const user = userEvent.setup()
       server.use(http.get('*/service_orders', () => HttpResponse.json(makeManyOrders(15))))
-      renderPage(['/admin?page=2'])
+      renderPage(['/admin?tab=service-orders&page=2'])
 
       await waitFor(() => expect(screen.getByText('Página 2 de 2')).toBeInTheDocument())
 
