@@ -22,3 +22,9 @@ export type {
   DocumentInput,
 } from './PatientDocument'
 export type { DocumentShipment, UserClinic } from './DocumentShipment'
+export type {
+  LabEvaluation,
+  LabEvaluationStatus,
+  LabEvaluationDentition,
+  LabEvaluationOpinion,
+} from './LabEvaluation'

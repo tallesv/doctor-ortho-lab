@@ -11,7 +11,11 @@ import {
 vi.mock('@/config/firebase', () => ({ auth: { currentUser: null } }))
 vi.mock('@/shared/api/CenterPatients')
 vi.mock('./documents/DocumentsTab', () => ({
-  default: ({ patientId }: { patientId: string }) => <div>documents:{patientId}</div>,
+  default: ({ patientId, initialDate }: { patientId: string; initialDate?: string }) => (
+    <div>
+      documents:{patientId}:{initialDate ?? 'none'}
+    </div>
+  ),
 }))
 vi.mock('../CenterPatientForm', () => ({
   default: ({ submitLabel }: { submitLabel: string }) => (
@@ -36,9 +40,9 @@ const PATIENT = {
   patientPhones: [],
 }
 
-function renderPage() {
+function renderPage(search = '') {
   render(
-    <MemoryRouter initialEntries={['/centro/pacientes/5']}>
+    <MemoryRouter initialEntries={[`/centro/pacientes/5${search}`]}>
       <Routes>
         <Route path="/centro/pacientes/:id" element={<CenterPatientRecordPage />} />
       </Routes>
@@ -83,8 +87,14 @@ describe('CenterPatientRecordPage', () => {
   it('clicking Documentação shows the documents tab', () => {
     renderPage()
     fireEvent.click(screen.getByRole('tab', { name: 'Documentação' }))
-    expect(screen.getByText('documents:5')).toBeInTheDocument()
+    expect(screen.getByText('documents:5:none')).toBeInTheDocument()
     expect(screen.getByText('form:Salvar')).not.toBeVisible()
+    expect(screen.getByRole('tab', { name: 'Documentação' })).toHaveAttribute('aria-selected', 'true')
+  })
+
+  it('opens Documentação on the date given by ?data=', () => {
+    renderPage('?data=2026-11-20')
+    expect(screen.getByText('documents:5:2026-11-20')).toBeInTheDocument()
     expect(screen.getByRole('tab', { name: 'Documentação' })).toHaveAttribute('aria-selected', 'true')
   })
 

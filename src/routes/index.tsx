@@ -11,7 +11,6 @@ import CentroBranchesPage from '@/pages/Centro/Branches'
 import AdminQueuePage from '@/pages/Admin/Queue'
 import AdminDocumentationCentersPage from '@/pages/Admin/DocumentationCenters'
 import AdminReportsPage from '@/pages/Admin/Reports'
-import NewServiceOrderPage from '@/pages/Centro/ServiceOrders/Nova'
 import RealServiceOrderDetailPage from '@/pages/ServiceOrders/RealDetail'
 import CadastrarOrtodontistaPage from '@/pages/Orthodontists/Cadastrar'
 import HomePage from '@/pages/Home'
@@ -49,7 +48,7 @@ export default function AppRoutes() {
           <Route path="/centro/pacientes/novo" element={<NewCenterPatientPage />} />
           <Route path="/centro/pacientes/:id" element={<CenterPatientRecordPage />} />
           <Route path="/centro/ordens-de-servico" element={<CentroServiceOrdersPage />} />
-          <Route path="/centro/ordens-de-servico/nova" element={<NewServiceOrderPage />} />
+          <Route path="/centro/ordens-de-servico/nova" element={<Navigate to="/centro/ordens-de-servico" replace />} />
           <Route path="/centro/ordens-de-servico/:id" element={<RealServiceOrderDetailPage />} />
           <Route path="/centro/ortodontistas" element={<CadastrarOrtodontistaPage />} />
           <Route path="/centro/filiais" element={<CentroBranchesPage />} />

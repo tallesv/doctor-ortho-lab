@@ -219,5 +219,24 @@
       "addFailed": "Could not add the dentist",
       "removeFailed": "Could not remove the recipient"
     }
+  },
+  "evaluation": {
+    "request": "Request LAB evaluation",
+    "title": "Request LAB evaluation",
+    "date": "Documentation date: {{date}}",
+    "dentition": "Dentition",
+    "comingSoon": "Coming soon",
+    "opinion": "Planning opinion",
+    "balance": "Current balance: {{n}} credits",
+    "noBalance": "You have no credits to request the evaluation.",
+    "buyCredits": "Buy credits",
+    "confirm": "Request evaluation",
+    "cancel": "Cancel",
+    "requestedOn": "Evaluation requested on {{date}}",
+    "answeredOn": "Evaluation answered on {{date}}",
+    "toast": {
+      "requested": "Evaluation requested. Remaining credits: {{n}}",
+      "requestFailed": "Could not request the evaluation"
+    }
   }
 }

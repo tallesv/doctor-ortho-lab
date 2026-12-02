@@ -278,7 +278,7 @@ describe('CentroServiceOrdersPage', () => {
     expect(screen.queryByText('OS-2026-020')).not.toBeInTheDocument()
   })
 
-  it('keeps showing the account credit balance and shows the new-OS button once a branch is selected', async () => {
+  it('keeps showing the account credit balance and no longer offers creating an OS once a branch is selected', async () => {
     const user = userEvent.setup()
     renderPage()
 
@@ -286,10 +286,7 @@ describe('CentroServiceOrdersPage', () => {
     await user.click(await screen.findByRole('button', { name: 'Unidade Matriz' }))
 
     expect(screen.getByText('42')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: '+ Nova Ordem de Serviço' })).toHaveAttribute(
-      'href',
-      '/centro/ordens-de-servico/nova?branchId=branch-1',
-    )
+    expect(screen.queryByRole('link', { name: '+ Nova Ordem de Serviço' })).not.toBeInTheDocument()
   })
 
   it('does not show a "Não visualizado" badge (no such field on the real backend)', async () => {

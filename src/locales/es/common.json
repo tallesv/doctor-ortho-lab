@@ -39,7 +39,9 @@
     "markAllRead": "Marcar todas como leídas",
     "empty": "No hay notificaciones por ahora.",
     "answered": "Orden de servicio respondida",
-    "created": "Nueva orden de servicio"
+    "created": "Nueva orden de servicio",
+    "evaluationAnswered": "Evaluación respondida",
+    "evaluationRequested": "Evaluación solicitada"
   },
   "updatedDot_one": "{{count}} actualización reciente",
   "updatedDot_other": "{{count}} actualizaciones recientes",

@@ -10,10 +10,6 @@
     "ortho_surgical": "Ortho-surgical",
     "orthopedic": "Orthopedic"
   },
-  "gender": {
-    "male": "Male",
-    "female": "Female"
-  },
   "list": {
     "title": "Service orders",
     "description": "The automatic assistant will receive the documentation and provide a second opinion on the diagnosis, as well as on exclusively orthodontic approaches and diagnoses.",
@@ -24,7 +20,6 @@
     "updates_other": "{{count}} updates",
     "creditsAvailable": "Available credits:",
     "buyCredits": "Buy credits",
-    "newOrder": "+ New service order",
     "columns": {
       "order": "Service order",
       "orthodontist": "Orthodontist",
@@ -36,59 +31,6 @@
     "empty": "No service orders sent for this branch.",
     "noBranchTitle": "No branch selected",
     "noBranchBody": "Choose one of the branches above to view the service orders sent and create new requests."
-  },
-  "new": {
-    "title": "Automatic assistant - Documentation center profile",
-    "creditNote": "Each new request will use 1 credit.",
-    "section": "New request",
-    "orthodontist": "Orthodontist",
-    "orthodontistNotFound": "Orthodontist not found.",
-    "patient": "Patient",
-    "addPatient": "+ Register new patient",
-    "selectExistingPatient": "Select existing patient",
-    "selectOrthodontistFirst": "Select an orthodontist first",
-    "patientOption": "{{name}} ({{age}} years old)",
-    "patientName": "Patient name",
-    "patientAge": "Patient age",
-    "sex": "Sex",
-    "orderNumber": "Service order / Number / Record",
-    "dentition": "Dentition",
-    "comingSoon": "(Coming soon)",
-    "opinionLegend": "Select the desired planning opinion option",
-    "opinionHint": "(complete permanent dentition patients only)",
-    "upperArchScan": "Upper arch scan upload",
-    "lowerArchScan": "Lower arch scan upload",
-    "cephalometric": "Lateral cephalometric radiograph upload",
-    "additionalImages": "Additional images",
-    "optional": "{{label}} (optional)",
-    "submit": "Submit",
-    "submitting": "Submitting...",
-    "errors": {
-      "patientsLoad": "Could not load the patient list.",
-      "branchLoad": "Could not load the branch data.",
-      "orthodontistsLoad": "Could not load the orthodontist list.",
-      "creditLoad": "Could not load the credit balance.",
-      "noCredits": "You do not have enough credits.",
-      "creditUse": "Could not use your credit. Please try again.",
-      "patientCreate": "Could not register the patient. Please try again.",
-      "upload": "Could not upload the files. Please try again."
-    },
-    "validation": {
-      "selectOrthodontist": "Select an orthodontist.",
-      "selectPatient": "Select a patient.",
-      "patientNameRequired": "Please enter the patient's full name",
-      "patientNameFull": "Please enter first and last name",
-      "ageRequired": "Enter the patient's age.",
-      "ageInteger": "Age must be a whole number.",
-      "ageRange": "Age must be between 0 and 129.",
-      "genderRequired": "Select the patient's sex.",
-      "numberRequired": "Enter the service order number.",
-      "upperArch": "Upload the upper arch scan.",
-      "lowerArch": "Upload the lower arch scan.",
-      "cephalometric": "Upload the lateral cephalometric radiograph.",
-      "image1": "Upload the panoramic image.",
-      "image2": "Upload the facial photographs."
-    }
   },
   "detail": {
     "title": "Automatic assistant - {{branch}}",

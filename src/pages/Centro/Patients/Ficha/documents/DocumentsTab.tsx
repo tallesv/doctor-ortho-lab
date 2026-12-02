@@ -9,22 +9,29 @@ import {
 } from '@/shared/api/PatientDocuments'
 import { useCenterPatientQuery } from '@/shared/api/CenterPatients'
 import { useCreateDocumentShipmentMutation, useDocumentShipmentsQuery } from '@/shared/api/DocumentShipments'
+import { usePatientLabEvaluationsQuery } from '@/shared/api/LabEvaluations'
+import { getCurrentLanguage } from '@/config/i18n'
 import { cn } from '@/utils/cn'
 import { formatDateOnly } from '@/utils/formatDateOnly'
 import { todayDateOnly } from '@/utils/todayDateOnly'
 import type { DocumentCategory, DocumentSlot, PatientDocument } from '@/@types'
 import DocumentCard from './DocumentCard'
+import RequestEvaluation from './RequestEvaluation'
 import RecipientsRow, { type PendingRecipient } from './RecipientsRow'
 import SlotSquare from './SlotSquare'
 import { ACCEPT, CATEGORIES, MAX_FILES, READ_ONLY, SLOTS, STARRED, useSlotLabel } from './documentSlots'
 import { useDocumentUpload } from './useDocumentUpload'
 
-export default function DocumentsTab({ patientId }: { patientId: string }) {
+const dayMonth = (iso: string) =>
+  new Date(iso).toLocaleDateString(getCurrentLanguage(), { day: '2-digit', month: '2-digit' })
+
+export default function DocumentsTab({ patientId, initialDate }: { patientId: string; initialDate?: string }) {
   const { t } = useTranslation('patients')
   const { t: tCommon } = useTranslation()
   const slotLabel = useSlotLabel()
   const [category, setCategory] = useState<DocumentCategory>('photograph')
-  const [selectedDate, setSelectedDate] = useState<string | null>(null)
+  const [selectedDate, setSelectedDate] = useState<string | null>(initialDate ?? null)
+  const [evaluationOpen, setEvaluationOpen] = useState(false)
   const [newDate, setNewDate] = useState<string | null>(null)
   // Recipients edited on the date being created, keyed by that date and kept
   // across sub-tabs (the shipment is per date). null, or another date = not
@@ -34,6 +41,7 @@ export default function DocumentsTab({ patientId }: { patientId: string }) {
   const datesQuery = usePatientDocumentDatesQuery(patientId)
   const { data: patient } = useCenterPatientQuery(patientId)
   const { data: allShipments } = useDocumentShipmentsQuery(patientId)
+  const evaluationsQuery = usePatientLabEvaluationsQuery(patientId)
   const createShipment = useCreateDocumentShipmentMutation(patientId)
   const { upload, busy } = useDocumentUpload(patientId)
   const update = useUpdatePatientDocumentMutation(patientId)
@@ -54,6 +62,11 @@ export default function DocumentsTab({ patientId }: { patientId: string }) {
   // to it stay pending until its first upload. Any other date ships at once.
   const isNewDate = creatingDate !== null && !dates.includes(creatingDate)
   const activeDate = creatingDate ?? (selectedDate && dates.includes(selectedDate) ? selectedDate : (dates[0] ?? null))
+  // The evaluation is per date and only for a date that already has documents.
+  const evaluation =
+    activeDate !== null ? (evaluationsQuery.data ?? []).find((e) => e.takenOn === activeDate) : undefined
+  const canRequestEvaluation =
+    activeDate !== null && !isNewDate && dates.includes(activeDate) && evaluationsQuery.isSuccess && !evaluation
   const future = activeDate !== null && activeDate > today
   const ofDate = documents.filter((d) => d.takenOn === activeDate)
   const slots = SLOTS[category]
@@ -205,6 +218,31 @@ export default function DocumentsTab({ patientId }: { patientId: string }) {
           </button>
         )}
       </div>
+
+      {evaluation && (
+        <p className="text-sm font-medium text-emerald-700 dark:text-emerald-300">
+          {evaluation.status === 'answered' && evaluation.answeredAt
+            ? t('evaluation.answeredOn', { date: dayMonth(evaluation.answeredAt) })
+            : t('evaluation.requestedOn', { date: dayMonth(evaluation.createdAt) })}
+        </p>
+      )}
+      {canRequestEvaluation && activeDate !== null && (
+        <div>
+          <button
+            type="button"
+            onClick={() => setEvaluationOpen(true)}
+            className="rounded-md bg-sky-500 px-3 py-1 text-sm font-semibold text-white hover:bg-sky-600"
+          >
+            {t('evaluation.request')}
+          </button>
+          <RequestEvaluation
+            patientId={patientId}
+            takenOn={activeDate}
+            open={evaluationOpen}
+            onClose={() => setEvaluationOpen(false)}
+          />
+        </div>
+      )}
 
       {activeDate !== null && (
         <RecipientsRow

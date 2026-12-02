@@ -219,5 +219,24 @@
       "addFailed": "Não foi possível adicionar o dentista",
       "removeFailed": "Não foi possível remover o destinatário"
     }
+  },
+  "evaluation": {
+    "request": "Solicitar avaliação do LAB",
+    "title": "Solicitar avaliação do LAB",
+    "date": "Data da documentação: {{date}}",
+    "dentition": "Dentição",
+    "comingSoon": "Em breve",
+    "opinion": "Opinião de planejamento",
+    "balance": "Saldo atual: {{n}} créditos",
+    "noBalance": "Você não tem créditos para solicitar a avaliação.",
+    "buyCredits": "Comprar créditos",
+    "confirm": "Solicitar avaliação",
+    "cancel": "Cancelar",
+    "requestedOn": "Avaliação solicitada em {{date}}",
+    "answeredOn": "Avaliação respondida em {{date}}",
+    "toast": {
+      "requested": "Avaliação solicitada. Créditos restantes: {{n}}",
+      "requestFailed": "Não foi possível solicitar a avaliação"
+    }
   }
 }

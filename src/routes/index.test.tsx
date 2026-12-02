@@ -114,16 +114,11 @@ describe('AppRoutes', () => {
     expect(screen.getByRole('status', { name: 'Carregando' })).toBeInTheDocument()
   })
 
-  it('matches /centro/ordens-de-servico/nova to the New OS page, not the :id detail route', async () => {
+  it('redirects the retired /centro/ordens-de-servico/nova to the OS list, not the :id detail route', async () => {
     mockAuth('documentation_center')
     renderAt('/centro/ordens-de-servico/nova')
 
-    expect(
-      await screen.findByRole('heading', {
-        name: 'Assistente Automático - Perfil centro de documentação',
-      }),
-    ).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Nova Solicitação' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Ordens de Serviço' })).toBeInTheDocument()
     expect(screen.queryByText('Dados da requisição')).not.toBeInTheDocument()
   })
 

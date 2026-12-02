@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useParams } from 'react-router'
+import { Link, useParams, useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import {
   useCenterClinicQuery,
@@ -25,7 +25,9 @@ const tabClass = (active: boolean) =>
 function PatientRecord({ patient }: { patient: CenterPatient }) {
   const { t } = useTranslation('patients')
   const update = useUpdateCenterPatientMutation(patient.id)
-  const [tab, setTab] = useState<'data' | 'documentation'>('data')
+  // `?data=YYYY-MM-DD` (e.g. from a notification) opens Documentação on that date.
+  const initialDate = useSearchParams()[0].get('data') ?? undefined
+  const [tab, setTab] = useState<'data' | 'documentation'>(initialDate ? 'documentation' : 'data')
 
   return (
     <>
@@ -60,7 +62,7 @@ function PatientRecord({ patient }: { patient: CenterPatient }) {
         </button>
       </div>
 
-      {tab === 'documentation' && <DocumentsTab patientId={patient.id} />}
+      {tab === 'documentation' && <DocumentsTab patientId={patient.id} initialDate={initialDate} />}
 
       {/* Kept mounted (hidden) so unsaved edits survive a visit to Documentação. */}
       <div hidden={tab !== 'data'}>
