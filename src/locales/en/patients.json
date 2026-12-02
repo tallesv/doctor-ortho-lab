@@ -8,6 +8,7 @@
     "requestingDentist": "Dentist surgeon",
     "requestingDentistClinic": "Dentist's clinic",
     "keepCurrentClinic": "Keep the current one",
+    "automaticClinic": "Automatic",
     "select": "Select",
     "registrationNumber": "Service order / Number / Registration",
     "name": "Name",

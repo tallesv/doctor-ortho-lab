@@ -407,6 +407,34 @@ describe('CenterPatientForm', () => {
       await waitFor(() => expect(screen.getByLabelText('Clínica do dentista')).toHaveValue('21'))
     })
 
+    it('in edit mode the blank option keeps the current clinic, and reads "Automática" after the dentist changes', async () => {
+      clinicsByDentist['7'] = TWO_CLINICS
+      clinicsByDentist['8'] = [
+        { id: '21', name: 'Pessoal Beto', personal: true },
+        { id: '22', name: 'Outra', personal: false },
+      ]
+      render(
+        <MemoryRouter>
+          <CenterPatientForm
+            clinicId="9"
+            defaultValues={{ ...emptyCenterPatientFormValues, requestingDentistId: '7' }}
+            submitLabel="Salvar"
+            onSubmit={vi.fn()}
+            original={{ id: '5', requestingDentist: { id: '7', name: 'Dra. Ana Souza', email: 'ana@x.com' } } as never}
+          />
+        </MemoryRouter>,
+      )
+      const blank = async () =>
+        ((await screen.findByLabelText('Clínica do dentista')) as HTMLSelectElement).options[0].textContent
+      expect(await blank()).toBe('Manter a atual')
+      expect(screen.getByLabelText('Clínica do dentista')).toHaveValue('')
+
+      await userEvent.click(screen.getByLabelText(/^Cirurgião dentista \*/))
+      await userEvent.click(await screen.findByRole('button', { name: 'Dr. Beto Lima' }))
+      await waitFor(async () => expect(await blank()).toBe('Automática'))
+      expect(screen.queryByRole('option', { name: 'Manter a atual' })).not.toBeInTheDocument()
+    })
+
     it('keeps the clinic through a CPF lookup', async () => {
       clinicsByDentist['7'] = TWO_CLINICS
       mockedLookup.mockResolvedValue(lookupPerson([]))

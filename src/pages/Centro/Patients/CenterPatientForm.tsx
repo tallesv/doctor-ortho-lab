@@ -90,6 +90,12 @@ export default function CenterPatientForm({
   const dentistId = useWatch({ control, name: 'requestingDentistId' })
   const { data: dentistClinics = [] } = useUserClinicsQuery(dentistId || undefined)
   const chooseClinic = dentistClinics.length > 1
+  // Na edição, o campo em branco mantém a clínica atual só enquanto o dentista é
+  // o original; com outro dentista, a API escolhe a clínica dele ("Automática").
+  const blankClinicLabel =
+    original && String(original.requestingDentist?.id ?? '') !== String(dentistId ?? '')
+      ? 'form.automaticClinic'
+      : 'form.keepCurrentClinic'
 
   // Novo cadastro: a clínica pessoal (a primeira) vem escolhida. Na edição a API
   // não devolve a escolha anterior, então fica em branco ("manter a atual").
@@ -209,7 +215,7 @@ export default function CenterPatientForm({
             <NativeSelect
               label={t('form.requestingDentistClinic')}
               options={[
-                ...(original ? [{ value: '', label: t('form.keepCurrentClinic') }] : []),
+                ...(original ? [{ value: '', label: t(blankClinicLabel) }] : []),
                 ...dentistClinics.map((c) => ({ value: c.id, label: c.name })),
               ]}
               {...register('requestingDentistClinicId')}
