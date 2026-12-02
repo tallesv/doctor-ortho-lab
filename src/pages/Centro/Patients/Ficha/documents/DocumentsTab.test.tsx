@@ -582,9 +582,9 @@ describe('recipients', () => {
       expect(screen.queryByRole('button', { name: 'Solicitar avaliação do LAB' })).not.toBeInTheDocument()
     })
 
-    it('opens on initialDate when it has documents', () => {
+    it('opens on the jump date when it has documents', () => {
       byCategory = { photograph: [doc('1', '2026-11-20'), doc('2', '2026-11-25')] }
-      render(<DocumentsTab patientId="5" initialDate="2026-11-20" />)
+      render(<DocumentsTab patientId="5" jump={{ date: "2026-11-20" }} />)
       expect(screen.getByRole('combobox')).toHaveValue('2026-11-20')
     })
   })

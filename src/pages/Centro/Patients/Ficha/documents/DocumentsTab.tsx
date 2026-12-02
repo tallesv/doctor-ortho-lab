@@ -25,14 +25,24 @@ import { useDocumentUpload } from './useDocumentUpload'
 const dayMonth = (iso: string) =>
   new Date(iso).toLocaleDateString(getCurrentLanguage(), { day: '2-digit', month: '2-digit' })
 
-export default function DocumentsTab({ patientId, initialDate }: { patientId: string; initialDate?: string }) {
+export default function DocumentsTab({ patientId, jump }: { patientId: string; jump?: { date: string } }) {
   const { t } = useTranslation('patients')
   const { t: tCommon } = useTranslation()
   const slotLabel = useSlotLabel()
   const [category, setCategory] = useState<DocumentCategory>('photograph')
-  const [selectedDate, setSelectedDate] = useState<string | null>(initialDate ?? null)
+  const [selectedDate, setSelectedDate] = useState<string | null>(jump?.date ?? null)
   const [evaluationOpen, setEvaluationOpen] = useState(false)
   const [newDate, setNewDate] = useState<string | null>(null)
+  // A new jump request (e.g. a notification click) selects that date again.
+  // (state adjusted during render, not in an effect)
+  const [lastJump, setLastJump] = useState(jump)
+  if (jump !== lastJump) {
+    setLastJump(jump)
+    if (jump) {
+      setSelectedDate(jump.date)
+      setNewDate(null)
+    }
+  }
   // Recipients edited on the date being created, keyed by that date and kept
   // across sub-tabs (the shipment is per date). null, or another date = not
   // touched yet: the requesting dentist is proposed.

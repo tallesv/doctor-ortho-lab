@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { MemoryRouter, Route, Routes, useNavigate } from 'react-router'
 import CenterPatientRecordPage from './index'
 import {
   useCenterClinicQuery,
@@ -11,9 +11,9 @@ import {
 vi.mock('@/config/firebase', () => ({ auth: { currentUser: null } }))
 vi.mock('@/shared/api/CenterPatients')
 vi.mock('./documents/DocumentsTab', () => ({
-  default: ({ patientId, initialDate }: { patientId: string; initialDate?: string }) => (
+  default: ({ patientId, jump }: { patientId: string; jump?: { date: string } }) => (
     <div>
-      documents:{patientId}:{initialDate ?? 'none'}
+      documents:{patientId}:{jump?.date ?? 'none'}
     </div>
   ),
 }))
@@ -94,6 +94,26 @@ describe('CenterPatientRecordPage', () => {
 
   it('opens Documentação on the date given by ?data=', () => {
     renderPage('?data=2026-11-20')
+    expect(screen.getByText('documents:5:2026-11-20')).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Documentação' })).toHaveAttribute('aria-selected', 'true')
+  })
+
+  it('follows ?data= changing while the record is mounted, then drops it from the URL', () => {
+    function Go({ to }: { to: string }) {
+      const navigate = useNavigate()
+      return <button onClick={() => navigate(to)}>go</button>
+    }
+    render(
+      <MemoryRouter initialEntries={['/centro/pacientes/5?data=2026-11-10']}>
+        <Go to="/centro/pacientes/5?data=2026-11-20" />
+        <Routes>
+          <Route path="/centro/pacientes/:id" element={<CenterPatientRecordPage />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    expect(screen.getByText('documents:5:2026-11-10')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('tab', { name: 'Dados paciente' }))
+    fireEvent.click(screen.getByText('go'))
     expect(screen.getByText('documents:5:2026-11-20')).toBeInTheDocument()
     expect(screen.getByRole('tab', { name: 'Documentação' })).toHaveAttribute('aria-selected', 'true')
   })
