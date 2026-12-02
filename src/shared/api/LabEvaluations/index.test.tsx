@@ -128,4 +128,23 @@ describe('LabEvaluations api', () => {
     })
     expect(toast.error).toHaveBeenCalledWith('Posição inválida')
   })
+
+  it('does not reject when the response has no patient, and invalidates the patient prefix', async () => {
+    mockedApi.mockResolvedValue({ report: { id: 1 }, evaluation: { id: 3 } })
+    const { Wrapper, invalidate } = createWrapper()
+    const { result } = renderHook(() => useUploadEvaluationReportMutation('3'), { wrapper: Wrapper })
+    await act(() => result.current.mutateAsync({ slot: 'report_ortho_face', url: 'u' }))
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['labEvaluations', 'patient'] })
+  })
+
+  it('does not reject when invalidation throws after the API accepted the report', async () => {
+    mockedApi.mockResolvedValue({ report: { id: 1 }, evaluation: { id: 3, patient: { id: 5 } } })
+    const { Wrapper, invalidate } = createWrapper()
+    invalidate.mockImplementation(() => {
+      throw new Error('boom')
+    })
+    const { result } = renderHook(() => useUploadEvaluationReportMutation('3'), { wrapper: Wrapper })
+    await act(() => result.current.mutateAsync({ slot: 'report_ortho_face', url: 'u' }))
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+  })
 })

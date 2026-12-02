@@ -104,11 +104,19 @@ export function useUploadEvaluationReportMutation(id: string) {
       })
       return keysToCamelCase<{ report: unknown; evaluation: LabEvaluationQueueItem }>(data)
     },
-    onSuccess: ({ evaluation }) => {
-      queryClient.invalidateQueries({ queryKey: labEvaluationKeys.detail(id) })
-      queryClient.invalidateQueries({ queryKey: labEvaluationKeys.queue() })
-      queryClient.invalidateQueries({ queryKey: labEvaluationKeys.patient(evaluation.patient.id) })
-      toast.success(i18n.t('admin:evaluations.detail.toast.sent'))
+    onSuccess: (data) => {
+      // A API já aceitou o relatório: nada aqui pode rejeitar a mutation, senão a tela apaga o arquivo que o documento usa.
+      try {
+        const patientId = data?.evaluation?.patient?.id
+        queryClient.invalidateQueries({ queryKey: labEvaluationKeys.detail(id) })
+        queryClient.invalidateQueries({ queryKey: labEvaluationKeys.queue() })
+        queryClient.invalidateQueries({
+          queryKey: patientId ? labEvaluationKeys.patient(patientId) : ['labEvaluations', 'patient'],
+        })
+        toast.success(i18n.t('admin:evaluations.detail.toast.sent'))
+      } catch {
+        // ignorado de propósito
+      }
     },
     onError: (error) => {
       toast.error(documentErrorMessage(error, i18n.t('admin:evaluations.detail.toast.failed')))
