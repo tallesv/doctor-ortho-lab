@@ -15,11 +15,15 @@ export interface LabEvaluation {
   answeredAt: string | null
 }
 
-/** Row of the LAB queue and header of the LAB detail (`GET /lab_evaluations`). */
+/**
+ * Row of the LAB queue and header of the LAB detail (`GET /lab_evaluations`).
+ * `documentationCenter` and `requestedBy` come `null` when the center's ADM link
+ * was deactivated or the user was deleted: render them with `?.name ?? '—'`.
+ */
 export interface LabEvaluationQueueItem extends LabEvaluation {
   patient: { id: string; name: string }
-  documentationCenter: { id: string; name: string }
-  requestedBy: { id: string; name: string }
+  documentationCenter: { id: string; name: string } | null
+  requestedBy: { id: string; name: string } | null
 }
 
 export interface LabEvaluationDocument {

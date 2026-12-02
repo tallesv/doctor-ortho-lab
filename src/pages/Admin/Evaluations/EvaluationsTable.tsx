@@ -36,7 +36,7 @@ export default function EvaluationsTable() {
         columns={[
           {
             header: t('evaluations.columns.center'),
-            cell: (evaluation) => evaluation.documentationCenter.name,
+            cell: (evaluation) => evaluation.documentationCenter?.name ?? '—',
             cellClassName: 'text-gray-900 dark:text-gray-100',
           },
           {

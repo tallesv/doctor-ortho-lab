@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import BackLink from '@/components/BackLink'
+import { ApiError } from '@/client/api'
 import { useFileDelete, useFileUpload } from '@/hooks/useFileUpload'
 import { useLabEvaluationQuery, useUploadEvaluationReportMutation } from '@/shared/api/LabEvaluations'
 import { CATEGORIES, SLOTS, useSlotLabel } from '@/pages/Centro/Patients/Ficha/documents/documentSlots'
@@ -25,7 +26,10 @@ function ReportsSection({ evaluation }: ReportsProps) {
   const sendReport = useUploadEvaluationReportMutation(evaluation.id)
   const [busySlot, setBusySlot] = useState<DocumentSlot | null>(null)
 
-  async function handleFile(slot: DocumentSlot, file: File, previousUrl: string | undefined) {
+  // Ao substituir, o arquivo anterior fica no Storage: as cópias já enviadas aos
+  // dentistas (etapa 3a) apontam para a mesma URL. Órfão aceito, como no
+  // useDeletePatientDocumentMutation.
+  async function handleFile(slot: DocumentSlot, file: File) {
     setBusySlot(slot)
     let url: string | undefined
     try {
@@ -34,14 +38,14 @@ function ReportsSection({ evaluation }: ReportsProps) {
         path: `lab-evaluations/${evaluation.id}/${crypto.randomUUID()}-${file.name}`,
       })
       await sendReport.mutateAsync({ slot, url })
-    } catch {
-      // O toast de erro vem do hook; aqui só desfazemos o arquivo órfão.
-      if (url) await removeFile.mutateAsync(url).catch(() => {})
+    } catch (error) {
+      // O toast de erro vem do hook. Se o upload ao Storage falhou, não há arquivo.
+      // Só com resposta da API (ApiError) o relatório com certeza não foi gravado:
+      // apaga o arquivo novo. Sem resposta (rede), o servidor pode tê-lo salvo: fica.
+      if (url && error instanceof ApiError) await removeFile.mutateAsync(url).catch(() => {})
+    } finally {
       setBusySlot(null)
-      return
     }
-    if (previousUrl) await removeFile.mutateAsync(previousUrl).catch(() => {})
-    setBusySlot(null)
   }
 
   return (
@@ -83,7 +87,7 @@ function ReportsSection({ evaluation }: ReportsProps) {
                   onChange={(event) => {
                     const file = event.target.files?.[0]
                     event.target.value = ''
-                    if (file) void handleFile(slot, file, current?.url)
+                    if (file) void handleFile(slot, file)
                   }}
                 />
               </label>
@@ -115,7 +119,7 @@ export default function AdminEvaluationDetailPage() {
 
   const header: [string, string][] = [
     [t('evaluations.detail.patient'), evaluation.patient.name],
-    [t('evaluations.detail.center'), evaluation.documentationCenter.name],
+    [t('evaluations.detail.center'), evaluation.documentationCenter?.name ?? '—'],
     [t('evaluations.detail.takenOn'), formatDateOnly(evaluation.takenOn)],
     [t('evaluations.detail.dentition'), t(`serviceOrders:dentition.${evaluation.dentition}`)],
     [t('evaluations.detail.opinion'), t(`serviceOrders:opinion.${evaluation.opinion}`)],

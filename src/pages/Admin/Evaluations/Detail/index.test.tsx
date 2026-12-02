@@ -5,6 +5,7 @@ import { MemoryRouter, Routes, Route } from 'react-router'
 import AdminEvaluationDetailPage from './index'
 import { useLabEvaluationQuery, useUploadEvaluationReportMutation } from '@/shared/api/LabEvaluations'
 import { useFileDelete, useFileUpload } from '@/hooks/useFileUpload'
+import { ApiError } from '@/client/api'
 
 vi.mock('@/config/firebase', () => ({ auth: { currentUser: null } }))
 vi.mock('@/shared/api/LabEvaluations')
@@ -86,8 +87,8 @@ describe('AdminEvaluationDetailPage', () => {
     expect(deleteFile).not.toHaveBeenCalled()
   })
 
-  it('deletes the new file when the API fails', async () => {
-    sendReport.mockRejectedValue(new Error('422'))
+  it('deletes the new file when the API answers with an error', async () => {
+    sendReport.mockRejectedValue(new ApiError(422, '422', { errors: ['x'] }))
     const user = userEvent.setup()
     renderPage()
     await user.upload(screen.getByLabelText(/^Enviar: .*diagn/i), new File(['x'], 'a.pdf', { type: 'application/pdf' }))
@@ -95,22 +96,58 @@ describe('AdminEvaluationDetailPage', () => {
     expect(deleteFile).toHaveBeenCalledTimes(1)
   })
 
-  it('deletes the previous file only after a successful replace', async () => {
+  it('keeps the new file on a network error (the server may have saved it)', async () => {
+    sendReport.mockRejectedValue(new TypeError('Failed to fetch'))
     const user = userEvent.setup()
     renderPage()
-    await user.upload(screen.getByLabelText(/^Substituir:/), new File(['x'], 'b.pdf', { type: 'application/pdf' }))
-    await waitFor(() => expect(deleteFile).toHaveBeenCalledWith('https://s/old.pdf'))
-    expect(sendReport).toHaveBeenCalledWith({ slot: 'report_ortho_face', url: 'https://s/new.pdf' })
-    expect(deleteFile).toHaveBeenCalledTimes(1)
+    const input = screen.getByLabelText(/^Enviar: .*diagn/i)
+    await user.upload(input, new File(['x'], 'a.pdf', { type: 'application/pdf' }))
+    await waitFor(() => expect(sendReport).toHaveBeenCalled())
+    await waitFor(() => expect(input).not.toBeDisabled())
+    expect(deleteFile).not.toHaveBeenCalled()
+  })
+
+  it('does not call the API nor delete anything when the Storage upload fails', async () => {
+    uploadFile.mockRejectedValue(new Error('storage'))
+    const user = userEvent.setup()
+    renderPage()
+    const input = screen.getByLabelText(/^Enviar: .*diagn/i)
+    await user.upload(input, new File(['x'], 'a.pdf', { type: 'application/pdf' }))
+    await waitFor(() => expect(uploadFile).toHaveBeenCalled())
+    await waitFor(() => expect(input).not.toBeDisabled())
+    expect(sendReport).not.toHaveBeenCalled()
+    expect(deleteFile).not.toHaveBeenCalled()
+  })
+
+  it('keeps the previous file after a successful replace (dentist copies point to it)', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    const input = screen.getByLabelText(/^Substituir:/)
+    await user.upload(input, new File(['x'], 'b.pdf', { type: 'application/pdf' }))
+    await waitFor(() => expect(sendReport).toHaveBeenCalledWith({ slot: 'report_ortho_face', url: 'https://s/new.pdf' }))
+    await waitFor(() => expect(input).not.toBeDisabled())
+    expect(deleteFile).not.toHaveBeenCalled()
   })
 
   it('keeps the previous file when the replace fails', async () => {
-    sendReport.mockRejectedValue(new Error('422'))
+    sendReport.mockRejectedValue(new ApiError(422, '422', { errors: ['x'] }))
     const user = userEvent.setup()
     renderPage()
     await user.upload(screen.getByLabelText(/^Substituir:/), new File(['x'], 'b.pdf', { type: 'application/pdf' }))
     await waitFor(() => expect(deleteFile).toHaveBeenCalledWith('https://s/new.pdf'))
     expect(deleteFile).not.toHaveBeenCalledWith('https://s/old.pdf')
+  })
+
+  it('renders a dash when the center and the requester are null', () => {
+    vi.mocked(useLabEvaluationQuery).mockReturnValue({
+      data: { ...evaluation, documentationCenter: null, requestedBy: null },
+      isLoading: false,
+      isError: false,
+    } as never)
+    renderPage()
+    expect(screen.getByText('Maria Silva')).toBeInTheDocument()
+    const center = screen.getByText('Centro').closest('div')!
+    expect(within(center).getByText('—')).toBeInTheDocument()
   })
 
   it('shows an error state', () => {

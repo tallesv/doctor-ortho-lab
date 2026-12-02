@@ -70,6 +70,21 @@ describe('useNotificationsQuery', () => {
     expect(result.current.data?.unreadByBranch[branchIdFromApi]).toBe(2)
   })
 
+  it('always opts in to the LAB evaluation events', async () => {
+    let include: string | null | undefined
+    server.use(
+      http.get('*/users/:firebaseId/notifications', ({ request }) => {
+        include = new URL(request.url).searchParams.get('include')
+        return HttpResponse.json(BACKEND_PAYLOAD)
+      }),
+    )
+
+    const { result } = renderHook(() => useNotificationsQuery('fb_centro'), { wrapper })
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+
+    expect(include).toBe('lab_evaluations')
+  })
+
   it('stays idle until there is a signed-in user', () => {
     const { result } = renderHook(() => useNotificationsQuery(undefined), { wrapper })
     expect(result.current.fetchStatus).toBe('idle')
@@ -98,9 +113,11 @@ describe('notification read mutations', () => {
 
   it('scopes read_all to one branch when a branch is given', async () => {
     let body: unknown
+    let include: string | null | undefined
     server.use(
       http.post('*/users/:firebaseId/notifications/read_all', async ({ request }) => {
         body = await request.json()
+        include = new URL(request.url).searchParams.get('include')
         return new HttpResponse(null, { status: 204 })
       }),
     )
@@ -110,6 +127,8 @@ describe('notification read mutations', () => {
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
     expect(body).toEqual({ branch_id: '7' })
+    // marcar tudo também cobre os eventos de avaliação que este sininho mostra
+    expect(include).toBe('lab_evaluations')
   })
 
   it('sends an empty body to read_all when marking everything', async () => {

@@ -68,6 +68,16 @@ describe('EvaluationsTable', () => {
     expect(within(row).getByRole('link', { name: 'Abrir' })).toHaveAttribute('href', '/admin/avaliacoes/4')
   })
 
+  it('renders a dash for a row whose center and requester are null', () => {
+    mockQuery([{ ...rows[0], documentationCenter: null, requestedBy: null }, rows[1]])
+    renderTable()
+    const row = screen.getByText('Maria Silva').closest('tr')!
+    // answeredAt também é nulo nesta linha: dois traços (centro e respondida em)
+    expect(within(row).getAllByText('—')).toHaveLength(2)
+    expect(within(row).queryByText('Centro Paulista')).not.toBeInTheDocument()
+    expect(screen.getByText('João Souza')).toBeInTheDocument()
+  })
+
   it('switches the status passed to the hook with the filter', async () => {
     const user = userEvent.setup()
     renderTable()

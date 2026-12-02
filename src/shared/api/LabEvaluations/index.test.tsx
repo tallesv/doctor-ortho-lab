@@ -82,7 +82,7 @@ describe('LabEvaluations api', () => {
     const { result } = renderHook(() => useLabEvaluationsQuery('requested'), { wrapper: Wrapper })
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
     expect(mockedApi.mock.calls[0][0]).toBe('/lab_evaluations?acting_user_firebase_id=fb&status=requested')
-    expect(result.current.data?.[0].documentationCenter.name).toBe('C')
+    expect(result.current.data?.[0].documentationCenter?.name).toBe('C')
   })
 
   it('omits status to list every evaluation', async () => {
