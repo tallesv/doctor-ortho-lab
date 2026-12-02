@@ -1,0 +1,223 @@
+{
+  "toast": {
+    "created": "Paciente cadastrado",
+    "updated": "Paciente atualizado",
+    "saveFailed": "Não foi possível salvar o paciente"
+  },
+  "form": {
+    "requestingDentist": "Cirurgião dentista",
+    "requestingDentistClinic": "Clínica do dentista",
+    "keepCurrentClinic": "Manter a atual",
+    "automaticClinic": "Automática",
+    "select": "Selecione",
+    "registrationNumber": "Ordem de serviço / Número / Registro",
+    "name": "Nome",
+    "socialName": "Nome social",
+    "birthdate": "Nascimento",
+    "age": "{{age}} anos",
+    "cpf": "CPF",
+    "rg": "RG",
+    "gender": "Sexo",
+    "genderMale": "Masculino",
+    "genderFemale": "Feminino",
+    "indicatedBy": "Indicado por",
+    "profession": "Profissão",
+    "maritalStatus": "Estado civil",
+    "education": "Escolaridade",
+    "address": "Endereço",
+    "email": "E-mail",
+    "phones": {
+      "title": "Telefones",
+      "number": "Número",
+      "label": "Tipo",
+      "add": "Adicionar telefone",
+      "remove": "Remover telefone {{n}}",
+      "labels": {
+        "celular": "Celular",
+        "residencial": "Residencial",
+        "recado": "Recado"
+      }
+    },
+    "parent": {
+      "father": {
+        "title": "Pai",
+        "name": "Nome do pai",
+        "profession": "Profissão do pai",
+        "phone": "Telefone do pai",
+        "email": "E-mail do pai",
+        "cpf": "CPF do pai"
+      },
+      "mother": {
+        "title": "Mãe",
+        "name": "Nome da mãe",
+        "profession": "Profissão da mãe",
+        "phone": "Telefone da mãe",
+        "email": "E-mail da mãe",
+        "cpf": "CPF da mãe"
+      },
+      "notInformed": "Não informado",
+      "responsible": "Responsável"
+    },
+    "banner": {
+      "found": "Paciente já cadastrado. Os dados foram preenchidos.",
+      "alreadyInClinic": "Este paciente já está cadastrado na sua clínica.",
+      "open": "Abrir ficha",
+      "locked": "Dados já cadastrados ficam bloqueados — para alterar, edite na ficha depois de salvar."
+    },
+    "errors": {
+      "required": "Campo obrigatório",
+      "invalidEmail": "E-mail inválido",
+      "futureDate": "A data não pode ser futura",
+      "invalidCpf": "CPF inválido",
+      "phoneRequired": "Informe ao menos um telefone",
+      "responsibleNotInformed": "O responsável não pode estar como \"Não informado\"",
+      "parentCpfRequired": "Informe o CPF do responsável"
+    }
+  },
+  "noClinic": "Conta sem clínica, fale com o suporte",
+  "list": {
+    "title": "Pacientes",
+    "create": "Cadastrar novo paciente",
+    "search": "Buscar por nome ou CPF",
+    "columns": {
+      "name": "Nome",
+      "cpf": "CPF",
+      "age": "Idade",
+      "phone": "Telefone",
+      "requestingDentist": "Dentista solicitante",
+      "registration": "Registro"
+    },
+    "loadError": "Não foi possível carregar os pacientes.",
+    "empty": "Nenhum paciente encontrado."
+  },
+  "new": {
+    "title": "Cadastrar novo paciente",
+    "submit": "Cadastrar"
+  },
+  "record": {
+    "age": "{{age}} anos",
+    "notFound": "Paciente não encontrado.",
+    "loadError": "Não foi possível carregar o paciente.",
+    "back": "Voltar para pacientes",
+    "tabs": {
+      "data": "Dados paciente",
+      "anamnesis": "Ficha clínica/anamnese",
+      "documentation": "Documentação",
+      "soon": "Em breve"
+    },
+    "save": "Salvar",
+    "lastEdit": "Última alteração por {{name}} em {{date}}"
+  },
+  "documents": {
+    "toast": {
+      "uploaded_one": "Arquivo enviado",
+      "uploaded_other": "{{count}} arquivos enviados",
+      "uploadFailed": "Não foi possível enviar os arquivos",
+      "updated": "Documento atualizado",
+      "updateFailed": "Não foi possível atualizar o documento",
+      "deleted": "Documento excluído",
+      "deleteFailed": "Não foi possível excluir o documento"
+    },
+    "categories": {
+      "photograph": "Fotografias",
+      "radiograph": "Radiografias",
+      "tomography": "Tomografias",
+      "scan": "Escaneamento",
+      "report": "Relatórios",
+      "laudo": "Laudos"
+    },
+    "slots": {
+      "photograph": {
+        "facial_profile": "Facial perfil",
+        "facial_frontal": "Facial frontal",
+        "facial_smiling": "Facial frontal sorrindo",
+        "intraoral_left": "Intraoral lateral esquerda",
+        "intraoral_frontal": "Intraoral frontal",
+        "intraoral_right": "Intraoral lateral direita",
+        "occlusal_upper": "Intraoral oclusal superior",
+        "occlusal_lower": "Intraoral oclusal inferior",
+        "other": "Outras fotografias"
+      },
+      "radiograph": {
+        "teleradiograph": "Telerradiografia de perfil",
+        "panoramic": "Panorâmica",
+        "periapical": "Periapical",
+        "bitewing": "Interproximal (bite-wing)",
+        "other": "Outras radiografias"
+      },
+      "tomography": {
+        "tomography_maxilla": "Tomografia maxila",
+        "tomography_mandible": "Tomografia mandíbula",
+        "tomography_total": "Tomografia total",
+        "other": "Outras tomografias"
+      },
+      "scan": {
+        "occlusal_upper": "Arcada superior",
+        "occlusal_lower": "Arcada inferior",
+        "scan_occlusion": "Registro de mordida (oclusão)",
+        "construction_bite": "Mordida construtiva",
+        "other": "Outros escaneamentos"
+      },
+      "report": {
+        "report_ortho_plan_diagnosis": "Ortho plan Sumário diagnóstico",
+        "report_ortho_plan_treatment": "Ortho plan Sugestão tratamento",
+        "report_orthometric": "Orthometric",
+        "report_ortho_ceph": "OrthoCeph",
+        "report_ortho_face": "OrthoFace"
+      },
+      "laudo": {
+        "laudo_panoramic": "Laudo Pan",
+        "laudo_tomography": "Laudo tomo",
+        "other": "Outros laudos"
+      }
+    },
+    "dateLabel": "Data da inclusão do arquivo",
+    "newDate": "Nova data",
+    "cancel": "Cancelar",
+    "save": "Salvar",
+    "addNew": {
+      "photograph": "Incluir novas fotografias",
+      "radiograph": "Incluir novas radiografias",
+      "tomography": "Incluir novas tomografias",
+      "scan": "Incluir novos escaneamentos",
+      "report": "Incluir novos relatórios",
+      "laudo": "Incluir novos laudos"
+    },
+    "loadError": "Não foi possível carregar os documentos.",
+    "awaiting": "Aguardando envio",
+    "add": "Adicionar",
+    "open": "Abrir",
+    "edit": "Editar",
+    "delete": "Apagar",
+    "deleteConfirm": "Apagar este arquivo?",
+    "others": "Outros arquivos",
+    "tooMany": "Selecione até 50 arquivos por vez",
+    "uploading": "Enviando…",
+    "upload": "Enviar arquivos",
+    "empty": "Nenhum arquivo nesta categoria",
+    "position": "Posição",
+    "date": "Data"
+  },
+  "shipments": {
+    "title": "Enviar a cirurgião dentista",
+    "add": "Adicionar dentista",
+    "clinic": "Clínica",
+    "remove": "Remover destinatário",
+    "confirmRemove": "Remover",
+    "removeConfirm": "Remover {{name}} desta data? O que já foi enviado continua com o dentista.",
+    "pending": "Será enviado ao salvar o primeiro arquivo",
+    "pendingTag": "pendente",
+    "currentClinic": "clínica atual do paciente",
+    "dentist": "Cirurgião dentista",
+    "select": "Selecione",
+    "confirm": "Adicionar",
+    "cancel": "Cancelar",
+    "empty": "Nenhum destinatário nesta data",
+    "toast": {
+      "added": "Dentista adicionado a esta data",
+      "removed": "Destinatário removido",
+      "addFailed": "Não foi possível adicionar o dentista",
+      "removeFailed": "Não foi possível remover o destinatário"
+    }
+  }
+}

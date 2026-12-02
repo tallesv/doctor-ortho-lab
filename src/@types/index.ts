@@ -14,3 +14,11 @@ export type { RealUser } from './RealUser'
 export type { RealPatient } from './RealPatient'
 export type { CreditOrder, CreateCreditOrderInput } from './CreditOrder'
 export type { NotificationItem, NotificationEvent, NotificationsResponse } from './Notification'
+export type { CenterPatient, CenterPatientPhone, CenterPatientUserRef, PersonLookup } from './CenterPatient'
+export type {
+  DocumentCategory,
+  DocumentSlot,
+  PatientDocument,
+  DocumentInput,
+} from './PatientDocument'
+export type { DocumentShipment, UserClinic } from './DocumentShipment'
