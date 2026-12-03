@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Link, useParams } from 'react-router'
+import { useEffect, useState } from 'react'
+import { Link, useParams, useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import {
   useCenterClinicQuery,
@@ -25,7 +25,32 @@ const tabClass = (active: boolean) =>
 function PatientRecord({ patient }: { patient: CenterPatient }) {
   const { t } = useTranslation('patients')
   const update = useUpdateCenterPatientMutation(patient.id)
-  const [tab, setTab] = useState<'data' | 'documentation'>('data')
+  // `?data=YYYY-MM-DD` (e.g. from a notification) opens Documentação on that
+  // date, also when the record is already mounted. It is applied once and then
+  // dropped from the URL, so later re-renders never snap back to it.
+  const [searchParams, setSearchParams] = useSearchParams()
+  const dataParam = searchParams.get('data')
+  const [jump, setJump] = useState<{ date: string } | undefined>(dataParam ? { date: dataParam } : undefined)
+  const [tab, setTab] = useState<'data' | 'documentation'>(dataParam ? 'documentation' : 'data')
+  const [seenParam, setSeenParam] = useState(dataParam)
+  if (dataParam !== seenParam) {
+    setSeenParam(dataParam)
+    if (dataParam) {
+      setJump({ date: dataParam })
+      setTab('documentation')
+    }
+  }
+  useEffect(() => {
+    if (!dataParam) return
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev)
+        next.delete('data')
+        return next
+      },
+      { replace: true },
+    )
+  }, [dataParam, setSearchParams])
 
   return (
     <>
@@ -60,7 +85,7 @@ function PatientRecord({ patient }: { patient: CenterPatient }) {
         </button>
       </div>
 
-      {tab === 'documentation' && <DocumentsTab patientId={patient.id} />}
+      {tab === 'documentation' && <DocumentsTab patientId={patient.id} jump={jump} />}
 
       {/* Kept mounted (hidden) so unsaved edits survive a visit to Documentação. */}
       <div hidden={tab !== 'data'}>

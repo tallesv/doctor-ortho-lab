@@ -10,10 +10,6 @@
     "ortho_surgical": "Ortoquirúrgico",
     "orthopedic": "Ortopédico"
   },
-  "gender": {
-    "male": "Masculino",
-    "female": "Femenino"
-  },
   "list": {
     "title": "Órdenes de servicio",
     "description": "El asistente automático recibirá la documentación y ofrecerá una segunda opinión sobre el diagnóstico, así como sobre las posibilidades de abordajes y diagnósticos exclusivamente ortodóncicos.",
@@ -24,7 +20,6 @@
     "updates_other": "{{count}} novedades",
     "creditsAvailable": "Créditos disponibles:",
     "buyCredits": "Comprar créditos",
-    "newOrder": "+ Nueva orden de servicio",
     "columns": {
       "order": "Orden de servicio",
       "orthodontist": "Ortodoncista",
@@ -36,59 +31,6 @@
     "empty": "Ninguna orden de servicio enviada para esta sucursal.",
     "noBranchTitle": "Ninguna sucursal seleccionada",
     "noBranchBody": "Elige una de las sucursales de arriba para ver las órdenes de servicio enviadas y crear nuevas solicitudes."
-  },
-  "new": {
-    "title": "Asistente automático - Perfil centro de documentación",
-    "creditNote": "Cada nueva solicitud consumirá 1 crédito.",
-    "section": "Nueva solicitud",
-    "orthodontist": "Ortodoncista",
-    "orthodontistNotFound": "Ortodoncista no encontrado.",
-    "patient": "Paciente",
-    "addPatient": "+ Registrar nuevo paciente",
-    "selectExistingPatient": "Seleccionar paciente existente",
-    "selectOrthodontistFirst": "Selecciona primero un ortodoncista",
-    "patientOption": "{{name}} ({{age}} años)",
-    "patientName": "Nombre del paciente",
-    "patientAge": "Edad del paciente",
-    "sex": "Sexo",
-    "orderNumber": "Orden de servicio / Número / Registro",
-    "dentition": "Dentición",
-    "comingSoon": "(Próximamente)",
-    "opinionLegend": "Selecciona la opción de opinión de planificación deseada",
-    "opinionHint": "(solo pacientes con dentición permanente completa)",
-    "upperArchScan": "Envío del escaneo del arco superior",
-    "lowerArchScan": "Envío del escaneo del arco inferior",
-    "cephalometric": "Envío de la telerradiografía lateral",
-    "additionalImages": "Imágenes adicionales",
-    "optional": "{{label}} (opcional)",
-    "submit": "Enviar",
-    "submitting": "Enviando...",
-    "errors": {
-      "patientsLoad": "No se pudo cargar la lista de pacientes.",
-      "branchLoad": "No se pudieron cargar los datos de la sucursal.",
-      "orthodontistsLoad": "No se pudo cargar la lista de ortodoncistas.",
-      "creditLoad": "No se pudo cargar el saldo de créditos.",
-      "noCredits": "No tienes créditos suficientes.",
-      "creditUse": "No se pudo utilizar tu crédito. Inténtalo de nuevo.",
-      "patientCreate": "No se pudo registrar al paciente. Inténtalo de nuevo.",
-      "upload": "No se pudieron enviar los archivos. Inténtalo de nuevo."
-    },
-    "validation": {
-      "selectOrthodontist": "Selecciona un ortodoncista.",
-      "selectPatient": "Selecciona un paciente.",
-      "patientNameRequired": "Por favor ingresa el nombre completo del paciente",
-      "patientNameFull": "Por favor ingresa nombre y apellido",
-      "ageRequired": "Indica la edad del paciente.",
-      "ageInteger": "La edad debe ser un número entero.",
-      "ageRange": "La edad debe estar entre 0 y 129.",
-      "genderRequired": "Selecciona el sexo del paciente.",
-      "numberRequired": "Indica el número de la orden de servicio.",
-      "upperArch": "Envía el escaneo del arco superior.",
-      "lowerArch": "Envía el escaneo del arco inferior.",
-      "cephalometric": "Envía la telerradiografía lateral.",
-      "image1": "Envía la imagen panorámica.",
-      "image2": "Envía las fotografías faciales."
-    }
   },
   "detail": {
     "title": "Asistente automático - {{branch}}",

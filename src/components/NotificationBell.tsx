@@ -8,9 +8,18 @@ import {
   useMarkNotificationReadMutation,
   useMarkNotificationsReadMutation,
 } from '@/shared/api/Notifications'
+import { formatDateOnly } from '@/utils/formatDateOnly'
 import { formatDateTime } from '@/utils/formatDateTime'
 import { cn } from '@/utils/cn'
-import type { NotificationItem } from '@/@types'
+import type { NotificationEvent, NotificationItem } from '@/@types'
+
+const EVENT_LABEL = {
+  created: 'notifications.created',
+  answered: 'notifications.answered',
+  evaluation_requested: 'notifications.evaluationRequested',
+  evaluation_answered: 'notifications.evaluationAnswered',
+} as const satisfies Record<NotificationEvent, string>
+const isAnswered = (event: NotificationEvent) => event === 'answered' || event === 'evaluation_answered'
 
 export default function NotificationBell() {
   const { t } = useTranslation()
@@ -50,6 +59,16 @@ export default function NotificationBell() {
   function handleOpenNotification(notification: NotificationItem) {
     if (!notification.read) markRead.mutate(notification.id)
     setOpen(false)
+    const evaluation = notification.labEvaluation
+    if (!notification.serviceOrder) {
+      // Avaliação do LAB: o centro abre a Documentação da ficha na data; o admin abre a avaliação.
+      if (evaluation && role === 'documentation_center') {
+        navigate(`/centro/pacientes/${evaluation.patientId}?data=${evaluation.takenOn}`)
+      } else if (evaluation && role === 'admin') {
+        navigate(`/admin/avaliacoes/${evaluation.id}`)
+      }
+      return
+    }
     // Admin e Centro leem a mesma OS por rotas diferentes.
     const basePath = role === 'admin' ? '/admin/relatorios' : '/centro/ordens-de-servico'
     navigate(`${basePath}/${notification.serviceOrder.id}`)
@@ -115,12 +134,12 @@ export default function NotificationBell() {
                     <span
                       className={cn(
                         'mt-0.5 shrink-0',
-                        notification.event === 'answered'
+                        isAnswered(notification.event)
                           ? 'text-emerald-500'
                           : 'text-sky-500',
                       )}
                     >
-                      {notification.event === 'answered' ? (
+                      {isAnswered(notification.event) ? (
                         <CheckCircle2 size={16} />
                       ) : (
                         <FilePlus2 size={16} />
@@ -128,14 +147,18 @@ export default function NotificationBell() {
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block text-sm font-medium text-gray-900 dark:text-gray-100">
-                        {t(notification.event === 'answered' ? 'notifications.answered' : 'notifications.created')}
+                        {t(EVENT_LABEL[notification.event])}
                       </span>
                       <span className="block truncate text-xs text-gray-600 dark:text-gray-300">
-                        {notification.serviceOrder.orderNumber} ·{' '}
-                        {notification.serviceOrder.patientName}
+                        {notification.serviceOrder
+                          ? `${notification.serviceOrder.orderNumber} · ${notification.serviceOrder.patientName}`
+                          : notification.labEvaluation
+                            ? `${notification.labEvaluation.patientName} · ${formatDateOnly(notification.labEvaluation.takenOn)}`
+                            : null}
                       </span>
                       <span className="mt-0.5 block truncate text-xs text-gray-500 dark:text-gray-400">
-                        {notification.branch.name} · {formatDateTime(notification.createdAt)}
+                        {notification.branch ? `${notification.branch.name} · ` : ''}
+                        {formatDateTime(notification.createdAt)}
                       </span>
                     </span>
                     {!notification.read && (

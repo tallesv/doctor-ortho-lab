@@ -43,6 +43,7 @@ function makeNotification(overrides: Partial<NotificationItem> = {}): Notificati
       patientName: 'Maria Silva',
       status: 'answered',
     },
+    labEvaluation: null,
     ...overrides,
   }
 }
@@ -182,5 +183,35 @@ describe('NotificationBell', () => {
 
     await user.keyboard('{Escape}')
     expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+  })
+
+  describe('LAB evaluation notifications', () => {
+    const evaluation = makeNotification({
+      id: '9',
+      event: 'evaluation_answered',
+      branch: null,
+      serviceOrder: null,
+      labEvaluation: { id: '3', patientId: '77', patientName: 'João Souza', takenOn: '2026-11-20' },
+    })
+
+    it('renders and opens the record on that date for the center', async () => {
+      const user = userEvent.setup()
+      renderBell({ unreadCount: 1, notifications: [evaluation] })
+      await user.click(screen.getByRole('button', { name: /Notificações/ }))
+      expect(screen.getByText('Avaliação respondida')).toBeInTheDocument()
+      expect(screen.getByText('João Souza · 20/11/2026')).toBeInTheDocument()
+      await user.click(screen.getByRole('menuitem'))
+      expect(markRead).toHaveBeenCalledWith('9')
+      expect(navigate).toHaveBeenCalledWith('/centro/pacientes/77?data=2026-11-20')
+    })
+
+    it('opens the evaluation detail for an admin', async () => {
+      const user = userEvent.setup()
+      renderBell({ unreadCount: 1, notifications: [evaluation] }, 'admin')
+      await user.click(screen.getByRole('button', { name: /Notificações/ }))
+      await user.click(screen.getByRole('menuitem'))
+      expect(markRead).toHaveBeenCalledWith('9')
+      expect(navigate).toHaveBeenCalledWith('/admin/avaliacoes/3')
+    })
   })
 })

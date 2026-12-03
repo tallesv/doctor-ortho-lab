@@ -3,6 +3,10 @@ import { api } from '@/client/api'
 import { keysToCamelCase } from '@/shared/api/caseTransform'
 import type { NotificationsResponse } from '@/@types'
 
+// Sem este opt-in a API esconde os eventos da avaliação do LAB (evaluation_*),
+// na lista e nas contagens: o sininho antigo lê OS e filial sem checar nulo.
+const INCLUDE_LAB_EVALUATIONS = 'include=lab_evaluations'
+
 export const notificationKeys = {
   all: ['notifications'] as const,
   list: (firebaseId: string | undefined) => ['notifications', firebaseId] as const,
@@ -20,7 +24,7 @@ export function useNotificationsQuery(firebaseId: string | undefined) {
   return useQuery({
     queryKey: notificationKeys.list(firebaseId),
     queryFn: async () => {
-      const data = await api<unknown>(`/users/${firebaseId}/notifications`)
+      const data = await api<unknown>(`/users/${firebaseId}/notifications?${INCLUDE_LAB_EVALUATIONS}`)
       return keysToCamelCase<NotificationsResponse>(data)
     },
     enabled: Boolean(firebaseId),
@@ -47,7 +51,7 @@ export function useMarkNotificationsReadMutation(firebaseId: string | undefined)
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (branchId?: string) =>
-      api<void>(`/users/${firebaseId}/notifications/read_all`, {
+      api<void>(`/users/${firebaseId}/notifications/read_all?${INCLUDE_LAB_EVALUATIONS}`, {
         method: 'POST',
         body: JSON.stringify(branchId ? { branch_id: branchId } : {}),
       }),

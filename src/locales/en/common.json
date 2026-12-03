@@ -39,7 +39,9 @@
     "markAllRead": "Mark all as read",
     "empty": "No notifications for now.",
     "answered": "Service order answered",
-    "created": "New service order"
+    "created": "New service order",
+    "evaluationAnswered": "Evaluation answered",
+    "evaluationRequested": "Evaluation requested"
   },
   "updatedDot_one": "{{count}} recent update",
   "updatedDot_other": "{{count}} recent updates",

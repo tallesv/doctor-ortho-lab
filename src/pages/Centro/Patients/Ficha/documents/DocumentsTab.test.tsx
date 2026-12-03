@@ -16,6 +16,7 @@ import {
   useDocumentShipmentsQuery,
 } from '@/shared/api/DocumentShipments'
 import { useCenterPatientQuery } from '@/shared/api/CenterPatients'
+import { usePatientLabEvaluationsQuery } from '@/shared/api/LabEvaluations'
 import { useOrthodontistsQuery } from '@/shared/api/Users/useOrthodontistsQuery'
 import { useUserClinicsQuery } from '@/shared/api/Users/useUserClinicsQuery'
 import { todayDateOnly } from '@/utils/todayDateOnly'
@@ -25,6 +26,10 @@ vi.mock('@/shared/api/PatientDocuments')
 vi.mock('./useDocumentUpload')
 vi.mock('@/shared/api/DocumentShipments')
 vi.mock('@/shared/api/CenterPatients')
+vi.mock('@/shared/api/LabEvaluations')
+vi.mock('./RequestEvaluation', () => ({
+  default: ({ takenOn, open }: { takenOn: string; open: boolean }) => (open ? <div>modal:{takenOn}</div> : null),
+}))
 vi.mock('@/shared/api/Users/useOrthodontistsQuery')
 vi.mock('@/shared/api/Users/useUserClinicsQuery')
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
@@ -34,6 +39,7 @@ const deleteMutate = vi.fn()
 const updateMutate = vi.fn()
 const createShipment = vi.fn()
 let shipments: unknown[] = []
+let evaluations: unknown[] = []
 const shipment = (id: string, takenOn: string, name: string) => ({
   id,
   takenOn,
@@ -69,6 +75,8 @@ beforeEach(() => {
   vi.resetAllMocks()
   byCategory = {}
   shipments = []
+  evaluations = []
+  vi.mocked(usePatientLabEvaluationsQuery).mockImplementation((() => ({ data: evaluations, isSuccess: true })) as never)
   createShipment.mockResolvedValue({})
   vi.mocked(useDocumentShipmentsQuery).mockImplementation((() => ({ data: shipments })) as never)
   vi.mocked(useCreateDocumentShipmentMutation).mockReturnValue({ mutateAsync: createShipment } as never)
@@ -539,5 +547,45 @@ describe('recipients', () => {
     expect(screen.getByText('Dra. Bia · Clínica A')).toBeInTheDocument()
     expect((screen.getByLabelText('Data da inclusão do arquivo') as HTMLSelectElement).value).toBe('2026-11-10')
     expect(screen.getAllByText('Aguardando envio')).toHaveLength(5)
+  })
+
+  describe('LAB evaluation', () => {
+    it('offers the request on a date with documents and no evaluation', () => {
+      byCategory = { photograph: [doc('1', '2026-11-20')] }
+      render(<DocumentsTab patientId="5" />)
+      expect(screen.queryByText('modal:2026-11-20')).not.toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: 'Solicitar avaliação do LAB' }))
+      expect(screen.getByText('modal:2026-11-20')).toBeInTheDocument()
+    })
+
+    it('shows the status instead of the button once evaluated', () => {
+      byCategory = { photograph: [doc('1', '2026-11-20')] }
+      evaluations = [
+        { id: '1', takenOn: '2026-11-20', status: 'answered', createdAt: '2026-11-21T12:00:00', answeredAt: '2026-11-25T12:00:00' },
+      ]
+      render(<DocumentsTab patientId="5" />)
+      expect(screen.getByText('Avaliação respondida em 25/11')).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Solicitar avaliação do LAB' })).not.toBeInTheDocument()
+    })
+
+    it('shows the requested status', () => {
+      byCategory = { photograph: [doc('1', '2026-11-20')] }
+      evaluations = [
+        { id: '1', takenOn: '2026-11-20', status: 'requested', createdAt: '2026-11-21T12:00:00', answeredAt: null },
+      ]
+      render(<DocumentsTab patientId="5" />)
+      expect(screen.getByText('Avaliação solicitada em 21/11')).toBeInTheDocument()
+    })
+
+    it('shows nothing on a new date without documents', () => {
+      render(<DocumentsTab patientId="5" />)
+      expect(screen.queryByRole('button', { name: 'Solicitar avaliação do LAB' })).not.toBeInTheDocument()
+    })
+
+    it('opens on the jump date when it has documents', () => {
+      byCategory = { photograph: [doc('1', '2026-11-20'), doc('2', '2026-11-25')] }
+      render(<DocumentsTab patientId="5" jump={{ date: "2026-11-20" }} />)
+      expect(screen.getByRole('combobox')).toHaveValue('2026-11-20')
+    })
   })
 })

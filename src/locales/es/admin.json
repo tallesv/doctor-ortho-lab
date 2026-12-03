@@ -4,7 +4,11 @@
     "branch": "Sucursal",
     "updatedAt": "Última actualización",
     "loadError": "No se pudieron cargar las órdenes de servicio.",
-    "empty": "No se encontraron órdenes de servicio."
+    "empty": "No se encontraron órdenes de servicio.",
+    "tabs": {
+      "evaluations": "Evaluaciones",
+      "serviceOrders": "Órdenes de Servicio"
+    }
   },
   "centers": {
     "viewDetails": "Ver detalles de {{name}}",
@@ -25,5 +29,51 @@
     "postalCode": "Código postal (CEP)",
     "branchesError": "No se pudieron cargar las sucursales.",
     "noBranches": "No hay sucursales registradas."
+  },
+  "evaluations": {
+    "filter": {
+      "label": "Estado",
+      "requested": "Pendientes",
+      "answered": "Respondidas",
+      "all": "Todas"
+    },
+    "columns": {
+      "center": "Centro",
+      "patient": "Paciente",
+      "takenOn": "Fecha de la documentación",
+      "opinion": "Opinión",
+      "status": "Estado",
+      "requestedAt": "Solicitada el",
+      "answeredAt": "Respondida el"
+    },
+    "open": "Abrir",
+    "status": {
+      "requested": "Pendiente",
+      "answered": "Respondida"
+    },
+    "loadError": "No se pudieron cargar las evaluaciones.",
+    "empty": "No se encontraron evaluaciones.",
+    "detail": {
+      "title": "Evaluación del LAB",
+      "loadError": "No se pudo cargar la evaluación.",
+      "patient": "Paciente",
+      "center": "Centro",
+      "takenOn": "Fecha de la documentación",
+      "dentition": "Dentición",
+      "opinion": "Opinión de planificación",
+      "status": "Estado",
+      "documentation": "Documentación",
+      "noDocuments": "Ningún documento en esta fecha.",
+      "reports": "Informes",
+      "noFile": "Pendiente de envío",
+      "send": "Enviar",
+      "replace": "Reemplazar",
+      "current": "Archivo actual",
+      "thumb": "Miniatura de {{label}}",
+      "toast": {
+        "sent": "Informe enviado",
+        "failed": "No se pudo enviar el informe"
+      }
+    }
   }
 }

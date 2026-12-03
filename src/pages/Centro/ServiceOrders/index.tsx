@@ -145,15 +145,6 @@ export default function CentroServiceOrdersPage() {
 
       {selectedBranchId && (
         <>
-          <div className="flex justify-end">
-            <Link
-              to={`/centro/ordens-de-servico/nova?branchId=${selectedBranchId}`}
-              className="rounded-lg bg-sky-500 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-600"
-            >
-              {t('list.newOrder')}
-            </Link>
-          </div>
-
           <Table<RealServiceOrder>
             columns={[
               {

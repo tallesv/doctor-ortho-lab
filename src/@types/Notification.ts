@@ -1,20 +1,30 @@
-export type NotificationEvent = 'created' | 'answered'
+export type NotificationEvent = 'created' | 'answered' | 'evaluation_requested' | 'evaluation_answered'
 
 export interface NotificationItem {
   id: string
   event: NotificationEvent
   createdAt: string
   read: boolean
+  /** null on LAB evaluation notifications. */
   branch: {
     id: string
     name: string
-  }
+  } | null
+  /** null on LAB evaluation notifications. */
   serviceOrder: {
     id: string
     orderNumber: string
     patientName: string
     status: string
-  }
+  } | null
+  /** Set only on `evaluation_*` events. */
+  labEvaluation: {
+    id: string
+    patientId: string
+    patientName: string
+    /** YYYY-MM-DD */
+    takenOn: string
+  } | null
 }
 
 export interface NotificationsResponse {
