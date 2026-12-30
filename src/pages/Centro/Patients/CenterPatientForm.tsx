@@ -47,6 +47,8 @@ type CpfLookupState = {
 
 const digits = (v: string) => v.replace(/\D/g, '')
 
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
+
 function ageFrom(birthdate: string): number | null {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(birthdate)
   if (!match) return null
@@ -85,6 +87,8 @@ export default function CenterPatientForm({
 
   const [lookup, setLookup] = useState<CpfLookupState>(null)
   const lastLookedUp = useRef<string | null>(null)
+  // a API só devolve a pessoa com CPF e data de nascimento: os dois contam
+  const lastLookedUpBirthdate = useRef<string | null>(null)
   const birthdate = useWatch({ control, name: 'birthdate' })
   const age = ageFrom(birthdate)
   const dentistId = useWatch({ control, name: 'requestingDentistId' })
@@ -106,20 +110,26 @@ export default function CenterPatientForm({
     }
   }, [original, chooseClinic, dentistClinics, getValues, setValue])
 
-  async function handleCpfBlur() {
+  // Ao sair do CPF ou da data de nascimento: só consulta com os dois completos.
+  async function handleLookup() {
     if (original) return
     const cpf = getValues('cpf').trim()
+    const birthdate = getValues('birthdate')
     if (!isValidCpf(cpf)) {
       lastLookedUp.current = null
       setLookup(null)
       return
     }
+    if (!ISO_DATE.test(birthdate ?? '')) return
     // compare digits: re-formatting the same CPF must not look it up again over the lookup's own values
-    if (digits(cpf) === digits(lastLookedUp.current ?? '') || !user?.uid) return
+    const sameLookup =
+      digits(cpf) === digits(lastLookedUp.current ?? '') && birthdate === lastLookedUpBirthdate.current
+    if (sameLookup || !user?.uid) return
     lastLookedUp.current = cpf
+    lastLookedUpBirthdate.current = birthdate
     setLookup(null)
     try {
-      const person = await lookupPersonByCpf(cpf, user.uid, clinicId)
+      const person = await lookupPersonByCpf(cpf, birthdate, user.uid, clinicId)
       if (lastLookedUp.current !== cpf) return
       if (!person) return
       // não apaga o que foi digitado onde a pessoa está em branco (nem o "Indicado por")
@@ -137,6 +147,7 @@ export default function CenterPatientForm({
     } catch {
       // A failed lookup must not block the registration; the backend validates anyway.
       lastLookedUp.current = null
+      lastLookedUpBirthdate.current = null
     }
   }
 
@@ -149,6 +160,7 @@ export default function CenterPatientForm({
   })
 
   const cpfField = register('cpf')
+  const birthdateField = register('birthdate')
   const required = (label: string) => `${label} *`
   const blocked = lookup?.existingPatientId != null
   // O que a pessoa encontrada já tem fica só-leitura: o backend só preenche
@@ -246,7 +258,11 @@ export default function CenterPatientForm({
                 type="date"
                 label={required(t('form.birthdate'))}
                 error={tError(errors.birthdate?.message)}
-                {...register('birthdate')}
+                {...birthdateField}
+                onBlur={(event) => {
+                  void birthdateField.onBlur(event)
+                  void handleLookup()
+                }}
                 {...lock('birthdate')}
               />
             </div>
@@ -264,7 +280,7 @@ export default function CenterPatientForm({
             }}
             onBlur={(event) => {
               void cpfField.onBlur(event)
-              void handleCpfBlur()
+              void handleLookup()
             }}
           />
           <Input label={t('form.rg')} {...register('rg')} {...lock('rg')} />

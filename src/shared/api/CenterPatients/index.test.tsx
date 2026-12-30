@@ -113,27 +113,29 @@ describe('CenterPatients api', () => {
   describe('lookupPersonByCpf', () => {
     it('returns the camelCased person', async () => {
       mockedApi.mockResolvedValue({ id: 4, name: 'M', patient_phones: [], patient_ids_in_my_clinics: [2] })
-      const person = await lookupPersonByCpf('529.982.247-25', 'fb')
+      const person = await lookupPersonByCpf('529.982.247-25', '2000-01-02', 'fb')
       expect(mockedApi).toHaveBeenCalledWith(
-        '/people/lookup?cpf=529.982.247-25&acting_user_firebase_id=fb',
+        '/people/lookup?cpf=529.982.247-25&birthdate=2000-01-02&acting_user_firebase_id=fb',
       )
       expect(person).toMatchObject({ id: '4', patientIdsInMyClinics: [2] })
     })
 
     it('scopes the lookup to the form clinic when given', async () => {
       mockedApi.mockResolvedValue({ id: 4, name: 'M', patient_phones: [], patient_ids_in_my_clinics: [] })
-      await lookupPersonByCpf('52998224725', 'fb', '9')
-      expect(mockedApi).toHaveBeenCalledWith('/people/lookup?cpf=52998224725&acting_user_firebase_id=fb&clinic_id=9')
+      await lookupPersonByCpf('52998224725', '2000-01-02', 'fb', '9')
+      expect(mockedApi).toHaveBeenCalledWith(
+        '/people/lookup?cpf=52998224725&birthdate=2000-01-02&acting_user_firebase_id=fb&clinic_id=9',
+      )
     })
 
     it('returns null on 404', async () => {
       mockedApi.mockRejectedValue(new ApiError(404, 'nf'))
-      expect(await lookupPersonByCpf('52998224725', 'fb')).toBeNull()
+      expect(await lookupPersonByCpf('52998224725', '2000-01-02', 'fb')).toBeNull()
     })
 
     it('rethrows other errors', async () => {
       mockedApi.mockRejectedValue(new ApiError(500, 'boom'))
-      await expect(lookupPersonByCpf('52998224725', 'fb')).rejects.toThrow('boom')
+      await expect(lookupPersonByCpf('52998224725', '2000-01-02', 'fb')).rejects.toThrow('boom')
     })
   })
 })

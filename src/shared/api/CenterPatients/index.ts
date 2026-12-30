@@ -118,18 +118,21 @@ export function useUpdateCenterPatientMutation(id: string) {
 }
 
 /**
- * `clinicId` (a clínica do formulário) restringe `patientIdsInMyClinics` à ficha
- * dessa clínica: quem é de várias clínicas não é barrado por uma ficha de outra.
+ * A API só devolve a pessoa quando o CPF e a data de nascimento (aaaa-mm-dd)
+ * batem: só o CPF não basta. `clinicId` (a clínica do formulário) restringe
+ * `patientIdsInMyClinics` à ficha dessa clínica: quem é de várias clínicas não
+ * é barrado por uma ficha de outra.
  */
 export async function lookupPersonByCpf(
   cpf: string,
+  birthdate: string,
   actorFirebaseId: string,
   clinicId?: string,
 ): Promise<PersonLookup | null> {
   try {
     const clinic = clinicId ? `&clinic_id=${encodeURIComponent(clinicId)}` : ''
     const data = await api<unknown>(
-      `/people/lookup?cpf=${encodeURIComponent(cpf)}&acting_user_firebase_id=${encodeURIComponent(actorFirebaseId)}${clinic}`,
+      `/people/lookup?cpf=${encodeURIComponent(cpf)}&birthdate=${encodeURIComponent(birthdate)}&acting_user_firebase_id=${encodeURIComponent(actorFirebaseId)}${clinic}`,
     )
     return keysToCamelCase<PersonLookup>(data)
   } catch (error) {

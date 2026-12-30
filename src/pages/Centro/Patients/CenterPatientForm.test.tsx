@@ -31,12 +31,15 @@ const TWO_CLINICS = [
 const mockedLookup = vi.mocked(lookupPersonByCpf)
 const VALID_CPF = '529.982.247-25'
 
-function renderForm(onSubmit = vi.fn()) {
+// the lookup needs the date of birth too: most tests start with it filled
+const BIRTHDATE = '2000-01-02'
+
+function renderForm(onSubmit = vi.fn(), { birthdate = BIRTHDATE } = {}) {
   render(
     <MemoryRouter>
       <CenterPatientForm
         clinicId="9"
-        defaultValues={emptyCenterPatientFormValues}
+        defaultValues={{ ...emptyCenterPatientFormValues, birthdate }}
         submitLabel="Cadastrar"
         onSubmit={onSubmit}
       />
@@ -137,9 +140,30 @@ describe('CenterPatientForm', () => {
     await userEvent.type(screen.getByLabelText(/^CPF \*/), VALID_CPF)
     await userEvent.tab()
     expect(await screen.findByText('Paciente já cadastrado. Os dados foram preenchidos.')).toBeInTheDocument()
-    expect(mockedLookup).toHaveBeenCalledWith(VALID_CPF, 'center-uid', '9')
+    expect(mockedLookup).toHaveBeenCalledWith(VALID_CPF, BIRTHDATE, 'center-uid', '9')
     await waitFor(() => expect(screen.getByLabelText(/^Nome \*/)).toHaveValue('Maria Existente'))
     expect(screen.getByRole('button', { name: 'Cadastrar' })).toBeEnabled()
+  })
+
+  it('does not look up the CPF without a full date of birth', async () => {
+    mockedLookup.mockResolvedValue(lookupPerson([]))
+    renderForm(vi.fn(), { birthdate: '' })
+    await userEvent.type(screen.getByLabelText(/^CPF \*/), VALID_CPF)
+    await userEvent.tab()
+    expect(mockedLookup).not.toHaveBeenCalled()
+  })
+
+  it('looks up when the date of birth is filled after the CPF', async () => {
+    mockedLookup.mockResolvedValue(lookupPerson([]))
+    renderForm(vi.fn(), { birthdate: '' })
+    await userEvent.type(screen.getByLabelText(/^CPF \*/), VALID_CPF)
+    await userEvent.tab()
+    expect(mockedLookup).not.toHaveBeenCalled()
+
+    await userEvent.type(screen.getByLabelText(/^Nascimento \*/), BIRTHDATE)
+    await userEvent.tab()
+    expect(await screen.findByText('Paciente já cadastrado. Os dados foram preenchidos.')).toBeInTheDocument()
+    expect(mockedLookup).toHaveBeenCalledWith(VALID_CPF, BIRTHDATE, 'center-uid', '9')
   })
 
   it('links to the existing record and disables saving when the patient is already in my clinics', async () => {
@@ -157,6 +181,7 @@ describe('CenterPatientForm', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Dra. Ana Souza' }))
     await userEvent.type(screen.getByLabelText(/^Ordem de serviço/), 'OS-1')
     await userEvent.type(screen.getByLabelText(/^Nome \*/), 'Maria Silva')
+    await userEvent.clear(screen.getByLabelText(/^Nascimento \*/))
     await userEvent.type(screen.getByLabelText(/^Nascimento \*/), '2000-01-02')
     await userEvent.type(screen.getByLabelText(/^CPF \*/), VALID_CPF)
     await userEvent.selectOptions(screen.getByLabelText(/^Sexo \*/), 'Feminino')
